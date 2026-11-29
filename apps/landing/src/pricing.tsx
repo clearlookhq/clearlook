@@ -53,11 +53,11 @@ const AI: Row[] = [
 const SELF: Row[] = [
   ['Price', 'Free, with no limits on events, sites, people or history.'],
   ['What it is', 'One program. Run it on a small server, a laptop or your own cloud.'],
-  ['When', 'The one-line installer comes with the first public release. Until then, use the free server and keep a copy of every event in your own storage.'],
+  ['How', 'One line on any Linux server: curl -fsSL https://get.clearlook.dev | sudo sh. Or one click on Railway, Render and others; see the self-host page.'],
 ]
 
 const WHERE: Row[] = [
-  ['The app and its data', 'A server in Stockholm, Sweden (Amazon Web Services).'],
+  ['The app and its data', 'A server in Iowa, United States (Google Cloud). Backups are encrypted and kept with Cloudflare.'],
   ['Deleting', 'Erase one person, delete events in bulk, or ask us to delete your team and its data. See the trust page.'],
 ]
 

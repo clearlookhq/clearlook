@@ -8,7 +8,7 @@ import './landing.css'
 type Row = [string, string]
 
 const WHERE: Row[] = [
-  ['The app and its data', 'A server in Stockholm, Sweden (Amazon Web Services, eu-north-1).'],
+  ['The app and its data', 'A server in Iowa, United States (Google Cloud, us-central1). Backups are encrypted and kept with Cloudflare.'],
   ['Backups', 'Encrypted on the server before they leave, then kept in Cloudflare R2. The key is not kept with them.'],
   ['Email', 'Sign-in codes and alerts are sent through Resend, in the United States. Only the address and the message go there.'],
   ['Your own copy', 'If you connect one (Google Drive, Cloudflare R2, Amazon S3, Backblaze B2), a copy of your data is written there too, in your account.'],
@@ -52,7 +52,7 @@ const AI: Row[] = [
 const SECURITY: Row[] = [
   ['The script', 'Every published version is kept and never changes. Pin one with its integrity hash, and the browser refuses it if one byte differs.'],
   ['Signing in', 'Passkeys, email codes, an authenticator app or single sign-on. A second step is optional and asked for once you set one up.'],
-  ['Our servers', 'Reachable for administration only over a private network or AWS\u2019s own access tools. Admin and account actions in Clearlook are written to a log that can only be added to, each entry chained to the one before.'],
+  ['Our servers', 'Web traffic reaches them only through Cloudflare; administration only over SSH with a key. Admin and account actions in Clearlook are written to a log that can only be added to, each entry chained to the one before.'],
   ['Reporting a problem', 'security@clearlook.dev. Targets and safe harbour are on the security page.'],
 ]
 

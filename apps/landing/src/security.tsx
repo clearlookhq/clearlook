@@ -13,7 +13,7 @@ const TARGETS: [string, string][] = [
 ]
 
 const TODAY: [string, string][] = [
-  ['Where data lives', 'On a server in Stockholm, Sweden (Amazon Web Services, eu-north-1).'],
+  ['Where data lives', 'On a server in Iowa, United States (Google Cloud, us-central1). Backups are encrypted and kept with Cloudflare.'],
   ['Visitor IP addresses', 'Used once to find a country, then dropped. Never stored.'],
   ['Cookies', 'The tracking script sets none.'],
   ['In transit', 'HTTPS on every connection.'],

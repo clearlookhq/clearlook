@@ -1,0 +1,74 @@
+# Self-host paths, end to end against what is public (29 Nov 2026): the one-line installer through
+# get.clearlook.dev on a fresh Ubuntu server, and the public image started the way render.yaml has
+# Render start it. Each finishes setup as a new owner would. Runs on demand, and when this file
+# changes; nothing here uses a secret.
+name: self-host check
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/self-host-check.yml"]
+
+jobs:
+  installer:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: The one-liner from get.clearlook.dev
+        run: |
+          curl -fsSL https://get.clearlook.dev | sudo sh | tee install.log
+          systemctl is-active platform
+          /usr/local/bin/platform version
+      - name: The setup link it printed finishes setup
+        run: |
+          link=$(grep -o 'http[^ ]*setup=[A-Za-z0-9_-]*' install.log | head -1)
+          [ -n "$link" ] || { echo "no setup link printed"; exit 1; }
+          tok=${link##*setup=}
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/health && break; sleep 1; done
+          curl -fsS -X POST http://127.0.0.1:8000/api/setup -H 'content-type: application/json' \
+            -d "{\"setup_token\":\"$tok\",\"org\":\"Check\",\"project\":\"example.com\",\"email\":\"owner@example.com\",\"password\":\"$(openssl rand -hex 16)Aa1!\"}" | tee setup.json
+          grep -q '"project' setup.json || grep -q '"id"' setup.json
+          curl -fsS http://127.0.0.1:8000/api/bootstrap | tee boot.json
+          ! grep -q '"setup":true' boot.json
+      - name: Logs
+        if: always()
+        run: sudo journalctl -u platform --no-pager -n 40
+
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Pull the public image with no login
+        run: |
+          docker logout ghcr.io || true
+          docker pull ghcr.io/clearlookhq/clearlook:latest
+          docker pull ghcr.io/clearlookhq/clearlook:0.1.0
+      - name: Start it as render.yaml does (PORT 10000, a disk at /data, a generated setup code)
+        run: |
+          echo "CODE=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          docker volume create data
+      - run: |
+          docker run -d --name clearlook -p 10000:10000 -v data:/data \
+            -e PORT=10000 -e PLATFORM_DATA_DIR=/data -e PLATFORM_SETUP_CODE="$CODE" -e TLS_MODE=off \
+            -e RENDER_EXTERNAL_URL=https://clearlook-check.onrender.com \
+            ghcr.io/clearlookhq/clearlook:latest
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:10000/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:10000/health
+      - name: The owner finishes setup with the code Render made
+        run: |
+          curl -fsS -X POST http://127.0.0.1:10000/api/setup -H 'content-type: application/json' \
+            -d "{\"setup_token\":\"$CODE\",\"org\":\"Check\",\"project\":\"example.com\",\"email\":\"owner@example.com\",\"password\":\"$(openssl rand -hex 16)Aa1!\"}" | tee setup.json
+          curl -fsS http://127.0.0.1:10000/api/bootstrap | tee boot.json
+          ! grep -q '"setup":true' boot.json
+          grep -q 'clearlook-check.onrender.com' boot.json || { echo "Render's address was not picked up"; exit 1; }
+          # a wrong code is refused
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:10000/api/setup -H 'content-type: application/json' -d '{"setup_token":"wrong","email":"x@example.com","password":"x"}')
+          [ "$code" = 403 ] || [ "$code" = 409 ] || { echo "wrong code answered $code"; exit 1; }
+      - name: A redeploy keeps the data (same disk, new container)
+        run: |
+          docker rm -f clearlook
+          docker run -d --name clearlook -p 10000:10000 -v data:/data -e PORT=10000 -e PLATFORM_DATA_DIR=/data -e PLATFORM_SETUP_CODE="$CODE" -e TLS_MODE=off ghcr.io/clearlookhq/clearlook:latest
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:10000/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:10000/api/bootstrap | tee boot2.json
+          ! grep -q '"setup":true' boot2.json
+      - name: Logs
+        if: always()
+        run: docker logs clearlook 2>&1 | tail -40

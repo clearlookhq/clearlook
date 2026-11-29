@@ -23,7 +23,7 @@
         "own_copy": "everything, for as long as you choose (Google Drive, Cloudflare R2, Amazon S3, Backblaze B2)"
       },
       "ai": "no AI bill: connect your own AI app (Claude, ChatGPT, Cursor and others) over MCP",
-      "data_location": "Stockholm, Sweden (AWS eu-north-1)",
+      "data_location": "Iowa, United States (Google Cloud us-central1); encrypted backups with Cloudflare",
       "limits_per_site": {
         "product_events_per_month": 100000,
         "product_events_count": "custom events, identify calls, link clicks, server logs, and page views of a site hosted here",

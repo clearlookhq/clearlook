@@ -119,8 +119,10 @@ export function LegalPage({ doc, info, site = false }: { doc: string; info: Lega
             </ul>
             <H>1. Information about you</H>
             <ul>
-              <li><b>Account details:</b> your email address, your name if you add one, and how you sign in (sign-in codes, a password, or passkeys).</li>
-              <li><b>Sign-in sessions:</b> the device, browser and approximate location of each signed-in session, so you can see and end them in Settings.</li>
+              <li><b>Account details:</b> your email address, your name if you add one, and how you sign in (sign-in codes, a password, passkeys or Google).</li>
+              <li><b>If you sign in with Google:</b> your Google account's email address, name and account ID. We ask Google for nothing else.</li>
+              <li><b>If you connect Vercel:</b> an access token for the projects you choose, kept encrypted, and the Vercel team and project names you link.</li>
+              <li><b>Sign-in sessions:</b> the device, browser, IP address and approximate location of each signed-in session, so you can see and end them in Settings, and of failed sign-in attempts, to stop people guessing passwords.</li>
               <li><b>Your settings:</b> your projects, websites, alerts, links, dashboards and the services you connect.</li>
               <li><b>Messages:</b> if you email us, we keep the conversation so we can help.</li>
             </ul>
@@ -132,6 +134,8 @@ export function LegalPage({ doc, info, site = false }: { doc: string; info: Lega
               <li>an approximate country, region and city, worked out from the IP address. The IP address is then discarded and not stored;</li>
               <li>the device type, browser and operating system;</li>
               <li>events you choose to send, and the details you attach to them, such as a sign up or a purchase;</li>
+              <li>clicks on your Clearlook short links: when, the approximate country, the device and browser, the referring site and the link's campaign tags;</li>
+              <li>if you connect a payment provider: each payment's amount, currency and status, and a one-way hashed customer reference, linked to the visit that brought it;</li>
               <li>if you turn them on: <b>session replays</b> (clicks, scrolls and page changes, with text, inputs and images hidden in the visitor's browser before anything is sent), <b>heatmaps</b> and <b>error reports</b>.</li>
             </ul>
             <p>The analytics script sets no cookies on your visitors' devices.</p>
@@ -145,7 +149,8 @@ export function LegalPage({ doc, info, site = false }: { doc: string; info: Lega
             <ul>
               <li><b>Alerts:</b> Slack, Discord, Microsoft Teams, Google Chat, Telegram, ntfy or your own webhook.</li>
               <li><b>Tickets:</b> GitHub or Linear.</li>
-              <li><b>AI:</b> AI apps you connect through Clearlook's AI connection (MCP), or an AI model whose key you add for Ask. When you use these, the data the AI reads goes to that provider under their terms.</li>
+              <li><b>Payments:</b> Paystack, Stripe, Lemon Squeezy, Paddle, Polar or Flutterwave, when you connect them so revenue can be credited to the visit that brought it. We receive payment details from them; we send them nothing about your visitors.</li>
+              <li><b>AI:</b> AI apps you connect through Clearlook's AI connection (MCP), such as Claude, ChatGPT or Cursor, on your own account. When you ask them about your data, what they read goes to that provider under your agreement with them. Clearlook has no AI of its own and holds no AI keys for you.</li>
               <li><b>Your own copy:</b> your Google Drive, your storage bucket or your own server.</li>
             </ul>
             <p>We may also disclose data if the law requires it, or to protect the rights and safety of our users or the public.</p>
@@ -163,7 +168,7 @@ export function LegalPage({ doc, info, site = false }: { doc: string; info: Lega
               <li><b>When you delete a project or your account:</b> the data goes from the live service within 30 days and from backups within a further 30 days.</li>
             </ul>
             <H>7. Where data is stored</H>
-            <p>The service runs in the European Union (Sweden). If you or your visitors are elsewhere, including Nigeria, data is transferred there. Where the law requires it, we rely on appropriate safeguards for these transfers.</p>
+            <p>The service runs in the United States, on Google Cloud in Iowa. Encrypted backups and session replays are stored with Cloudflare in Western Europe. If you or your visitors are in the European Union, the United Kingdom, Nigeria or elsewhere, data is transferred to the United States. For these transfers we rely on safeguards the law recognises, such as the European Commission's standard contractual clauses in our providers' data processing terms. If your data must stay in a particular region, keep your web analytics in your own Cloudflare account, or run Clearlook on your own server in the region you choose.</p>
             <H>8. Security</H>
             <p>All connections use HTTPS. Sign-in supports passkeys and single sign-on. Stored keys for services you connect are encrypted, and access to the servers is restricted. No system is perfectly secure; if a breach affects your data, we will tell you and the authorities as the law requires.</p>
             <H>9. Your rights</H>
@@ -275,8 +280,8 @@ function Doc({ title, children }: { title: string; children: ReactNode }) {
 
 /* the providers that run the shared server, on the privacy policy and the sub-processor list alike */
 const PROVIDERS: [string, string, string][] = [
-  ['Amazon Web Services', 'Hosting the app and its database', 'Sweden (EU)'],
-  ['Cloudflare', 'Domain name service and encrypted backups', 'Global network; backups in Western Europe'],
+  ['Google Cloud', 'Hosting the app and its database', 'Iowa, United States'],
+  ['Cloudflare', 'Network proxy and domain name service (all traffic passes through Cloudflare), encrypted backups and session replay storage', 'Global network; backups and session replays in Western Europe'],
   ['Resend', 'Sending sign-in codes and alert emails', 'United States'],
 ]
 

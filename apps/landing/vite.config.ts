@@ -20,6 +20,7 @@ export default defineConfig({
           else if (path === '/security') req.url = '/security.html'
           else if (path === '/trust') req.url = '/trust.html'
           else if (path === '/pricing' || path === '/limits') req.url = '/pricing.html'
+          else if (path === '/compare' || path.startsWith('/compare/') || path.startsWith('/switch/')) req.url = '/compare.html'
           next()
         })
       },
@@ -29,6 +30,6 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    rollupOptions: { input: { index: resolve(__dirname, 'index.html'), legal: resolve(__dirname, 'legal.html'), selfhost: resolve(__dirname, 'selfhost.html'), security: resolve(__dirname, 'security.html'), trust: resolve(__dirname, 'trust.html'), pricing: resolve(__dirname, 'pricing.html') } },
+    rollupOptions: { input: { index: resolve(__dirname, 'index.html'), legal: resolve(__dirname, 'legal.html'), selfhost: resolve(__dirname, 'selfhost.html'), security: resolve(__dirname, 'security.html'), trust: resolve(__dirname, 'trust.html'), pricing: resolve(__dirname, 'pricing.html'), compare: resolve(__dirname, 'compare.html') } },
   },
 })

@@ -143,10 +143,15 @@ done
 echo
 say "Installed. Data: $DATA. Logs: journalctl -u platform -f"
 if [ -n "$link" ]; then
-  ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+  # the address people reach: most cloud servers only see a private one on their own network card
+  # (Google Cloud, AWS, DigitalOcean), so ask Cloudflare's trace page which address we come from
+  ip=$(curl -fsS --max-time 4 https://1.1.1.1/cdn-cgi/trace 2>/dev/null | sed -n 's/^ip=//p' || true)
+  case "$ip" in *:*) ip="[$ip]" ;; esac
+  [ -n "$ip" ] || ip=$(hostname -I 2>/dev/null | awk '{print $1}')
   [ -z "$DOMAIN" ] && [ -n "$ip" ] && link=$(printf '%s' "$link" | sed "s#//localhost#//$ip#")
   say "Finish setup in your browser (the link works once, for 24 hours):"
   say "$link"
+  [ -z "$DOMAIN" ] && say "If it does not open, let port 8000 through this server's firewall, or install with PLATFORM_DOMAIN for HTTPS."
 elif [ "$was_running" = 1 ]; then
   say "Updated and restarted."
 else

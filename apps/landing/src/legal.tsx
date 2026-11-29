@@ -20,7 +20,7 @@ function Legal() {
     <div className="min-h-dvh bg-panel text-fg-1 antialiased">
       <Nav light />
       <main className="mx-auto w-full max-w-[760px] px-5 pt-40 pb-28 sm:px-8 sm:pt-48">
-        <LegalPage site doc={doc} info={{ shared: true, operator: OPERATOR, address: ADDRESS, contact: 'hello@clearlook.dev', privacy: 'privacy@clearlook.dev', region: 'Stockholm, Sweden (Amazon Web Services, eu-north-1)' }} />
+        <LegalPage site doc={doc} info={{ shared: true, operator: OPERATOR, address: ADDRESS, contact: 'hello@clearlook.dev', privacy: 'privacy@clearlook.dev', region: 'Iowa, United States (Google Cloud, us-central1)' }} />
         <nav aria-label="Other policies" className="mt-20 border-t border-[var(--neutral-4)] pt-8">
           <p className="font-mono text-[12px] tracking-[0.06em] text-fg-3 uppercase">Other policies</p>
           <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2">

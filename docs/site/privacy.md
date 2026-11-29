@@ -9,7 +9,7 @@ order: 41
 
 The full answer is on the [trust page](https://clearlook.dev/trust). In short:
 
-- **Where:** a server in Stockholm, Sweden (Amazon Web Services, eu-north-1). Encrypted backups in Western Europe.
+- **Where:** a server in Iowa, United States (Google Cloud, us-central1). Encrypted backups with Cloudflare.
 - **No cookies, no stored IPs.** The script sets no cookies; IP addresses are used once to find a country and dropped.
 - **People are identified only with consent,** after your site calls `setConsent('granted')`.
 - **Replays are off** until you turn them on, and mask all text and inputs by default.

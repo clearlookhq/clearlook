@@ -79,7 +79,8 @@ for dir in "$APP" "$COL"; do
     # an update: one new commit on top of what is public
     tmp=$(mktemp -d)
     git clone -q "https://github.com/$ORG/$name.git" "$tmp"
-    (cd "$tmp" && git rm -rq . && cp -R "$dir"/. . && rm -rf .git/index.lock && git add -A &&
+    # copy the files only: the built folder has its own .git, which must not replace the clone's
+    (cd "$tmp" && git rm -rq . && (cd "$dir" && git archive HEAD) | tar -x -C . && git add -A &&
       GIT_AUTHOR_NAME="$AUTHOR_NAME" GIT_AUTHOR_EMAIL="$AUTHOR_EMAIL" GIT_COMMITTER_NAME="$AUTHOR_NAME" GIT_COMMITTER_EMAIL="$AUTHOR_EMAIL" \
       git commit -q -m "Update from $REV" && git push -q origin main) || echo "$name: nothing new"
   else

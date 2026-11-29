@@ -8,6 +8,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -48,6 +49,7 @@ import (
 	"github.com/clearlookhq/clearlook/internal/sqlq"
 	"github.com/clearlookhq/clearlook/internal/transfer"
 	"github.com/clearlookhq/clearlook/internal/vercel"
+	"log"
 	"log/slog"
 	"net"
 	"net/http"
@@ -974,7 +976,7 @@ func serve(args []string) error {
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", o.addr, err)
 	}
-	hs := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}
+	hs := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, ErrorLog: quietServerLog()}
 	go func() {
 		<-ctx.Done()
 		sc, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -1293,3 +1295,20 @@ func incidentEvidence(meta, duck *sql.DB) func(ctx context.Context, project int6
 		return o, nil
 	}
 }
+
+// quietServerLog: the web server's own error lines, minus "TLS handshake error from <address>",
+// which a proxy or scanner closing a connection early writes thousands of times a day and which
+// would put connecting addresses in the log for nothing. Everything else is kept.
+func quietServerLog() *log.Logger {
+	return log.New(writerFunc(func(p []byte) (int, error) {
+		if bytes.Contains(p, []byte("TLS handshake error")) {
+			return len(p), nil
+		}
+		slog.Warn("http", "err", strings.TrimSpace(string(p)))
+		return len(p), nil
+	}), "", 0)
+}
+
+type writerFunc func([]byte) (int, error)
+
+func (f writerFunc) Write(p []byte) (int, error) { return f(p) }

@@ -306,7 +306,7 @@ export function Footer() {
   const cols: [string, [string, string][]][] = [
     ['Product', [['Web analytics', '/#everything'], ['Product analytics', '/#everything'], ['Replays', '/#everything'], ['Errors', '/#everything'], ['Uptime', '/#everything'], ['Security', '/#everything'], ['Links', '/#everything'], ['Alerts', '/#everything']]],
     ['Get started', [['Start free', SIGNUP], ['Sign in', APP], ['Install guides', '/#setup'], ['AI connection', '/#ai'], ['Self-hosting', '/self-host']]],
-    ['Company', [['Contact', 'mailto:hello@clearlook.dev'], ['Questions', '/#questions'], ['Pricing', '/pricing'], ['Trust', '/trust'], ['Security', '/security']]],
+    ['Company', [['Contact', 'mailto:hello@clearlook.dev'], ['Questions', '/#questions'], ['Pricing', '/pricing'], ['Compare', '/compare'], ['Trust', '/trust'], ['Security', '/security']]],
     ['Legal', [['Privacy', '/privacy'], ['Terms', '/terms'], ['Data processing', '/legal/dpa'], ['Sub-processors', '/legal/subprocessors'], ['Acceptable use', '/legal/acceptable-use']]],
   ]
   return (
