@@ -68,7 +68,13 @@ auth=""
 api() { curl -fsSL ${auth:+-H "$auth"} -H "Accept: application/vnd.github+json" "$@"; }
 
 if [ "$VERSION" = latest ]; then
-  VERSION=$(api "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1)
+  if [ -n "$auth" ]; then
+    VERSION=$(api "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1)
+  else
+    # the releases page redirects to the newest tag; unlike the API it has no hourly limit, which
+    # shared addresses (CI runners, cloud NAT) run out of
+    VERSION=$(curl -fsSIL -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" | sed -n 's#.*/releases/tag/v\{0,1\}\([^/]*\)$#\1#p')
+  fi
   [ -n "$VERSION" ] || fail "Could not find the latest release of $REPO."
 fi
 VERSION=${VERSION#v}
