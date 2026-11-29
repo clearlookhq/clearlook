@@ -1,0 +1,15 @@
+{
+  "id": "retention",
+  "name": "Retention",
+  "description": "Who comes back after signing up, by week and by month, and by channel.",
+  "placeholders": [
+    { "key": "signup", "label": "Sign-up event", "kind": "event", "suggest": ["signup_completed", "signed_up"] },
+    { "key": "return", "label": "Coming back means doing", "hint": "Pick a real action, not just a page view", "kind": "event", "suggest": ["dashboard_viewed", "$pageview"] }
+  ],
+  "tiles": [
+    { "type": "insight", "w": 2, "insight": { "name": "Weekly retention", "kind": "retention", "def": { "start": "{{signup}}", "back": "{{return}}", "period": "week", "count": "8", "preset": "90d" } } },
+    { "type": "insight", "w": 1, "insight": { "name": "Daily retention, first two weeks", "kind": "retention", "def": { "start": "{{signup}}", "back": "{{return}}", "period": "day", "count": "12", "preset": "30d" } } },
+    { "type": "insight", "w": 3, "insight": { "name": "Monthly retention", "kind": "retention", "def": { "start": "{{signup}}", "back": "{{return}}", "period": "month", "count": "6", "preset": "12mo" } } },
+    { "type": "insight", "w": 3, "insight": { "name": "Weekly retention by channel", "kind": "retention", "def": { "start": "{{signup}}", "back": "{{return}}", "period": "week", "count": "8", "preset": "90d", "breakdown": "channel", "view": "curve" } } }
+  ]
+}

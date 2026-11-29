@@ -1,0 +1,37 @@
+{
+  "name": "@platform/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "exports": {
+    "./components/cn": "./src/components/cn.ts",
+    "./components/*": "./src/components/*.tsx",
+    "./theme/*": "./src/theme/*.ts",
+    "./styles/*": "./src/styles/*",
+    "./kit/*": "./src/kit/*.tsx"
+  },
+  "scripts": {
+    "tokens": "tsx scripts/emit-tokens.ts",
+    "contrast": "tsx scripts/check-contrast.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5",
+    "@fontsource-variable/geist-mono": "^5",
+    "culori": "^4",
+    "d3-geo": "^3",
+    "lucide-react": "*",
+    "motion": "^12",
+    "topojson-client": "^3",
+    "world-atlas": "^2"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@types/culori": "*",
+    "@types/d3-geo": "*",
+    "@types/topojson-client": "*"
+  }
+}

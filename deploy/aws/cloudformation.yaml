@@ -1,0 +1,81 @@
+AWSTemplateFormatVersion: "2010-09-09"
+# PARKED (29 Nov 2026): the quick-create link needs this file in an S3 bucket and the AWS account
+# is suspended. The picker sends AWS users down the any-server path (EC2 + user data) for now.
+Description: >-
+  Clearlook, self-hosted (YC-19): one Graviton EC2 server with its own disk, a fixed IP address
+  and a firewall, installed with the Clearlook installer. You pay AWS; Clearlook costs nothing.
+  Open the Clearlook address in the Outputs tab when the stack is done (about 3 minutes).
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t4g.small
+    AllowedValues: [t4g.micro, t4g.small, t4g.medium, t4g.large]
+    Description: t4g.small (2 GB) suits most sites; t4g.micro is free-tier eligible for small ones.
+  DiskSizeGB:
+    Type: Number
+    Default: 30
+    MinValue: 10
+    MaxValue: 1000
+    Description: Disk for the events, settings and replays.
+  Domain:
+    Type: String
+    Default: ""
+    Description: Optional. A name like stats.example.com already pointing at nothing; point it at the IP in Outputs and HTTPS turns on by itself.
+  SshCidr:
+    Type: String
+    Default: ""
+    Description: Optional. An address range allowed to SSH in (like 203.0.113.4/32). Empty keeps SSH closed.
+  ImageId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id
+    Description: Ubuntu 24.04 for Graviton (arm64), always the latest.
+
+Conditions:
+  HasSsh: !Not [!Equals [!Ref SshCidr, ""]]
+  HasDomain: !Not [!Equals [!Ref Domain, ""]]
+
+Resources:
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Clearlook web traffic
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 8000, ToPort: 8000, CidrIp: 0.0.0.0/0 }
+        - !If [HasSsh, { IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref SshCidr }, !Ref "AWS::NoValue"]
+
+  Server:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref InstanceType
+      SecurityGroupIds: [!GetAtt Firewall.GroupId]
+      MetadataOptions: { HttpTokens: required }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: !Ref DiskSizeGB, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      Tags:
+        - { Key: Name, Value: clearlook }
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/sh
+          # the setup link the installer prints shows in EC2 > the instance > Monitor and troubleshoot > Get system log
+          curl -fsSL https://get.clearlook.dev | PLATFORM_DOMAIN='${Domain}' sh
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties:
+      InstanceId: !Ref Server
+
+Outputs:
+  ClearlookAddress:
+    Description: Open this when the stack is done
+    Value: !If [HasDomain, !Sub "https://${Domain}", !Sub "http://${Address}:8000"]
+  IpAddress:
+    Description: Point your domain's A record here for HTTPS
+    Value: !Ref Address
+  SetupLink:
+    Description: Where the one-time setup link is
+    Value: !Sub "EC2 > Instances > ${Server} > Actions > Monitor and troubleshoot > Get system log (search for setup=)"

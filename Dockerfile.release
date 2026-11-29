@@ -1,0 +1,13 @@
+# The release image: the release workflow's own binaries (built in manylinux_2_28, checked for
+# glibc 2.28), one per architecture, on distroless "cc" (glibc, libstdc++, CA certificates, tzdata).
+#   dist/linux_amd64/platform and dist/linux_arm64/platform come from the binaries job.
+FROM gcr.io/distroless/cc-debian12:nonroot
+ARG TARGETARCH
+COPY --chmod=0755 dist/linux_${TARGETARCH}/platform /platform
+COPY --chown=nonroot:nonroot dist/data /data
+VOLUME /data
+EXPOSE 8000 80 443
+# the port: a host's PORT when it sets one (Railway, Render), else 8000
+ENV PLATFORM_DATA_DIR=/data
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD ["/platform", "health"]
+ENTRYPOINT ["/platform", "serve"]

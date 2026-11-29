@@ -1,0 +1,15 @@
+{
+  "id": "b2b-account-health",
+  "name": "B2B account health",
+  "description": "Accounts, not people: how many are active, convert and keep coming back.",
+  "placeholders": [
+    { "key": "account", "label": "Account type", "kind": "account_type", "suggest": ["company"] },
+    { "key": "signup", "label": "Sign-up event", "kind": "event", "suggest": ["signup_completed"] },
+    { "key": "key_action", "label": "Key action", "hint": "What a healthy account does every week", "kind": "event", "suggest": ["dashboard_viewed", "insight_created"] }
+  ],
+  "tiles": [
+    { "type": "text", "w": 3, "text": "Counts **{{account}} accounts**, so one busy person does not make an account look healthy. The accounts list in People shows which ones have gone quiet." },
+    { "type": "insight", "w": 2, "insight": { "name": "Weekly account retention", "kind": "retention", "def": { "start": "{{signup}}", "back": "{{key_action}}", "period": "week", "count": "8", "preset": "90d", "unit": "account:{{account}}" } } },
+    { "type": "insight", "w": 1, "insight": { "name": "Accounts reaching the key action", "kind": "funnels", "def": { "steps": [{ "events": ["{{signup}}"] }, { "events": ["{{key_action}}"] }], "preset": "90d", "win": "14d", "unit": "account:{{account}}" } } }
+  ]
+}

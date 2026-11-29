@@ -1,0 +1,62 @@
+{
+  "product": "Clearlook",
+  "updated": "2026-11-29",
+  "page": "https://clearlook.dev/pricing",
+  "plans": [
+    {
+      "name": "Free (hosted at app.clearlook.dev)",
+      "price_usd_month": 0,
+      "card_required": false,
+      "at_the_limit": {
+        "at_80_percent": "banner in the app and an email: Use your own Cloudflare or self-host for unlimited",
+        "at_100_percent": "that feature stops keeping detail for the site and counts daily totals for 7 days; the team owner is emailed",
+        "after_7_days": "that feature pauses for the site until the 1st of next month; nothing collected is deleted; dashboards keep working",
+        "upgrade": "none: use your own Cloudflare for web analytics, or self-host",
+        "server_full": "new hosted sites join a waitlist; sites on your own Cloudflare never wait"
+      },
+      "retention": {
+        "raw_events_days": 30,
+        "daily_totals_months": 13,
+        "errors_days": 90,
+        "server_logs_days": 14,
+        "replays_days": 14,
+        "own_copy": "everything, for as long as you choose (Google Drive, Cloudflare R2, Amazon S3, Backblaze B2)"
+      },
+      "ai": "no AI bill: connect your own AI app (Claude, ChatGPT, Cursor and others) over MCP",
+      "data_location": "Stockholm, Sweden (AWS eu-north-1)",
+      "limits_per_site": {
+        "product_events_per_month": 100000,
+        "product_events_count": "custom events, identify calls, link clicks, server logs, and page views of a site hosted here",
+        "replays_per_month": 1000,
+        "replays_days": 14,
+        "errors_per_month": 10000,
+        "uptime_checks": 5,
+        "uptime_min_interval_seconds": 300,
+        "feature_flags": "unlimited, evaluated in the browser",
+        "experiments_running": 10,
+        "experiment_results_refresh_hours": 6,
+        "ai": "bring your own key"
+      },
+      "limits_per_team": {
+        "sites": 3,
+        "status_pages": 3,
+        "short_links": 1000,
+        "teammates": 10
+      }
+    },
+    {
+      "name": "Your own Cloudflare",
+      "price_usd_month": 0,
+      "what": "web analytics collected and kept in your own free Cloudflare account; custom events and identify calls passed on to the free server",
+      "limits": "Cloudflare's free limits for web analytics; the free server's per-site caps for everything else"
+    },
+    {
+      "name": "Self-hosted",
+      "price_usd_month": 0,
+      "limits": "none",
+      "what": "one program on your own server",
+      "availability": "one-line installer with the first public release"
+    }
+  ],
+  "limits_page": "https://clearlook.dev/limits"
+}

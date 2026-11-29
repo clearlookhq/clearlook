@@ -1,0 +1,69 @@
+# The whole platform: exactly five containers (PRD GL-02).
+#   cp .env.example .env   # set the four values marked REQUIRED
+#   docker compose up -d
+name: platform
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *restart
+    image: ghcr.io/platform/app:${APP_VERSION:-0.1.0}
+    build: { context: ../.., dockerfile: deploy/compose/Dockerfile }
+    env_file: .env
+    environment:
+      APP_ROLES: web,capture,worker
+      CLICKHOUSE_URL: http://clickhouse:8123
+      DATABASE_URL: postgres://platform:${POSTGRES_PASSWORD}@postgres:5432/platform
+      VALKEY_URL: redis://valkey:6379
+      OBJECTSTORE_DRIVER: fs
+      OBJECTSTORE_DIR: /data/objects
+    ports: ["${PORT:-8000}:8000"]
+    volumes: [objects:/data/objects]
+    depends_on:
+      clickhouse: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+    mem_limit: ${APP_MEMORY:-768m}
+
+  clickhouse:
+    <<: *restart
+    image: clickhouse/clickhouse-server:26.3
+    environment:
+      CLICKHOUSE_DB: platform
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    volumes:
+      - clickhouse:/var/lib/clickhouse
+      - ./clickhouse/small.xml:/etc/clickhouse-server/config.d/small.xml:ro
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://localhost:8123/ping"], interval: 5s, retries: 30 }
+    ulimits: { nofile: { soft: 262144, hard: 262144 } }
+    mem_limit: ${CLICKHOUSE_MEMORY:-1792m}
+
+  postgres:
+    <<: *restart
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: platform
+      POSTGRES_USER: platform
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "platform"], interval: 5s, retries: 30 }
+    mem_limit: 512m
+
+  valkey:
+    <<: *restart
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [valkey:/data]
+    healthcheck: { test: ["CMD", "valkey-cli", "ping"], interval: 5s, retries: 30 }
+    mem_limit: 256m
+
+  objectstore:
+    <<: *restart
+    image: chrislusf/seaweedfs:3.80
+    command: ["server", "-s3", "-dir=/data", "-volume.max=0"]
+    volumes: [objectstore:/data]
+    mem_limit: 256m
+
+volumes: { clickhouse: {}, postgres: {}, valkey: {}, objectstore: {}, objects: {} }

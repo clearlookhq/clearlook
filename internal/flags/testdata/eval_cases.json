@@ -1,0 +1,12358 @@
+{
+ "cases": [
+  {
+   "context": {
+    "device_id": "dev-0",
+    "account_id": "acct-0",
+    "properties": {
+     "person": {
+      "p": "pro"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-0-equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-1",
+    "account_id": "acct-1",
+    "properties": {
+     "person": {
+      "p": "PRO"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-2",
+    "account_id": "acct-2",
+    "properties": {
+     "person": {
+      "p": "myshop.com"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-7-ends_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-3",
+    "account_id": "acct-3",
+    "properties": {
+     "person": {
+      "p": "GH"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-4",
+    "account_id": "acct-4",
+    "properties": {
+     "person": {
+      "p": "v12"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-5",
+    "account_id": "acct-5",
+    "properties": {
+     "person": {
+      "p": "x"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-6",
+    "account_id": "acct-6",
+    "properties": {
+     "person": {
+      "p": 9
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-7",
+    "account_id": "acct-7",
+    "properties": {
+     "person": {
+      "p": 10
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-8",
+    "account_id": "acct-8",
+    "properties": {
+     "person": {
+      "p": 11
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-9",
+    "account_id": "acct-9",
+    "properties": {
+     "person": {
+      "p": "2026-11-27"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-10",
+    "account_id": "acct-10",
+    "properties": {
+     "person": {
+      "p": "2026-12-25"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-11",
+    "account_id": "acct-11",
+    "properties": {
+     "person": {
+      "p": "1.9.3"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-12",
+    "account_id": "acct-12",
+    "properties": {
+     "person": {
+      "p": "1.10.0"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-13",
+    "account_id": "acct-13",
+    "properties": {
+     "person": {
+      "p": "2.1.0"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-14",
+    "account_id": "acct-14",
+    "properties": {
+     "person": {}
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-3-not_in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-15",
+    "account_id": "acct-15",
+    "properties": {
+     "person": {
+      "p": "pro"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-0-equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-16",
+    "account_id": "acct-16",
+    "properties": {
+     "person": {
+      "p": "PRO"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-17",
+    "account_id": "acct-0",
+    "properties": {
+     "person": {
+      "p": "myshop.com"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-7-ends_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-18",
+    "account_id": "acct-1",
+    "properties": {
+     "person": {
+      "p": "GH"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-19",
+    "account_id": "acct-2",
+    "properties": {
+     "person": {
+      "p": "v12"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-20",
+    "account_id": "acct-3",
+    "properties": {
+     "person": {
+      "p": "x"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-21",
+    "account_id": "acct-4",
+    "properties": {
+     "person": {
+      "p": 9
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-22",
+    "account_id": "acct-5",
+    "properties": {
+     "person": {
+      "p": 10
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-23",
+    "account_id": "acct-6",
+    "properties": {
+     "person": {
+      "p": 11
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-24",
+    "account_id": "acct-7",
+    "properties": {
+     "person": {
+      "p": "2026-11-27"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-25",
+    "account_id": "acct-8",
+    "properties": {
+     "person": {
+      "p": "2026-12-25"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-26",
+    "account_id": "acct-9",
+    "properties": {
+     "person": {
+      "p": "1.9.3"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-27",
+    "account_id": "acct-10",
+    "properties": {
+     "person": {
+      "p": "1.10.0"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-28",
+    "account_id": "acct-11",
+    "properties": {
+     "person": {
+      "p": "2.1.0"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-29",
+    "account_id": "acct-12",
+    "properties": {
+     "person": {}
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-3-not_in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-30",
+    "account_id": "acct-13",
+    "properties": {
+     "person": {
+      "p": "pro"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-31",
+    "account_id": "acct-14",
+    "properties": {
+     "person": {
+      "p": "PRO"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-32",
+    "account_id": "acct-15",
+    "properties": {
+     "person": {
+      "p": "myshop.com"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-7-ends_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-33",
+    "account_id": "acct-16",
+    "properties": {
+     "person": {
+      "p": "GH"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-34",
+    "account_id": "acct-0",
+    "properties": {
+     "person": {
+      "p": "v12"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-35",
+    "account_id": "acct-1",
+    "properties": {
+     "person": {
+      "p": "x"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-36",
+    "account_id": "acct-2",
+    "properties": {
+     "person": {
+      "p": 9
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-37",
+    "account_id": "acct-3",
+    "properties": {
+     "person": {
+      "p": 10
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-38",
+    "account_id": "acct-4",
+    "properties": {
+     "person": {
+      "p": 11
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-39",
+    "account_id": "acct-5",
+    "properties": {
+     "person": {
+      "p": "2026-11-27"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-40",
+    "account_id": "acct-6",
+    "properties": {
+     "person": {
+      "p": "2026-12-25"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-41",
+    "account_id": "acct-7",
+    "properties": {
+     "person": {
+      "p": "1.9.3"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-42",
+    "account_id": "acct-8",
+    "properties": {
+     "person": {
+      "p": "1.10.0"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-43",
+    "account_id": "acct-9",
+    "properties": {
+     "person": {
+      "p": "2.1.0"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-44",
+    "account_id": "acct-10",
+    "properties": {
+     "person": {}
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-3-not_in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-45",
+    "account_id": "acct-11",
+    "properties": {
+     "person": {
+      "p": "pro"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-0-equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-46",
+    "account_id": "acct-12",
+    "properties": {
+     "person": {
+      "p": "PRO"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-47",
+    "account_id": "acct-13",
+    "properties": {
+     "person": {
+      "p": "myshop.com"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-7-ends_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-48",
+    "account_id": "acct-14",
+    "properties": {
+     "person": {
+      "p": "GH"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-49",
+    "account_id": "acct-15",
+    "properties": {
+     "person": {
+      "p": "v12"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-50",
+    "account_id": "acct-16",
+    "properties": {
+     "person": {
+      "p": "x"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-51",
+    "account_id": "acct-0",
+    "properties": {
+     "person": {
+      "p": 9
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-52",
+    "account_id": "acct-1",
+    "properties": {
+     "person": {
+      "p": 10
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-53",
+    "account_id": "acct-2",
+    "properties": {
+     "person": {
+      "p": 11
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-54",
+    "account_id": "acct-3",
+    "properties": {
+     "person": {
+      "p": "2026-11-27"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-55",
+    "account_id": "acct-4",
+    "properties": {
+     "person": {
+      "p": "2026-12-25"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-56",
+    "account_id": "acct-5",
+    "properties": {
+     "person": {
+      "p": "1.9.3"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-57",
+    "account_id": "acct-6",
+    "properties": {
+     "person": {
+      "p": "1.10.0"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-58",
+    "account_id": "acct-7",
+    "properties": {
+     "person": {
+      "p": "2.1.0"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-59",
+    "account_id": "acct-8",
+    "properties": {
+     "person": {}
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-3-not_in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-60",
+    "account_id": "acct-9",
+    "properties": {
+     "person": {
+      "p": "pro"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-0-equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-61",
+    "account_id": "acct-10",
+    "properties": {
+     "person": {
+      "p": "PRO"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-62",
+    "account_id": "acct-11",
+    "properties": {
+     "person": {
+      "p": "myshop.com"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-7-ends_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-63",
+    "account_id": "acct-12",
+    "properties": {
+     "person": {
+      "p": "GH"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-64",
+    "account_id": "acct-13",
+    "properties": {
+     "person": {
+      "p": "v12"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-65",
+    "account_id": "acct-14",
+    "properties": {
+     "person": {
+      "p": "x"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-66",
+    "account_id": "acct-15",
+    "properties": {
+     "person": {
+      "p": 9
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-67",
+    "account_id": "acct-16",
+    "properties": {
+     "person": {
+      "p": 10
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-68",
+    "account_id": "acct-0",
+    "properties": {
+     "person": {
+      "p": 11
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-69",
+    "account_id": "acct-1",
+    "properties": {
+     "person": {
+      "p": "2026-11-27"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-70",
+    "account_id": "acct-2",
+    "properties": {
+     "person": {
+      "p": "2026-12-25"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-71",
+    "account_id": "acct-3",
+    "properties": {
+     "person": {
+      "p": "1.9.3"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-72",
+    "account_id": "acct-4",
+    "properties": {
+     "person": {
+      "p": "1.10.0"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-73",
+    "account_id": "acct-5",
+    "properties": {
+     "person": {
+      "p": "2.1.0"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-74",
+    "account_id": "acct-6",
+    "properties": {
+     "person": {}
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-3-not_in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-75",
+    "account_id": "acct-7",
+    "properties": {
+     "person": {
+      "p": "pro"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-76",
+    "account_id": "acct-8",
+    "properties": {
+     "person": {
+      "p": "PRO"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-77",
+    "account_id": "acct-9",
+    "properties": {
+     "person": {
+      "p": "myshop.com"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-7-ends_with": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-78",
+    "account_id": "acct-10",
+    "properties": {
+     "person": {
+      "p": "GH"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-79",
+    "account_id": "acct-11",
+    "properties": {
+     "person": {
+      "p": "v12"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-80",
+    "account_id": "acct-12",
+    "properties": {
+     "person": {
+      "p": "x"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "c",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-81",
+    "account_id": "acct-13",
+    "properties": {
+     "person": {
+      "p": 9
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-82",
+    "account_id": "acct-14",
+    "properties": {
+     "person": {
+      "p": 10
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-83",
+    "account_id": "acct-15",
+    "properties": {
+     "person": {
+      "p": 11
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-84",
+    "account_id": "acct-16",
+    "properties": {
+     "person": {
+      "p": "2026-11-27"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-85",
+    "account_id": "acct-0",
+    "properties": {
+     "person": {
+      "p": "2026-12-25"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-86",
+    "account_id": "acct-1",
+    "properties": {
+     "person": {
+      "p": "1.9.3"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-87",
+    "account_id": "acct-2",
+    "properties": {
+     "person": {
+      "p": "1.10.0"
+     }
+    },
+    "groups": [
+     "tg_cohort"
+    ]
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-18-semver_lte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "b",
+     "SPLIT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-88",
+    "account_id": "acct-3",
+    "properties": {
+     "person": {
+      "p": "2.1.0"
+     }
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-16-semver_gte": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-3-not_in": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  },
+  {
+   "context": {
+    "device_id": "dev-89",
+    "account_id": "acct-4",
+    "properties": {
+     "person": {}
+    }
+   },
+   "now": 1795867200000,
+   "want": {
+    "acct": [
+     "false",
+     "DEFAULT"
+    ],
+    "gated": [
+     "false",
+     "PREREQUISITE_FAILED"
+    ],
+    "grp-cohort": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-missing": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-not": [
+     "false",
+     "DEFAULT"
+    ],
+    "grp-rules": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-0-equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-1-not_equals": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-10-gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-11-lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-12-lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-13-before": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-14-after": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-15-semver_gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-16-semver_gte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-17-semver_lt": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-18-semver_lte": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-19-is_set": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-2-in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-20-is_not_set": [
+     "true",
+     "TARGETING_MATCH"
+    ],
+    "op-3-not_in": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-4-contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-5-not_contains": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-6-starts_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-7-ends_with": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-8-regex": [
+     "false",
+     "DEFAULT"
+    ],
+    "op-9-gt": [
+     "false",
+     "DEFAULT"
+    ],
+    "split": [
+     "a",
+     "DEFAULT"
+    ]
+   }
+  }
+ ],
+ "ruleset": {
+  "version": 1,
+  "hashVersion": 1,
+  "flags": {
+   "acct": {
+    "key": "acct",
+    "salt": "acc",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "account",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": null,
+      "rollout": 2500,
+      "variant": "true"
+     }
+    ]
+   },
+   "gated": {
+    "key": "gated",
+    "salt": "g",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": null,
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ],
+    "prerequisites": [
+     {
+      "flag": "split",
+      "variant": "b"
+     }
+    ]
+   },
+   "grp-cohort": {
+    "key": "grp-cohort",
+    "salt": "grp-cohort",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "group",
+        "property": "tg_cohort",
+        "op": "in_group"
+       }
+      ],
+      "rollout": 7000,
+      "variant": "true"
+     }
+    ]
+   },
+   "grp-missing": {
+    "key": "grp-missing",
+    "salt": "grp-missing",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "group",
+        "property": "tg_gone",
+        "op": "in_group"
+       }
+      ],
+      "rollout": 7000,
+      "variant": "true"
+     }
+    ]
+   },
+   "grp-not": {
+    "key": "grp-not",
+    "salt": "grp-not",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "group",
+        "property": "tg_pro",
+        "op": "not_in_group"
+       }
+      ],
+      "rollout": 7000,
+      "variant": "true"
+     }
+    ]
+   },
+   "grp-rules": {
+    "key": "grp-rules",
+    "salt": "grp-rules",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "group",
+        "property": "tg_pro",
+        "op": "in_group"
+       }
+      ],
+      "rollout": 7000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-0-equals": {
+    "key": "op-0-equals",
+    "salt": "salt0",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "equals",
+        "value": "pro"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-1-not_equals": {
+    "key": "op-1-not_equals",
+    "salt": "salt1",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "not_equals",
+        "value": "pro"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-10-gte": {
+    "key": "op-10-gte",
+    "salt": "salt10",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "gte",
+        "value": 10
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-11-lt": {
+    "key": "op-11-lt",
+    "salt": "salt11",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "lt",
+        "value": 10
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-12-lte": {
+    "key": "op-12-lte",
+    "salt": "salt12",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "lte",
+        "value": 10
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-13-before": {
+    "key": "op-13-before",
+    "salt": "salt13",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "before",
+        "value": "2026-12-01"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-14-after": {
+    "key": "op-14-after",
+    "salt": "salt14",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "after",
+        "value": "2026-12-01"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-15-semver_gt": {
+    "key": "op-15-semver_gt",
+    "salt": "salt15",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "semver_gt",
+        "value": "1.9.0"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-16-semver_gte": {
+    "key": "op-16-semver_gte",
+    "salt": "salt16",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "semver_gte",
+        "value": "1.10.0"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-17-semver_lt": {
+    "key": "op-17-semver_lt",
+    "salt": "salt17",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "semver_lt",
+        "value": "2.0.0"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-18-semver_lte": {
+    "key": "op-18-semver_lte",
+    "salt": "salt18",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "semver_lte",
+        "value": "1.10.0"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-19-is_set": {
+    "key": "op-19-is_set",
+    "salt": "salt19",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "is_set"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-2-in": {
+    "key": "op-2-in",
+    "salt": "salt2",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "in",
+        "value": [
+         "NG",
+         "GH"
+        ]
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-20-is_not_set": {
+    "key": "op-20-is_not_set",
+    "salt": "salt20",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "is_not_set"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-3-not_in": {
+    "key": "op-3-not_in",
+    "salt": "salt3",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "not_in",
+        "value": [
+         "NG"
+        ]
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-4-contains": {
+    "key": "op-4-contains",
+    "salt": "salt4",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "contains",
+        "value": "shop"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-5-not_contains": {
+    "key": "op-5-not_contains",
+    "salt": "salt5",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "not_contains",
+        "value": "shop"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-6-starts_with": {
+    "key": "op-6-starts_with",
+    "salt": "salt6",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "starts_with",
+        "value": "my"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-7-ends_with": {
+    "key": "op-7-ends_with",
+    "salt": "salt7",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "ends_with",
+        "value": ".com"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-8-regex": {
+    "key": "op-8-regex",
+    "salt": "salt8",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "regex",
+        "value": "^v\\d+$"
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "op-9-gt": {
+    "key": "op-9-gt",
+    "salt": "salt9",
+    "kind": "boolean",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "true",
+      "weight": 0
+     },
+     {
+      "key": "false",
+      "weight": 0
+     }
+    ],
+    "defaultVariant": "false",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "r",
+      "conditions": [
+       {
+        "scope": "person",
+        "property": "p",
+        "op": "gt",
+        "value": 10
+       }
+      ],
+      "rollout": 10000,
+      "variant": "true"
+     }
+    ]
+   },
+   "split": {
+    "key": "split",
+    "salt": "abc",
+    "kind": "multivariate",
+    "enabled": true,
+    "variants": [
+     {
+      "key": "a",
+      "weight": 3333
+     },
+     {
+      "key": "b",
+      "weight": 3333
+     },
+     {
+      "key": "c",
+      "weight": 3334
+     }
+    ],
+    "defaultVariant": "a",
+    "bucketBy": "device",
+    "rules": [
+     {
+      "id": "half",
+      "conditions": null,
+      "rollout": 5000
+     }
+    ]
+   }
+  },
+  "groups": {
+   "tg_cohort": {
+    "cohort": true
+   },
+   "tg_pro": {
+    "conditions": [
+     {
+      "scope": "person",
+      "property": "p",
+      "op": "in",
+      "value": [
+       "pro",
+       "PRO"
+      ],
+      "ignoreCase": true
+     }
+    ]
+   }
+  }
+ }
+}

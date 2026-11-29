@@ -1,0 +1,132 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Clearlook data copy (v1). A private bucket in your AWS account that Clearlook copies your raw
+  data into every 6 hours, and a role that can only add files under one prefix. Clearlook can
+  assume the role only with your External ID. Delete this stack to stop it; your files stay.
+
+Parameters:
+  PlatformAccountId:
+    Type: String
+    Description: The AWS account Clearlook copies from. Leave as filled in.
+    AllowedPattern: "^[0-9]{12}$"
+  ExternalId:
+    Type: String
+    Description: Your team's External ID. Leave as filled in.
+    MinLength: 16
+    NoEcho: false
+  BucketName:
+    Type: String
+    Default: ""
+    Description: Leave blank and AWS picks a name.
+  AllowReadBack:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Let your dashboard read this copy back for exact old numbers.
+  Prefix:
+    Type: String
+    Default: platform
+    Description: The folder inside the bucket. Leave as filled in.
+    AllowedPattern: "^[A-Za-z0-9/_.-]+$"
+
+Conditions:
+  NamedBucket: !Not [!Equals [!Ref BucketName, ""]]
+  ReadBack: !Equals [!Ref AllowReadBack, "true"]
+
+Resources:
+  CopyBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !If [NamedBucket, !Ref BucketName, !Ref "AWS::NoValue"]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: abort-incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+          - Id: expire-connection-checks
+            Status: Enabled
+            Prefix: !Sub "${Prefix}/_platform_connection_check"
+            ExpirationInDays: 1
+
+  WriteRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Clearlook may add files under one prefix of the copy bucket, nothing else.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${PlatformAccountId}:root"
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      Policies:
+        - PolicyName: write-copy-only
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:PutObject, s3:AbortMultipartUpload]
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${CopyBucket}/${Prefix}/*"
+
+  ReadRole:
+    Type: AWS::IAM::Role
+    Condition: ReadBack
+    Properties:
+      Description: Clearlook may read the copy back for exact old numbers, nothing else.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${PlatformAccountId}:root"
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      Policies:
+        - PolicyName: read-copy-only
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${CopyBucket}/${Prefix}/*"
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${CopyBucket}"
+                Condition:
+                  StringLike:
+                    s3:prefix: !Sub "${Prefix}/*"
+
+Outputs:
+  WriteRoleArn:
+    Description: Paste this into Clearlook.
+    Value: !GetAtt WriteRole.Arn
+  ReadRoleArn:
+    Condition: ReadBack
+    Description: Paste this into Clearlook too, to read old numbers back.
+    Value: !GetAtt ReadRole.Arn
+  BucketName:
+    Description: The bucket your copy lives in.
+    Value: !Ref CopyBucket
+  Region:
+    Value: !Ref "AWS::Region"

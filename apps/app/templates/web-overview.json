@@ -1,0 +1,13 @@
+{
+  "id": "web-overview",
+  "name": "Web overview",
+  "description": "Visitors, pages, countries and devices for the site.",
+  "placeholders": [],
+  "tiles": [
+    { "type": "insight", "w": 2, "insight": { "name": "Visitors", "kind": "trends", "def": { "series": [{ "event": "$pageview", "math": "unique_users" }, { "event": "$pageview", "math": "unique_sessions" }], "preset": "30d", "interval": "day" } } },
+    { "type": "insight", "w": 1, "insight": { "name": "Page views", "kind": "trends", "def": { "series": [{ "event": "$pageview", "math": "total" }], "preset": "30d", "interval": "week" } } },
+    { "type": "insight", "w": 1, "insight": { "name": "Top pages", "kind": "trends", "def": { "series": [{ "event": "$pageview", "math": "unique_users" }], "preset": "30d", "interval": "week", "breakdown": "pathname" } } },
+    { "type": "insight", "w": 1, "insight": { "name": "Countries", "kind": "trends", "def": { "series": [{ "event": "$pageview", "math": "unique_users" }], "preset": "30d", "interval": "week", "breakdown": "country_code" } } },
+    { "type": "insight", "w": 1, "insight": { "name": "Devices", "kind": "trends", "def": { "series": [{ "event": "$pageview", "math": "unique_users" }], "preset": "30d", "interval": "week", "breakdown": "device_type" } } }
+  ]
+}

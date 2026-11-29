@@ -1,0 +1,28 @@
+{
+  "name": "platform",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @platform/app",
+    "design": "npm run dev -w @platform/design",
+    "build": "npm run build:sdk && npm run build -w @platform/app",
+    "typecheck": "tsc -b",
+    "tokens": "npm run tokens -w @platform/ui",
+    "build:web": "npm run build:sdk && cd apps/app && vite build --config web.vite.config.ts && touch ../../web/dist/.keep && cd ../.. && node scripts/compress-web.mjs web/dist",
+    "build:platform": "npm run build:web && go build -trimpath -ldflags=\"-s -w -X main.version=${VERSION:-0.1.0-dev} -X main.commit=$(git rev-parse --short HEAD) -X main.built=$(date -u +%Y-%m-%dT%H:%M:%SZ)\" -o platform ./cmd/platform",
+    "build:sdk": "npm run build -w @platform/replay && npm run build -w @platform/flags-web && npm run build -w @platform/web",
+    "build:docs": "node scripts/build-docs.mjs && cd apps/docs && vite build"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "marked": "^18.3.0",
+    "playwright-core": "1.65.1",
+    "tsx": "^4",
+    "typescript": "^5.9"
+  }
+}

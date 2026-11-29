@@ -1,0 +1,26 @@
+# documentation: https://github.com/clearlookhq/clearlook
+# slogan: Web analytics, uptime, status pages, error tracking and short links in one small binary.
+# tags: analytics, web analytics, uptime, status page, error tracking, sentry, plausible, short links
+# logo: svgs/platform.svg
+# port: 8000
+
+# Coolify terminates HTTPS with its own proxy, so the binary runs plain HTTP on 8000 (TLS_MODE=off).
+# Short-link and status-page custom domains: add them to this service's domains in Coolify too.
+services:
+  platform:
+    image: ghcr.io/clearlookhq/clearlook:latest
+    environment:
+      - SERVICE_FQDN_PLATFORM_8000
+      - BASE_URL=${SERVICE_FQDN_PLATFORM}
+      - TLS_MODE=off
+      - SMTP_URL=${SMTP_URL}
+      - SMTP_FROM=${SMTP_FROM}
+      # Coolify's proxy sets this for real visitor addresses; countries come from your CDN header if any
+      - TRUST_GEO_HEADER=${TRUST_GEO_HEADER}
+    volumes:
+      - platform-data:/data
+    healthcheck:
+      test: ["CMD", "/platform", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5

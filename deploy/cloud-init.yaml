@@ -1,0 +1,12 @@
+#cloud-config
+# Clearlook on any Linux server (YC-17): paste this into your provider's "User data" or
+# "Cloud-init" box when you create the server (DigitalOcean, Hetzner, Vultr, Linode, Lightsail,
+# Oracle, Contabo). It installs Clearlook with the one-line installer. When the server is up,
+# open http://<its IP>:8000 (or your domain) and use the setup link from:
+#   sudo journalctl -u platform | grep setup=
+# For HTTPS from the start, point your domain at the server first and set PLATFORM_DOMAIN below.
+package_update: true
+packages:
+  - curl
+runcmd:
+  - [sh, -c, "curl -fsSL https://get.clearlook.dev | PLATFORM_DOMAIN='' sh"]

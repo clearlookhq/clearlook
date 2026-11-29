@@ -1,0 +1,18 @@
+node_modules
+dist
+.DS_Store
+.data
+*.tsbuildinfo
+
+# the built UI embedded by the Go binary; only the placeholder is tracked
+web/dist/*
+!web/dist/.keep
+/platform
+/platform-data
+
+# built SDK bundles (npm run build:sdk)
+apps/app/web/public/s/
+apps/landing/dist
+apps/landing/public/__frames.html
+apps/docs/dist
+scripts/press/.out/

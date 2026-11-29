@@ -1,0 +1,35 @@
+@import "../../app/web/app.css";
+@source "../../app/web";
+@source "./";
+
+/* Lenis does the smooth scrolling (src/smooth.ts); native smooth scroll would fight it */
+
+/* the works-with strip drifts left forever; it stops for reduced motion and on hover */
+@keyframes drift { to { transform: translateX(-50%); } }
+.drift { animation: drift 60s linear infinite; }
+.drift:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .drift { animation: none; } }
+
+/* the sky at the top and bottom of the page: Fernand's clear-morning light in our blue (hue 255,
+ * the accent's), deepest at the very top and gone by the fold */
+:root {
+  --sky-1: oklch(0.83 0.075 245);
+  --sky-2: oklch(0.92 0.04 245);
+  --sky-3: oklch(0.975 0.012 245);
+}
+
+/* 01: the install guides drift up under the search box, forever (groundwork.tsx) */
+@keyframes guides { to { transform: translateY(-50%); } }
+
+/* the dot matrix loader's one pulse (dotmatrix.tsx): quiet dot, our blue, quiet again */
+@keyframes dm { 0%, 100% { background-color: var(--neutral-5); } 40% { background-color: var(--accent); } }
+.dm-dot { background-color: var(--neutral-5); animation: dm 1200ms ease-in-out infinite both; }
+.dm-hold { background-color: color-mix(in oklab, var(--accent) 45%, var(--neutral-5)); }
+@media (prefers-reduced-motion: reduce) { .dm-dot { animation: none; } }
+
+/* 03: dots running along the flow lines, chevrons marching (everything.tsx) */
+@keyframes wire { to { stroke-dashoffset: -5; } }
+@keyframes chev { 0% { opacity: 0.35; } 50% { opacity: 1; } 100% { opacity: 0.35; } }
+@keyframes barflow { to { background-position: 4px 0; } }
+@keyframes dotflow { to { background-position: 5px 0; } }
+@keyframes wire2 { to { stroke-dashoffset: -4; } }

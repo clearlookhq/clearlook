@@ -1,0 +1,24 @@
+# The benchmark on Linux (PRD 32.16), run by hand: Actions › bench › Run workflow.
+# GitHub's runner is not the reference machine (the Oracle ARM VM); it gives Linux memory numbers.
+name: bench
+on:
+  workflow_dispatch:
+    inputs:
+      events: { description: Events in the burst, default: "1000000" }
+      budgets: { description: Event store budgets to compare (MB), default: "64 128" }
+      steady: { description: How long the steady load runs, default: 3m }
+jobs:
+  bench:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: mkdir -p web/dist && touch web/dist/.keep
+      - run: CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o platform ./cmd/platform && go build -o /dev/null ./bench
+      - name: Run
+        env: { EVENTS: "${{ inputs.events }}", BUDGETS: "${{ inputs.budgets }}", STEADY: "${{ inputs.steady }}", OUT: bench-out }
+        run: bench/run.sh ./platform && cat bench-out/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: bench-results, path: bench-out }

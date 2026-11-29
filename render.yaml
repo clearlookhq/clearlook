@@ -1,0 +1,31 @@
+# Clearlook on Render (PRD "Your own Cloudflare", self-host path, YC-18).
+# The Deploy to Render button reads this file from the root of the public repo:
+#   https://render.com/deploy?repo=https://github.com/clearlookhq/clearlook
+# One web service from our image, a disk at /data, secrets made by Render.
+# A disk needs a paid instance (Render's free instances have no disk); a disk also pins the
+# service to one instance with a few seconds of downtime on deploys, which suits Clearlook.
+services:
+  - type: web
+    name: clearlook
+    runtime: image
+    image:
+      url: ghcr.io/clearlookhq/clearlook:latest
+    plan: starter
+    healthCheckPath: /health
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 10
+    envVars:
+      - key: PLATFORM_DATA_DIR
+        value: /data
+      # the owner's setup code: Render makes it; find it under Environment
+      - key: PLATFORM_SETUP_CODE
+        generateValue: true
+      - key: TLS_MODE
+        value: "off"
+      # optional: outgoing email for alerts and invites
+      - key: SMTP_URL
+        sync: false
+      - key: SMTP_FROM
+        sync: false

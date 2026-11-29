@@ -1,0 +1,116 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "Clearlook, self-hosted (YC-19): an Ubuntu VM with its own disk, a fixed IP and a firewall, installed with the Clearlook installer. You pay Azure; Clearlook costs nothing. Open the address in Outputs when it is done (about 4 minutes)."
+  },
+  "parameters": {
+    "adminPassword": {
+      "type": "securestring",
+      "minLength": 12,
+      "metadata": { "description": "Password for the server's 'clearlook' user (for SSH; at least 12 characters)." }
+    },
+    "domain": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": { "description": "Optional. A name like stats.example.com; point it at the IP in Outputs and HTTPS turns on by itself." }
+    },
+    "vmSize": {
+      "type": "string",
+      "defaultValue": "Standard_B2s",
+      "allowedValues": ["Standard_B1ms", "Standard_B2s", "Standard_B2ms"],
+      "metadata": { "description": "Standard_B2s (4 GB) suits most sites." }
+    },
+    "location": { "type": "string", "defaultValue": "[resourceGroup().location]" }
+  },
+  "variables": {
+    "name": "clearlook",
+    "script": "[concat('#!/bin/sh\ncurl -fsSL https://get.clearlook.dev | PLATFORM_DOMAIN=''', parameters('domain'), ''' sh\n')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2023-09-01",
+      "name": "[concat(variables('name'), '-nsg')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "securityRules": [
+          { "name": "http", "properties": { "priority": 100, "direction": "Inbound", "access": "Allow", "protocol": "Tcp", "sourceAddressPrefix": "*", "sourcePortRange": "*", "destinationAddressPrefix": "*", "destinationPortRange": "80" } },
+          { "name": "https", "properties": { "priority": 110, "direction": "Inbound", "access": "Allow", "protocol": "Tcp", "sourceAddressPrefix": "*", "sourcePortRange": "*", "destinationAddressPrefix": "*", "destinationPortRange": "443" } },
+          { "name": "clearlook", "properties": { "priority": 120, "direction": "Inbound", "access": "Allow", "protocol": "Tcp", "sourceAddressPrefix": "*", "sourcePortRange": "*", "destinationAddressPrefix": "*", "destinationPortRange": "8000" } }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2023-09-01",
+      "name": "[concat(variables('name'), '-ip')]",
+      "location": "[parameters('location')]",
+      "sku": { "name": "Standard" },
+      "properties": { "publicIPAllocationMethod": "Static" }
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworks",
+      "apiVersion": "2023-09-01",
+      "name": "[concat(variables('name'), '-net')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "addressSpace": { "addressPrefixes": ["10.20.0.0/24"] },
+        "subnets": [{ "name": "default", "properties": { "addressPrefix": "10.20.0.0/24" } }]
+      }
+    },
+    {
+      "type": "Microsoft.Network/networkInterfaces",
+      "apiVersion": "2023-09-01",
+      "name": "[concat(variables('name'), '-nic')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/publicIPAddresses', concat(variables('name'), '-ip'))]",
+        "[resourceId('Microsoft.Network/virtualNetworks', concat(variables('name'), '-net'))]",
+        "[resourceId('Microsoft.Network/networkSecurityGroups', concat(variables('name'), '-nsg'))]"
+      ],
+      "properties": {
+        "networkSecurityGroup": { "id": "[resourceId('Microsoft.Network/networkSecurityGroups', concat(variables('name'), '-nsg'))]" },
+        "ipConfigurations": [
+          {
+            "name": "ip",
+            "properties": {
+              "subnet": { "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', concat(variables('name'), '-net'), 'default')]" },
+              "publicIPAddress": { "id": "[resourceId('Microsoft.Network/publicIPAddresses', concat(variables('name'), '-ip'))]" }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('name')]",
+      "location": "[parameters('location')]",
+      "dependsOn": ["[resourceId('Microsoft.Network/networkInterfaces', concat(variables('name'), '-nic'))]"],
+      "properties": {
+        "hardwareProfile": { "vmSize": "[parameters('vmSize')]" },
+        "osProfile": {
+          "computerName": "[variables('name')]",
+          "adminUsername": "clearlook",
+          "adminPassword": "[parameters('adminPassword')]",
+          "customData": "[base64(variables('script'))]"
+        },
+        "storageProfile": {
+          "imageReference": { "publisher": "Canonical", "offer": "ubuntu-24_04-lts", "sku": "server", "version": "latest" },
+          "osDisk": { "createOption": "FromImage", "diskSizeGB": 30, "managedDisk": { "storageAccountType": "StandardSSD_LRS" } }
+        },
+        "networkProfile": { "networkInterfaces": [{ "id": "[resourceId('Microsoft.Network/networkInterfaces', concat(variables('name'), '-nic'))]" }] },
+        "diagnosticsProfile": { "bootDiagnostics": { "enabled": true } }
+      }
+    }
+  ],
+  "outputs": {
+    "clearlookAddress": {
+      "type": "string",
+      "value": "[if(empty(parameters('domain')), concat('http://', reference(resourceId('Microsoft.Network/publicIPAddresses', concat(variables('name'), '-ip'))).ipAddress, ':8000'), concat('https://', parameters('domain')))]"
+    },
+    "ipAddress": { "type": "string", "value": "[reference(resourceId('Microsoft.Network/publicIPAddresses', concat(variables('name'), '-ip'))).ipAddress]" },
+    "setupLink": { "type": "string", "value": "The VM > Help > Boot diagnostics > Serial log (search for setup=)" }
+  }
+}

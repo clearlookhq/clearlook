@@ -1,0 +1,29 @@
+@import "@platform/ui/styles/index.css";
+@source "../../../packages/ui/src";
+@source "./";
+
+/* live pill: blinking terminal cursor and the refresh ring */
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes ring-fill { from { stroke-dashoffset: var(--c); } to { stroke-dashoffset: 0; } }
+
+/* mini charts: squares and ticks rise in on a stagger (MiniCharts.tsx) */
+@keyframes cell-in { from { opacity: 0; transform: scale(0.4); } }
+@keyframes tick-in { from { opacity: 0; transform: scaleY(0.3); } }
+.cell-in { animation: cell-in 0.45s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.tick-in { animation: tick-in 0.45s cubic-bezier(0.32, 0.72, 0, 1) both; transform-origin: bottom; }
+@media (prefers-reduced-motion: reduce) { .cell-in, .tick-in { animation: none; } }
+
+/* a loader's line: a soft light passes over the text, left to right (components/Loading.tsx) */
+@keyframes shimmer-text { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.shimmer-text {
+  color: var(--fg-3);
+  /* the base colour sits under the moving light, so text outside the light is never transparent */
+  background: linear-gradient(100deg, transparent 40%, var(--fg-1) 50%, transparent 60%) 0 0 / 250% 100% no-repeat, var(--fg-3);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer-text 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-text { animation: none; -webkit-text-fill-color: currentColor; background: none; }
+}

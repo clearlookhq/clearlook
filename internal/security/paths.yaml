@@ -1,0 +1,185 @@
+# Exposed files (PRD 31.6.3): public paths whose exposure is itself the defect. Each hit is
+# confirmed by its content, so a site that answers 200 to everything never alerts. Only add a path
+# here when merely being able to download it is the problem; never a path that triggers behaviour.
+#
+#   tier   page: a finding to fix now; digest: worth fixing
+#   html   true when the real file is an HTML page (otherwise an HTML answer is not a hit)
+#   match  every rule must hold; a rule is one of
+#            starts_with / starts_with_hex   the first bytes
+#            contains                        somewhere in the first 4 KB
+#            regex + min                     at least min lines match (multi-line mode)
+#            any                             at least one of the listed rules
+
+- id: git_head
+  path: /.git/HEAD
+  tier: page
+  match:
+    - any:
+        - starts_with: "ref: "
+        - regex: '^[0-9a-f]{40}\s*$'
+          min: 1
+  title: Your site's source code history can be downloaded
+  why: The .git folder holds every version of your code, often with old passwords and keys in it.
+  fix: Block /.git in your web server, or deploy without the .git folder. Then change any password or key that was ever committed.
+
+- id: git_config
+  path: /.git/config
+  tier: page
+  match:
+    - contains: "[core]"
+  title: Your site's source code history can be downloaded
+  why: The .git folder holds every version of your code, often with old passwords and keys in it.
+  fix: Block /.git in your web server, or deploy without the .git folder. Then change any password or key that was ever committed.
+
+- id: env
+  path: /.env
+  tier: page
+  match: &envlines
+    - regex: '^[A-Z_][A-Z0-9_]*='
+      min: 2
+  title: A file with your passwords and keys can be downloaded
+  why: Anyone who finds it can sign in to your database, email and payment accounts.
+  fix: Delete it from the web root now, then change every password and key in it. Assume they are already known.
+
+- id: env_local
+  path: /.env.local
+  tier: page
+  match: *envlines
+  title: A file with your passwords and keys can be downloaded
+  why: Anyone who finds it can sign in to your database, email and payment accounts.
+  fix: Delete it from the web root now, then change every password and key in it. Assume they are already known.
+
+- id: env_production
+  path: /.env.production
+  tier: page
+  match: *envlines
+  title: A file with your passwords and keys can be downloaded
+  why: Anyone who finds it can sign in to your database, email and payment accounts.
+  fix: Delete it from the web root now, then change every password and key in it. Assume they are already known.
+
+- id: aws_credentials
+  path: /.aws/credentials
+  tier: page
+  match:
+    - contains: aws_access_key_id
+  title: Your AWS keys can be downloaded
+  why: Whoever has them can run up your AWS bill and read your data.
+  fix: Delete the file from the web root, then deactivate those keys in AWS IAM and make new ones.
+
+- id: npmrc
+  path: /.npmrc
+  tier: page
+  match:
+    - contains: _authToken
+  title: Your npm token can be downloaded
+  why: Whoever has it can publish packages in your name.
+  fix: Delete the file from the web root, then revoke the token on npmjs.com and make a new one.
+
+- id: wp_config_bak
+  path: /wp-config.php.bak
+  tier: page
+  match: &wpconfig
+    - contains: DB_PASSWORD
+  title: A copy of your WordPress settings, with the database password, can be downloaded
+  why: The backup is served as plain text, so the database password in it is readable.
+  fix: Delete the backup file, then change the database password and update wp-config.php.
+
+- id: wp_config_tilde
+  path: /wp-config.php~
+  tier: page
+  match: *wpconfig
+  title: A copy of your WordPress settings, with the database password, can be downloaded
+  why: An editor left a copy that is served as plain text, so the database password in it is readable.
+  fix: Delete the file, then change the database password and update wp-config.php.
+
+- id: backup_zip
+  path: /backup.zip
+  tier: page
+  match: &zip
+    - starts_with_hex: "504b0304"
+  title: A backup of your site can be downloaded
+  why: Backups often hold the code, settings and passwords of the whole site.
+  fix: Remove it from the web root and keep backups somewhere private.
+
+- id: site_zip
+  path: /site.zip
+  tier: page
+  match: *zip
+  title: A backup of your site can be downloaded
+  why: Backups often hold the code, settings and passwords of the whole site.
+  fix: Remove it from the web root and keep backups somewhere private.
+
+- id: backup_tgz
+  path: /backup.tar.gz
+  tier: page
+  match:
+    - starts_with_hex: "1f8b"
+  title: A backup of your site can be downloaded
+  why: Backups often hold the code, settings and passwords of the whole site.
+  fix: Remove it from the web root and keep backups somewhere private.
+
+- id: backup_sql
+  path: /backup.sql
+  tier: page
+  match: &sql
+    - any:
+        - contains: CREATE TABLE
+        - contains: INSERT INTO
+  title: A copy of your database can be downloaded
+  why: It holds your users' details and often their password hashes.
+  fix: Remove it from the web root now. If it held personal data, check whether you must tell the people in it.
+
+- id: dump_sql
+  path: /dump.sql
+  tier: page
+  match: *sql
+  title: A copy of your database can be downloaded
+  why: It holds your users' details and often their password hashes.
+  fix: Remove it from the web root now. If it held personal data, check whether you must tell the people in it.
+
+- id: db_sql
+  path: /db.sql
+  tier: page
+  match: *sql
+  title: A copy of your database can be downloaded
+  why: It holds your users' details and often their password hashes.
+  fix: Remove it from the web root now. If it held personal data, check whether you must tell the people in it.
+
+- id: ds_store
+  path: /.DS_Store
+  tier: digest
+  match:
+    - starts_with_hex: "0000000142756431"
+  title: A file listing your folders can be downloaded
+  why: A Mac left a .DS_Store file that names files and folders, including ones you never linked to.
+  fix: Delete .DS_Store files from the web root and add .DS_Store to what your deploy skips.
+
+- id: server_status
+  path: /server-status
+  tier: digest
+  html: true
+  match:
+    - contains: Apache Server Status
+  title: Your server's status page is public
+  why: It shows who is visiting right now and which addresses they ask for.
+  fix: Allow /server-status only from your own address, or turn mod_status off.
+
+- id: phpinfo
+  path: /phpinfo.php
+  tier: digest
+  html: true
+  match:
+    - contains: PHP Version
+    - contains: phpinfo
+  title: A page showing your server's full setup is public
+  why: phpinfo shows software versions and settings, which tells attackers what to try.
+  fix: Delete phpinfo.php from the web root.
+
+- id: docker_compose
+  path: /docker-compose.yml
+  tier: digest
+  match:
+    - contains: "services:"
+  title: Your Docker setup file can be downloaded
+  why: It shows how your servers are put together and sometimes holds passwords.
+  fix: Delete it from the web root, and change any password written in it.

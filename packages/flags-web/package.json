@@ -1,0 +1,11 @@
+{
+  "name": "@platform/flags-web",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "build": "vite build && node scripts/size.mjs",
+    "test": "node --experimental-strip-types --test test/*.test.ts"
+  }
+}

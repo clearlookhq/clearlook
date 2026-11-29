@@ -1,0 +1,10 @@
+{
+  "name": "@platform/web",
+  "version": "0.3.14",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "build": "vite build && node scripts/size.mjs"
+  }
+}

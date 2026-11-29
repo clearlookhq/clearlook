@@ -1,0 +1,17 @@
+.pa-wrap { max-width: 640px; }
+.pa-card { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 20px 24px; margin: 16px 0; }
+.pa-card h2 { margin: 0 0 4px; font-size: 16px; }
+.pa-muted { color: #646970; margin: 0 0 16px; }
+.pa-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.pa-row .pa-muted { margin: 0; }
+.pa-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.pa-field span { font-weight: 600; }
+.pa-field input { max-width: 100%; }
+.pa-toggles { display: flex; flex-direction: column; margin: 0 0 16px; }
+.pa-toggle { display: flex; gap: 10px; align-items: flex-start; padding: 10px 8px; margin: 0 -8px; border-radius: 6px; cursor: pointer; }
+.pa-toggle:hover { background: #f6f7f7; }
+.pa-toggle input { margin-top: 2px; }
+.pa-toggle span { display: flex; flex-direction: column; gap: 2px; }
+.pa-toggle strong { font-weight: 600; }
+.pa-toggle em { font-style: normal; color: #646970; }
+.pa-disconnect { margin-top: 8px; }

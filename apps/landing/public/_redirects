@@ -1,0 +1,13 @@
+/privacy  /legal  200
+/terms    /legal  200
+/legal/*  /legal  200
+/self-host  /selfhost  200
+/security  /security  200
+/trust  /trust  200
+/pricing  /pricing  200
+/signup   https://app.clearlook.dev/signup  302
+/login    https://app.clearlook.dev/  302
+/setup.md  https://app.clearlook.dev/setup.md  302
+/SKILL.md  https://app.clearlook.dev/SKILL.md  302
+/llms.txt  https://app.clearlook.dev/llms.txt  302
+/limits  /pricing  200

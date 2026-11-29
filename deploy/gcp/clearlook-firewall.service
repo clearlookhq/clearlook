@@ -1,0 +1,8 @@
+[Unit]
+Description=Firewall: 80/443 only from Cloudflare
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /usr/local/lib/clearlook/firewall.sh

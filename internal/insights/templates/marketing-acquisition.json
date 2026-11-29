@@ -1,0 +1,14 @@
+{
+  "id": "marketing-acquisition",
+  "name": "Marketing acquisition",
+  "description": "Where visitors come from and which channels and campaigns bring sign ups.",
+  "placeholders": [
+    { "key": "signup", "label": "Sign-up event", "kind": "event", "suggest": ["signup_completed", "signed_up"] }
+  ],
+  "tiles": [
+    { "type": "insight", "w": 2, "insight": { "name": "Visitors by channel", "kind": "trends", "def": { "series": [{ "event": "$pageview", "math": "unique_users" }], "preset": "30d", "interval": "day", "breakdown": "channel" } } },
+    { "type": "insight", "w": 1, "insight": { "name": "Visit to sign up", "kind": "funnels", "def": { "steps": [{ "events": ["$pageview"] }, { "events": ["{{signup}}"] }], "preset": "30d", "win": "7d" } } },
+    { "type": "insight", "w": 3, "insight": { "name": "Sign ups by channel", "kind": "funnels", "def": { "steps": [{ "events": ["$pageview"] }, { "events": ["{{signup}}"] }], "preset": "30d", "win": "7d", "breakdown": "channel" } } },
+    { "type": "insight", "w": 3, "insight": { "name": "Sign ups by campaign", "kind": "funnels", "def": { "steps": [{ "events": ["$pageview"] }, { "events": ["{{signup}}"] }], "preset": "30d", "win": "7d", "breakdown": "utm_campaign" } } }
+  ]
+}

@@ -1,0 +1,28 @@
+# Checks a pull request: Go vet and tests, the UI typecheck and build.
+name: ci
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: mkdir -p web/dist && touch web/dist/.keep
+      - run: go vet ./...
+      - run: go test ./internal/...
+      # the cross-tenant suite (security PRD 4.4): a real server, two teams, every route
+      - run: go test -timeout 15m ./cmd/...
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          printf '{ "extends": "./tsconfig.json", "include": ["apps/app/web", "packages/*/src", "apps/app/src"] }' > tsconfig.webcheck.json
+          npx tsc -p tsconfig.webcheck.json
+      - run: mkdir -p web && npm run build:web

@@ -1,0 +1,14 @@
+{
+  "id": "feature-adoption",
+  "name": "Feature adoption",
+  "description": "How many people use a feature, whether they keep using it, and how they find it.",
+  "placeholders": [
+    { "key": "feature", "label": "Feature event", "hint": "The event sent when the feature is used", "kind": "event", "suggest": ["insight_created", "project_created"] },
+    { "key": "entry", "label": "Where people start", "hint": "The step before they use it", "kind": "event", "suggest": ["dashboard_viewed", "$pageview"] }
+  ],
+  "tiles": [
+    { "type": "insight", "w": 2, "insight": { "name": "People using the feature", "kind": "trends", "def": { "series": [{ "event": "{{feature}}", "math": "unique_users" }, { "event": "{{feature}}", "math": "total" }], "preset": "30d", "interval": "day" } } },
+    { "type": "insight", "w": 1, "insight": { "name": "From entry to feature", "kind": "funnels", "def": { "steps": [{ "events": ["{{entry}}"] }, { "events": ["{{feature}}"] }], "preset": "30d", "win": "1d" } } },
+    { "type": "insight", "w": 3, "insight": { "name": "Feature retention", "kind": "retention", "def": { "start": "{{feature}}", "back": "{{feature}}", "period": "week", "count": "8", "preset": "90d" } } }
+  ]
+}

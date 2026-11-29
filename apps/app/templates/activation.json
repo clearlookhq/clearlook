@@ -1,0 +1,16 @@
+{
+  "id": "activation",
+  "name": "Activation",
+  "description": "How many new sign ups reach the moment they get value, and how fast.",
+  "placeholders": [
+    { "key": "signup", "label": "Sign-up event", "kind": "event", "suggest": ["signup_completed", "signed_up"] },
+    { "key": "setup", "label": "Setup step", "hint": "The first thing a new user sets up", "kind": "event", "suggest": ["project_created", "onboarding_completed"] },
+    { "key": "activated", "label": "Activation event", "hint": "The action that means they got value", "kind": "event", "suggest": ["insight_created", "dashboard_viewed"] }
+  ],
+  "tiles": [
+    { "type": "text", "w": 3, "text": "**Activation** is the share of new sign ups who reach the activation event within 7 days." },
+    { "type": "insight", "w": 2, "insight": { "name": "Sign up to activation", "kind": "funnels", "def": { "steps": [{ "events": ["{{signup}}"] }, { "events": ["{{setup}}"] }, { "events": ["{{activated}}"] }], "preset": "30d", "win": "7d" } } },
+    { "type": "insight", "w": 1, "insight": { "name": "Activated people", "kind": "trends", "def": { "series": [{ "event": "{{activated}}", "math": "unique_users" }], "preset": "30d", "interval": "week" } } },
+    { "type": "insight", "w": 3, "insight": { "name": "Activation trend", "kind": "funnels", "def": { "steps": [{ "events": ["{{signup}}"] }, { "events": ["{{activated}}"] }], "preset": "90d", "win": "7d", "view": "trend" } } }
+  ]
+}

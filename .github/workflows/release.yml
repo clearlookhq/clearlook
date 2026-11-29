@@ -1,0 +1,209 @@
+# One tag releases everything (PRD 32.11.2): linux amd64 and arm64 binaries, SHA256SUMS, and a
+# multi-architecture image on GHCR. Both architectures build on one amd64 runner: arm64 is
+# cross-compiled with a C cross compiler (the event store needs cgo), not emulated.
+# Run it by hand (Actions › release › Run workflow) to build and smoke-test without publishing.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to stamp into the build (no "v")
+        default: 0.1.0-dev
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.version }}
+
+jobs:
+  ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: mkdir -p web && npm run build:web
+      - uses: actions/upload-artifact@v4
+        with: { name: web-dist, path: web/dist, include-hidden-files: true }
+
+  # Built in manylinux_2_28 (glibc 2.28, a modern GCC toolset) on native runners, so the binary
+  # runs on any Linux from 2018 on. DuckDB's prebuilt library needs GCC 13's C++ runtime; the
+  # toolset links those parts in statically and the rest comes from the system's libstdc++.
+  binaries:
+    needs: ui
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04, image: "quay.io/pypa/manylinux_2_28_x86_64" }
+          - { arch: arm64, runner: ubuntu-24.04-arm, image: "quay.io/pypa/manylinux_2_28_aarch64" }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    container: ${{ matrix.image }}
+    env:
+      GOFLAGS: -buildvcs=false # the commit is stamped with -ldflags; git in the container sees another owner
+    steps:
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod, cache: false }
+      - uses: actions/download-artifact@v4
+        with: { name: web-dist, path: web/dist }
+      - name: Build
+        run: |
+          V="${VERSION#v}"
+          gcc --version | head -1
+          CGO_ENABLED=1 go build -trimpath \
+            -ldflags "-s -w -X main.version=$V -X main.commit=${GITHUB_SHA::7} -X main.built=$(date -u +%Y-%m-%dT%H:%M:%SZ) -extldflags '-static-libgcc'" \
+            -o dist/platform ./cmd/platform
+          ls -la dist/platform
+      - name: Needs nothing newer than glibc 2.28
+        run: |
+          objdump -T dist/platform | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -3
+          newest=$(objdump -T dist/platform | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -1)
+          [ "$(printf '%s\n2.28\n' "$newest" | sort -V | tail -1)" = 2.28 ] || { echo "needs glibc $newest"; exit 1; }
+          objdump -T dist/platform | grep -o 'GLIBCXX_[0-9.]*' | sort -uV | tail -1
+          objdump -p dist/platform | grep NEEDED
+      - name: Third-party licences (NOTICE)
+        run: |
+          go install github.com/google/go-licenses@latest
+          { echo "Third-party Go modules in this binary and their licences:"; echo; \
+            "$(go env GOPATH)/bin/go-licenses" report ./cmd/platform 2>/dev/null || go list -m all; } > dist/NOTICE
+      - name: Smoke test
+        run: |
+          ./dist/platform version
+          ./dist/platform serve --addr=127.0.0.1:8000 --data-dir="$RUNNER_TEMP/data" > "$RUNNER_TEMP/log" 2>&1 &
+          for i in $(seq 1 30); do ./dist/platform health --addr=127.0.0.1:8000 && break; sleep 1; done
+          ./dist/platform health --addr=127.0.0.1:8000
+          curl -fsS http://127.0.0.1:8000/api/bootstrap
+          grep -q 'setup=' "$RUNNER_TEMP/log" && echo "setup link printed"
+      - name: Package
+        run: |
+          V="${VERSION#v}"
+          cp README.md dist/ 2>/dev/null || true
+          cp LICENSE dist/ 2>/dev/null || echo "no LICENSE file yet"
+          tar -C dist -czf "platform_${V}_linux_${{ matrix.arch }}.tar.gz" .
+      - uses: actions/upload-artifact@v4
+        with: { name: "bin-${{ matrix.arch }}", path: "platform_*.tar.gz" }
+
+  # Clean install (PRD 19.1, release check): the installer on a fresh systemd machine, an upgrade
+  # over it that keeps the data, and the binary on the distributions people run, since a cgo
+  # binary built on a new glibc does not start on an older one.
+  install-test:
+    needs: binaries
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: bin-amd64, path: pkg }
+      - run: mkdir bin && tar -xzf pkg/platform_*_linux_amd64.tar.gz -C bin && ./bin/platform version
+      - name: Fresh install with the installer
+        run: |
+          sudo PLATFORM_BINARY="$PWD/bin/platform" sh deploy/install.sh | tee install.log
+          grep -q 'setup=' install.log || { echo "no setup link printed"; exit 1; }
+          systemctl is-active platform
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/api/bootstrap > boot.json && break; sleep 1; done
+          cat boot.json
+          grep -q '"setup"' boot.json
+          sudo -u platform test -w /var/lib/platform && sudo test -f /var/lib/platform/meta.db
+          sudo journalctl -u platform --no-pager -n 30
+      - name: Upgrade over it keeps the data
+        run: |
+          before=$(sudo sha256sum /var/lib/platform/instance.key)
+          sudo PLATFORM_BINARY="$PWD/bin/platform" sh deploy/install.sh | tee upgrade.log
+          # an install nobody has set up yet shows a fresh link again; otherwise "Updated and restarted"
+          grep -q 'Updated and restarted\|setup=' upgrade.log
+          systemctl is-active platform
+          [ "$(sudo sha256sum /var/lib/platform/instance.key)" = "$before" ] || { echo "the instance key changed"; exit 1; }
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/api/bootstrap && break; sleep 1; done
+      - name: The service cannot write outside its data folder
+        run: |
+          systemctl show platform -p ProtectSystem -p ReadWritePaths -p NoNewPrivileges
+          systemctl show platform -p ProtectSystem | grep -q strict
+      - name: Runs on other distributions (glibc)
+        run: |
+          for img in debian:12 ubuntu:22.04 ubuntu:24.04 rockylinux:9 amazonlinux:2023; do
+            echo "── $img"
+            docker run --rm -v "$PWD/bin:/b:ro" "$img" sh -c '
+              /b/platform version | head -1 &&
+              (/b/platform serve --addr=127.0.0.1:8000 --data-dir=/tmp/d > /tmp/log 2>&1 &) &&
+              for i in $(seq 1 30); do /b/platform health --addr=127.0.0.1:8000 2>/dev/null && break; sleep 1; done &&
+              /b/platform health --addr=127.0.0.1:8000 || { cat /tmp/log; exit 1; }' || { echo "FAILED on $img"; exit 1; }
+          done
+
+  image-test:
+    needs: binaries
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "bin-*", merge-multiple: true, path: pkg }
+      - name: Unpack the binaries
+        run: |
+          for a in amd64 arm64; do mkdir -p dist/linux_$a && tar -xzf pkg/platform_*_linux_$a.tar.gz -C dist/linux_$a; done
+          mkdir -p dist/data
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with: { context: ., file: Dockerfile.release, platforms: linux/amd64, load: true, tags: "platform:test" }
+      - name: The image starts, answers and prints a setup link
+        run: |
+          docker run -d --name platform-test -p 8000:8000 platform:test
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/api/bootstrap && break; sleep 1; done
+          docker logs platform-test 2>&1 | tail -20
+          docker logs platform-test 2>&1 | grep -q 'setup='
+          u=$(docker inspect -f '{{.Config.User}}' platform-test); echo "runs as user $u"
+          [ -n "$u" ] && [ "$u" != root ] && [ "$u" != 0 ]  # distroless nonroot is 65532
+
+  publish:
+    needs: [binaries, install-test]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "bin-*", merge-multiple: true, path: out }
+      - run: cd out && sha256sum platform_*.tar.gz > SHA256SUMS && cat SHA256SUMS
+      - name: GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" out/* deploy/install.sh deploy/compose.yaml deploy/fly/fly.toml deploy/cloud-init.yaml --title "$GITHUB_REF_NAME" --generate-notes
+      - uses: actions/upload-artifact@v4
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        with: { name: release-preview, path: out }
+
+  image:
+    needs: [binaries, image-test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write # push ghcr.io/<owner>/<repo>
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "bin-*", merge-multiple: true, path: pkg }
+      - name: Unpack the binaries
+        run: |
+          for a in amd64 arm64; do mkdir -p dist/linux_$a && tar -xzf pkg/platform_*_linux_$a.tar.gz -C dist/linux_$a; done
+          mkdir -p dist/data
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: startsWith(github.ref, 'refs/tags/v')
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}" }
+      - name: Image tags
+        id: tags
+        run: |
+          V="${VERSION#v}"
+          echo "list=ghcr.io/${GITHUB_REPOSITORY,,}:$V,ghcr.io/${GITHUB_REPOSITORY,,}:latest" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.release
+          platforms: linux/amd64,linux/arm64
+          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          tags: ${{ steps.tags.outputs.list }}

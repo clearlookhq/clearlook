@@ -1,0 +1,14 @@
+{
+  "name": "@platform/replay",
+  "version": "0.2.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "build": "vite build && node scripts/size.mjs"
+  },
+  "dependencies": {
+    "@rrweb/record": "2.2.2",
+    "@rrweb/types": "2.2.2"
+  }
+}
