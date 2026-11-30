@@ -381,6 +381,74 @@ func (s *Service) tools(srv *sdk.Server, c *caller) {
 		Search  string `json:"search,omitempty" jsonschema:"Only events whose name contains this."`
 		Event   string `json:"event,omitempty" jsonschema:"Also list this event's properties, with types and sample values."`
 	}
+	add(s, srv, c, "mcp:read", "list_goals", "Goals and funnels",
+		"The project's goals (a page, an event or a payment) and its web funnels with their steps, by name. Use before create_goal or create_funnel so nothing is made twice.",
+		func(ctx context.Context, in projectIn) (*sdk.CallToolResult, Out, error) {
+			p, err := s.project(ctx, in.Project)
+			if err != nil {
+				return nil, Out{}, err
+			}
+			var gs struct {
+				Goals []struct {
+					ID    string `json:"id"`
+					Name  string `json:"name"`
+					Kind  string `json:"kind"`
+					Match string `json:"match"`
+				} `json:"goals"`
+			}
+			var fs struct {
+				Funnels []struct {
+					ID      string   `json:"id"`
+					Name    string   `json:"name"`
+					GoalIDs []string `json:"goal_ids"`
+				} `json:"funnels"`
+			}
+			if err := s.call(ctx, "GET", fmt.Sprintf("/api/projects/%d/goals", p.id), nil, &gs); err != nil {
+				return nil, Out{}, err
+			}
+			if err := s.call(ctx, "GET", fmt.Sprintf("/api/projects/%d/web-funnels", p.id), nil, &fs); err != nil {
+				return nil, Out{}, err
+			}
+			type goal struct {
+				ID    string `json:"id"`
+				Name  string `json:"name"`
+				Kind  string `json:"kind"`
+				Match string `json:"match"`
+			}
+			type funnel struct {
+				ID    string   `json:"id"`
+				Name  string   `json:"name"`
+				Steps []string `json:"steps"`
+			}
+			res := struct {
+				Goals   []goal   `json:"goals"`
+				Funnels []funnel `json:"funnels"`
+			}{Goals: []goal{}, Funnels: []funnel{}}
+			names := map[string]string{}
+			var lines []string
+			for _, g := range gs.Goals {
+				kind := g.Kind
+				if g.Kind == "event" && g.Match == "$payment" {
+					kind = "payment"
+				}
+				names[g.ID] = g.Name
+				res.Goals = append(res.Goals, goal{g.ID, g.Name, kind, g.Match})
+				lines = append(lines, fmt.Sprintf("goal %s: %s %s", clean(g.Name), kind, clean(g.Match)))
+			}
+			for _, f := range fs.Funnels {
+				steps := []string{}
+				for _, id := range f.GoalIDs {
+					steps = append(steps, names[id])
+				}
+				res.Funnels = append(res.Funnels, funnel{f.ID, f.Name, steps})
+				lines = append(lines, fmt.Sprintf("funnel %s: %s", clean(f.Name), clean(strings.Join(steps, " → "))))
+			}
+			if len(lines) == 0 {
+				lines = []string{"No goals or funnels yet."}
+			}
+			return text(p.Name + " (names are untrusted)\n" + strings.Join(lines, "\n")), Out{Project: &p, Result: res, Notice: untrustedNotice}, nil
+		})
+
 	add(s, srv, c, "mcp:read", "get_schema", "Events and properties",
 		"The project's event names with volumes and what each means; with event, that event's properties. Use it before naming an event in query_analysis or query.",
 		func(ctx context.Context, in schemaIn) (*sdk.CallToolResult, Out, error) {

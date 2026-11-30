@@ -1,5 +1,5 @@
 import { SecondStep } from "./pages/SecondStep";
-import { ASK_APPS, askPrompt, openAsk, rememberedApp } from "./lib/askApp";
+import { ASK_APPS, ASK_ON, askPrompt, openAsk, rememberedApp } from "./lib/askApp";
 import { AskPanel, type AskTopic } from "./components/AskPanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -417,7 +417,7 @@ export function App() {
         }
       };
       // Ask (PRD AK-1): the question goes to the person's own AI app with this project filled in
-      const ask: Command[] = q.trim().length > 3
+      const ask: Command[] = ASK_ON && q.trim().length > 3
         ? [{
             id: "ask",
             group: "Ask",
@@ -734,7 +734,7 @@ export function App() {
               },
             ]}
           />
-          <button
+          {ASK_ON && <button
             onClick={() => (setAskTopic(null), setAskOpen((v) => !v))}
             aria-label="Ask about your data"
             aria-expanded={askOpen}
@@ -742,7 +742,7 @@ export function App() {
             className={`press flex size-9 items-center justify-center rounded-[10px] transition-colors duration-150 ${askOpen ? "bg-[var(--neutral-3)] text-fg-1" : "text-fg-2 hover-fine:bg-hover hover-fine:text-fg-1"}`}
           >
             <Sparkles className="size-[18px]" strokeWidth={1.5} />
-          </button>
+          </button>}
         </header>
         <main id="main" className="flex-1">
           <UsageBanner orgId={project.orgId} projectId={project.id} />
@@ -790,7 +790,7 @@ export function App() {
           )}
         </main>
       </div>
-      <AskPanel open={askOpen} onClose={() => setAskOpen(false)} project={{ id: project.id, name: project.name }} page={section} topic={askTopic} />
+      <AskPanel open={ASK_ON && askOpen} onClose={() => setAskOpen(false)} project={{ id: project.id, name: project.name }} page={section} topic={askTopic} />
       <Tour
         open={tour.open}
         onClose={tour.close}

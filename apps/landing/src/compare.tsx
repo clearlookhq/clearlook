@@ -165,6 +165,7 @@ function Switch({ r }: { r: Rival }) {
     r.switching.keepCode
       ? ['Keep your code, change where it sends', r.switching.keepCode]
       : ['Add the Clearlook script', <>Paste the one line from Settings into your site, next to {r.name}. Both run side by side.</>],
+    ['See what you send today', <>In your app&apos;s folder, run <code className="font-mono text-[14px]">platform scan</code>. It reads your code on your machine, lists every {r.name} call and suggests a tracking plan you can apply in one step. See <a href="https://docs.clearlook.dev/scan">the scan guide</a>.</>],
     ['Bring your history', r.switching.history],
     ['Run both for a week', 'Compare the numbers. They will not match exactly, since each tool counts visits and bots its own way, but the shape should.'],
     [`Remove ${r.name}`, `When you are happy, take ${r.name}’s script out. Your Clearlook data stays where it is.`],

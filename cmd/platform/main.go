@@ -149,12 +149,14 @@ func main() {
 		err = cli.Init(args, version)
 	case "verify":
 		err = cli.Verify(args, version)
+	case "scan":
+		err = cli.Scan(args, version)
 	case "release":
 		err = cli.Release(args)
 	case "version":
 		fmt.Printf("platform %s\ncommit   %s\nbuilt    %s\ngo       %s %s/%s\n", version, commit, built, runtime.Version(), runtime.GOOS, runtime.GOARCH)
 	default:
-		fmt.Fprintf(os.Stderr, "Setting up a site:  platform login | init | verify | profiles | logout\nFrom CI:            platform release (CLEARLOOK_API_KEY, CLEARLOOK_PROJECT)\nRunning a server:   platform serve | setup-link | repair | demo-account | backup-key | restore | incident | ingest replay | doctor | version\n")
+		fmt.Fprintf(os.Stderr, "Setting up a site:  platform login | init | verify | scan | profiles | logout\nFrom CI:            platform release (CLEARLOOK_API_KEY, CLEARLOOK_PROJECT) | scan --check\nRunning a server:   platform serve | setup-link | repair | demo-account | backup-key | restore | incident | ingest replay | doctor | version\n")
 		os.Exit(2)
 	}
 	if cli.ErrFailed(err) || errors.Is(err, errDoctor) {

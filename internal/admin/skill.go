@@ -38,6 +38,7 @@ var skillNames = []struct{ Name, Says string }{
 	{"uptime-and-status", "Monitors, cron heartbeats and status pages"},
 	{"short-links", "Short links with click counts"},
 	{"query-and-briefs", "Asking questions from an AI app over MCP"},
+	{"tracking-plan", "Keeping tracking in sync with the code: clearlook.plan.json and platform scan"},
 }
 
 const (

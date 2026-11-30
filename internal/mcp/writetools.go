@@ -156,7 +156,7 @@ func (s *Service) writes(srv *sdk.Server, c *caller) {
 	type goalIn struct {
 		Project string `json:"project" jsonschema:"The project's slug, name or id."`
 		Name    string `json:"name" jsonschema:"What people call it, like Sign up."`
-		Kind    string `json:"kind" jsonschema:"event (an event name from get_schema) or path (a page, * matches anything)."`
+		Kind    string `json:"kind" jsonschema:"event (an event name from get_schema), path (a page, * matches anything) or payment (a payment confirmed by the site's payment provider; match is ignored)."`
 		Match   string `json:"match" jsonschema:"The event name, like signed_up, or the path, like /thank-you."`
 		confirmIn
 	}
@@ -166,14 +166,17 @@ func (s *Service) writes(srv *sdk.Server, c *caller) {
 			if err != nil {
 				return plan{}, err
 			}
-			if in.Kind != "event" && in.Kind != "path" {
-				return plan{}, fail("invalid_kind", "kind must be event or path.", "")
+			if in.Kind != "event" && in.Kind != "path" && in.Kind != "payment" {
+				return plan{}, fail("invalid_kind", "kind must be event, path or payment.", "")
+			}
+			if in.Kind == "payment" {
+				in.Match = "$payment"
 			}
 			if strings.TrimSpace(in.Name) == "" || strings.TrimSpace(in.Match) == "" {
 				return plan{}, fail("missing_fields", "A goal needs a name and what to match.", "")
 			}
 			return plan{Project: p, Says: fmt.Sprintf("Create goal %s (%s %s) on %s", q(in.Name), in.Kind, q(in.Match), p.Name),
-				Fields: []field{{Key: "name", Title: "Name", Default: in.Name, Required: true}, {Key: "kind", Title: "Kind", Default: in.Kind, Choices: []string{"event", "path"}, Required: true},
+				Fields: []field{{Key: "name", Title: "Name", Default: in.Name, Required: true}, {Key: "kind", Title: "Kind", Default: in.Kind, Choices: []string{"event", "path", "payment"}, Required: true},
 					{Key: "match", Title: "Event name or page", Default: in.Match, Required: true}}}, nil
 		},
 		func(ctx context.Context, p plan, _ goalIn, v map[string]string) (string, string, error) {
@@ -183,6 +186,62 @@ func (s *Service) writes(srv *sdk.Server, c *caller) {
 			}
 			id := fmt.Sprint(out["id"])
 			return fmt.Sprintf("Created goal %s on %s. It counts past visits too. Undo: delete_goal.", q(v["name"]), p.Project.Name), id, nil
+		})
+
+	/* ── create_funnel (scan --apply, Databuddy PRD SC-3): a web funnel from goals, by name ── */
+	type funnelIn struct {
+		Project string   `json:"project" jsonschema:"The project's slug, name or id."`
+		Name    string   `json:"name" jsonschema:"What people call it, like Pricing to paid."`
+		Steps   []string `json:"steps" jsonschema:"2 to 10 goal names, in the order people reach them (list_goals shows them)."`
+		confirmIn
+	}
+	goalIDs := func(ctx context.Context, p ProjectRef, names []string) ([]string, error) {
+		var out struct {
+			Goals []struct{ ID, Name string } `json:"goals"`
+		}
+		if err := s.call(ctx, "GET", fmt.Sprintf("/api/projects/%d/goals", p.id), nil, &out); err != nil {
+			return nil, err
+		}
+		var ids []string
+		for _, n := range names {
+			id := ""
+			for _, g := range out.Goals {
+				if strings.EqualFold(g.Name, strings.TrimSpace(n)) {
+					id = g.ID
+				}
+			}
+			if id == "" {
+				return nil, fail("unknown_goal", "No goal called "+q(n)+".", "Create it first with create_goal.")
+			}
+			ids = append(ids, id)
+		}
+		return ids, nil
+	}
+	addWrite(s, srv, c, "create_funnel", "Create a funnel", "Adds a web funnel made of goals, in order, after the user confirms it.", false,
+		func(ctx context.Context, in funnelIn) (plan, error) {
+			p, err := s.project(ctx, in.Project)
+			if err != nil {
+				return plan{}, err
+			}
+			if strings.TrimSpace(in.Name) == "" || len(in.Steps) < 2 || len(in.Steps) > 10 {
+				return plan{}, fail("invalid_funnel", "A funnel needs a name and 2 to 10 steps.", "")
+			}
+			if _, err := goalIDs(ctx, p, in.Steps); err != nil {
+				return plan{}, err
+			}
+			return plan{Project: p, Says: fmt.Sprintf("Create funnel %s (%s) on %s", q(in.Name), strings.Join(in.Steps, " → "), p.Name),
+				Fields: []field{{Key: "name", Title: "Name", Default: in.Name, Required: true}}}, nil
+		},
+		func(ctx context.Context, p plan, in funnelIn, v map[string]string) (string, string, error) {
+			ids, err := goalIDs(ctx, p.Project, in.Steps)
+			if err != nil {
+				return "", "", err
+			}
+			var out map[string]any
+			if err := s.call(ctx, "POST", fmt.Sprintf("/api/projects/%d/web-funnels", p.Project.id), map[string]any{"name": v["name"], "goal_ids": ids}, &out); err != nil {
+				return "", "", err
+			}
+			return fmt.Sprintf("Created funnel %s on %s. It counts past visits too.", q(v["name"]), p.Project.Name), fmt.Sprint(out["id"]), nil
 		})
 
 	/* ── create_monitor ── */

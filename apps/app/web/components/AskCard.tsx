@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react'
 import { useLocation } from '../lib/router'
 import { askAbout } from './AskPanel'
+import { ASK_ON } from '../lib/askApp'
 
 /* ─────────────────────────────────────────────────────────
  * ASK ABOUT THIS (Databuddy PRD DD-5)
@@ -26,7 +27,7 @@ export function AskAbout({ label }: { label: string }) {
   const { path } = useLocation()
   const id = Number(path.split('/')[2])
   const page = { web: 'Web overview', map: 'Map', revenue: 'Revenue page' }[path.split('/')[3] ?? ''] ?? 'page'
-  if (!id) return null
+  if (!ASK_ON || !id) return null
   return (
     <button onClick={() => askAbout({ context: `About the ${label} card on the ${page}`, starters: STARTERS[label] })} aria-label={`Ask about ${label}`} title={`Ask about ${label}`} className="hit press flex size-7 items-center justify-center rounded-full text-fg-4 hover-fine:bg-hover hover-fine:text-fg-1">
       <Sparkles className="size-3.5" strokeWidth={1.75} />

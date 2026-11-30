@@ -123,6 +123,10 @@ func grantsFor(who *auth.Who) map[string]bool {
 			g["analytics:read"], g["errors:read"], g["uptime:read"], g["links:read"] = true, true, true, true
 		case sc == "users:read", sc == "query:sql":
 			g[sc] = true
+		case sc == "settings:write":
+			// a key that may change settings may make goals and funnels too (platform scan --apply
+			// from CI); the project role still decides, and each change still needs its confirmation
+			g["changes:write"] = true
 		}
 		if strings.HasSuffix(sc, ":read") || sc == "*" {
 			g["mcp:read"] = true

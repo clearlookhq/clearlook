@@ -48,6 +48,10 @@ Pageviews, custom events, their properties and revenue all come in. Visits are c
 
 Change only the DSN to the one in Settings › Errors. Every Sentry SDK keeps working: errors, stack traces, breadcrumbs, the release and the user. See [Errors](/errors).
 
+## See what you send today
+
+Run `platform scan` in your app's folder: it lists every PostHog, Google Analytics, Plausible, Mixpanel, Segment and Amplitude call, suggests which events to keep, and writes a [tracking plan](/scan) you can apply in one step.
+
 ## Ask your AI app to do it
 
 Paste this into Claude Code, Cursor or any coding agent:

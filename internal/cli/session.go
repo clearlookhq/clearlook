@@ -17,6 +17,21 @@ type session struct {
 	store   *store
 	profile *Profile
 	cs      *sdk.ClientSession
+	tools   map[string]bool // what this sign-in may call, read once
+}
+
+// has says whether the server offers this tool to this sign-in (write tools need a write grant)
+func (se *session) has(name string) bool {
+	if se.tools == nil {
+		se.tools = map[string]bool{}
+		for t, err := range se.cs.Tools(context.Background(), nil) {
+			if err != nil {
+				break
+			}
+			se.tools[t.Name] = true
+		}
+	}
+	return se.tools[name]
 }
 
 type bearer struct {

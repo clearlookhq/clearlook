@@ -10,6 +10,10 @@ import { api } from './api'
  *   first time, the one already connected to Clearlook wins.
  * ───────────────────────────────────────────────────────── */
 
+// Ask is off for now (decided 30 Nov 2026): the top-bar button, the panel, Ask about this on
+// cards, Ask in ⌘K and the box on Insights all hide. Set true to bring every one back.
+export const ASK_ON = false
+
 export type AskApp = 'claude' | 'chatgpt' | 'cursor'
 
 export const ASK_APPS: { id: AskApp; label: string; open: (prompt: string) => string }[] = [

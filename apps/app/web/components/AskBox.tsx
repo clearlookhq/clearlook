@@ -4,7 +4,7 @@ import { ArrowUp, ArrowUpRight, ChevronDown, Sparkles } from 'lucide-react'
 import { Button } from '@platform/ui/components/primitives'
 import { api, useResource, type ApiError, type Project } from '../lib/api'
 import { navigate } from '../lib/router'
-import { ASK_APPS, appOf, askPrompt, connectedApps, openAsk, rememberedApp, type AskApp } from '../lib/askApp'
+import { ASK_APPS, ASK_ON, appOf, askPrompt, connectedApps, openAsk, rememberedApp, type AskApp } from '../lib/askApp'
 
 /* ─────────────────────────────────────────────────────────
  * ASK: a question in a sentence (PRD 17.11)
@@ -107,7 +107,7 @@ export function AskBox({
   }
 
   const s = status.data
-  if (!s) return null
+  if (!ASK_ON || !s) return null
   const handoff = !s.enabled // answered in the person's own AI app
   const appName = ASK_APPS.find((x) => x.id === app)!.label
   const linked = !conns || conns.some((c) => appOf(c) === app)
