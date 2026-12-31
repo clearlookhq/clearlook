@@ -1,9 +1,9 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowLeft, ArrowUp, Archive, CreditCard, FilePlus, Globe, Megaphone, Power, SlidersHorizontal, Smartphone, Sparkles, Split, Tag, TrendingUp, UserPlus, Users, Braces, Check, Copy, FlaskConical, Layers, ListFilter, Plus, RotateCcw, Skull, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Archive, CreditCard, FilePlus, Globe, Megaphone, Power, SlidersHorizontal, Smartphone, Sparkles, Split, Tag, TrendingUp, UserPlus, Users, Braces, Check, FlaskConical, Layers, ListFilter, Plus, RotateCcw, Skull, Trash2, Undo2, X } from 'lucide-react'
 import { Button } from '@platform/ui/components/primitives'
 import { Input, Switch } from '@platform/ui/components/controls'
-import { ActionMenu, PillSelect } from '@platform/ui/components/product'
+import { ActionMenu, CopyMark, PillSelect, useCopy } from '@platform/ui/components/product'
 import { IconToggle } from '@platform/ui/components/patterns'
 import { api, del, put, useQuery, useResource, type ApiError, type Me, type Project } from '../lib/api'
 import { navigate, setParams, useLocation } from '../lib/router'
@@ -16,6 +16,7 @@ import { ChoiceCard, Pill } from '../components/SettingsKit'
 import { Crumbs, Fact } from '../components/Profile'
 import { Block } from '../components/Block'
 import { PALETTE } from '../components/WebTile'
+import { ExperimentsTab } from '../components/Experiments'
 
 /* ─────────────────────────────────────────────────────────
  * FEATURE FLAGS (feature flags PRD FX-8; main PRD FF-42, FF-43, FF-45, FF-48)
@@ -138,7 +139,8 @@ function FlagsHome({ project }: { project: Project }) {
   const { search } = useLocation()
   const params = new URLSearchParams(search)
   const view = (params.get('view') as 'active' | 'stale' | 'archived') || 'active'
-  const tab = params.get('tab') === 'groups' ? 'groups' : 'flags'
+  const tab = params.get('tab') === 'groups' ? 'groups' : params.get('tab') === 'experiments' ? 'experiments' : 'flags'
+  const [addingExp, setAddingExp] = useState(false)
   const groups = useResource<{ groups: GroupRow[] }>(`/api/projects/${project.id}/flag-groups`)
   const [editing, setEditing] = useState<GroupRow | 'new' | null>(null)
   const live = useResource<{ flags: FlagRow[] }>(`/api/projects/${project.id}/flags`)
@@ -171,17 +173,18 @@ function FlagsHome({ project }: { project: Project }) {
           <p className="mt-0.5 text-md text-fg-3">Turn features on for some people, roll them out slowly, switch them off in seconds.</p>
         </div>
         {canEdit && (
-          <Button leading={<Plus />} onClick={() => (tab === 'groups' ? setEditing('new') : setAdding(true))}>
-            {tab === 'groups' ? 'Add group' : 'Add flag'}
+          <Button leading={<Plus />} onClick={() => (tab === 'groups' ? setEditing('new') : tab === 'experiments' ? setAddingExp(true) : setAdding(true))}>
+            {tab === 'groups' ? 'Add group' : tab === 'experiments' ? 'New experiment' : 'Add flag'}
           </Button>
         )}
       </header>
       <div className={`${COLUMN} flex flex-wrap items-center justify-between gap-3 pt-6`}>
         <IconToggle
           value={tab}
-          onChange={(v) => setParams({ tab: v === 'flags' ? null : v, view: null })}
+          onChange={(v) => setParams({ tab: v === 'flags' ? null : v, view: null, experiment: null })}
           items={[
             { id: 'flags', label: 'Flags', count: live.data ? all.length : undefined },
+            { id: 'experiments', label: 'Experiments' },
             { id: 'groups', label: 'Target groups', count: groups.data ? groups.data.groups.length : undefined },
           ]}
         />
@@ -200,6 +203,11 @@ function FlagsHome({ project }: { project: Project }) {
           />
         )}
       </div>
+      {tab === 'experiments' && (
+        <div className={`${COLUMN} pt-4`}>
+          <ExperimentsTab project={project} openId={params.get('experiment')} adding={addingExp} onCloseAdd={() => setAddingExp(false)} />
+        </div>
+      )}
       {tab === 'groups' && (
         <div className={`${COLUMN} pt-4`}>
           <GroupsList project={project} r={groups} canEdit={canEdit} onOpen={setEditing} />
@@ -213,7 +221,7 @@ function FlagsHome({ project }: { project: Project }) {
           onSaved={() => (setEditing(null), groups.reload())}
         />
       )}
-      <div className={`${COLUMN} pt-4 ${tab === 'groups' ? 'hidden' : ''}`}>
+      <div className={`${COLUMN} pt-4 ${tab !== 'flags' ? 'hidden' : ''}`}>
         {loading && <Loading label="Loading flags" />}
         {(live.error || old.error) && <EmptyState art="error500" title="Flags could not load" body={(live.error ?? old.error)!.message} />}
         {!loading && !rows.length && !live.error && (
@@ -935,7 +943,7 @@ function Seen({ f, rows, loading }: { f: FlagRow; rows: Exposure[]; loading: boo
 }
 
 function Code({ f }: { f: FlagRow }) {
-  const [done, setDone] = useState(false)
+  const { done, copy } = useCopy()
   const code = f.kind === 'config' ? `clearlook.flagPayload('${f.key}')` : `clearlook.flag('${f.key}')`
   return (
     <Block title="In your code" help={f.kind === 'boolean' ? 'Returns true or false. Checked in the browser, so it makes no request.' : f.kind === 'config' ? 'Returns the variant’s JSON. Checked in the browser.' : `Returns ${f.variants.map((v) => v.key).join(' or ')}. Checked in the browser.`}>
@@ -943,22 +951,11 @@ function Code({ f }: { f: FlagRow }) {
         <pre className="px-5 py-4 pr-12 font-mono text-[12.5px] leading-5 whitespace-pre-wrap [overflow-wrap:anywhere] text-fg-1">{code}</pre>
         <button
           type="button"
-          aria-label="Copy the code"
-          onClick={() => (navigator.clipboard?.writeText(code).catch(() => {}), setDone(true), setTimeout(() => setDone(false), 1500))}
+          aria-label={done ? 'Copied' : 'Copy the code'}
+          onClick={() => void copy(code)}
           className="press hit absolute top-2.5 right-2.5 flex size-8 items-center justify-center rounded-[7px] text-fg-4 hover-fine:bg-hover hover-fine:text-fg-1"
         >
-          <AnimatePresence initial={false} mode="popLayout">
-            <motion.span
-              key={done ? 'done' : 'copy'}
-              initial={{ scale: 0.25, opacity: 0, filter: 'blur(4px)' }}
-              animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
-              exit={{ scale: 0.25, opacity: 0, filter: 'blur(4px)' }}
-              transition={{ type: 'spring', duration: 0.3, bounce: 0 }}
-              className="flex"
-            >
-              {done ? <Check className="size-4 text-positive-text" /> : <Copy className="size-4" />}
-            </motion.span>
-          </AnimatePresence>
+          <CopyMark done={done} />
         </button>
       </div>
     </Block>

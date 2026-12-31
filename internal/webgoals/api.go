@@ -75,6 +75,9 @@ func Check(g *Goal) (field, msg string) {
 	g.RevenueProp, g.Currency = strings.TrimSpace(g.RevenueProp), strings.ToUpper(strings.TrimSpace(g.Currency))
 	switch g.Kind {
 	case "path":
+		if g.Match == "*" { // any page; our own project's first goals were saved this way
+			g.Match = "/*"
+		}
 		if !strings.HasPrefix(g.Match, "/") || len(g.Match) > 500 {
 			return "match", "Type a page path that starts with /, like /thank-you or /blog/*."
 		}

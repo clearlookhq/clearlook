@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/clearlookhq/clearlook/internal/store"
+	"github.com/google/uuid"
 )
 
 type Guard func(need string, h http.HandlerFunc) http.HandlerFunc

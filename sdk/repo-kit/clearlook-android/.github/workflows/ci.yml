@@ -1,0 +1,13 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.2.12479018" "cmake;3.22.1" > /dev/null
+      - run: ./gradlew :clearlook:testDebugUnitTest :clearlook:assembleRelease :gradle-plugin:build
+      - name: Size budget (300 KB AAR)
+        run: test $(stat -c %s clearlook/build/outputs/aar/clearlook-release.aar) -le 307200

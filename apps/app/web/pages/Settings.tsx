@@ -4,6 +4,7 @@ import { MoveSite } from './Transfer';
 import { AuditLogSettings } from './AuditLog';
 import { AIConnections } from "./AIApps";
 import { Block, Card } from "../components/Block";
+import { SharedCards } from "../components/sharecards/SharedCards";
 import { motion } from "motion/react";
 import { Loading } from '../components/Loading'
 import { useEffect, useRef, useState } from "react";
@@ -29,9 +30,11 @@ import {
   Briefcase,
   ScrollText,
   ShieldCheck,
+  Image as ImageIcon,
 } from "lucide-react";
 import { StoreCopy } from "../components/StoreCopy";
 import { Shields } from "../components/Shields";
+import { PrivacyKit } from "../components/PrivacyKit";
 import { PageHead, Panel, Setting, SettingsShell, type NavGroup } from "../components/SettingsKit";
 import { ServerSettings } from "./ServerSettings";
 import { Avatar, Button, buttonClass } from "@platform/ui/components/primitives";
@@ -107,7 +110,7 @@ export function SettingsPage({
   const runsOrg = me.user.admin || me.organisations.some((o) => o.id === project.orgId && (o.role === "owner" || o.role === "admin"));
   const t = new URLSearchParams(search).get("tab");
   const tab =
-    t === "emails" || t === "members" || t === "keys" || t === "project" || t === "ai" || t === "copy" || t === "shields" || t === "integrations" || t === "business" || (t === "audit" && runsOrg) || (t === "server" && me.user.admin) ? t : "account";
+    t === "emails" || t === "members" || t === "keys" || t === "project" || t === "ai" || t === "copy" || t === "shields" || t === "privacy" || t === "integrations" || t === "business" || t === "cards" || (t === "audit" && runsOrg) || (t === "server" && me.user.admin) ? t : "account";
   const HEAD: Record<string, [string, string]> = {
     account: ["Account", "Your name and how you sign in."],
     emails: ["Emails", `What Clearlook emails you about ${project.name}.`],
@@ -119,6 +122,8 @@ export function SettingsPage({
     business: ["Business", "What the AI should know about this business."],
     audit: ["Audit log", "Who did what in this organisation."],
     shields: ["Excluded traffic", "Visits left out of every count."],
+    privacy: ["Privacy", "An opt-out link and a privacy notice for your site."],
+    cards: ["Shared cards", "Pictures of your numbers, made to post."],
     ai: ["AI", "Ask your analytics from AI apps."],
     server: ["Server", "Disk, sign-ups, backups and reports."],
   };
@@ -139,6 +144,8 @@ export function SettingsPage({
         { id: "business", label: "Business", icon: <Briefcase /> },
         { id: "integrations", label: "Integrations", icon: <Blocks /> },
         { id: "shields", label: "Excluded traffic", icon: <ShieldOff /> },
+        { id: "privacy", label: "Privacy", icon: <ShieldCheck /> },
+        ...(project.role === "admin" ? [{ id: "cards", label: "Shared cards", icon: <ImageIcon /> }] : []),
         { id: "copy", label: "Your copy", icon: <HardDrive /> },
         { id: "ai", label: "AI", icon: <Sparkles /> },
       ],
@@ -165,8 +172,10 @@ export function SettingsPage({
         {tab === "project" && <ProjectSettings project={project} onChanged={onChanged} />}
         {tab === "copy" && <StoreCopy project={project} />}
         {tab === "shields" && <Shields project={project} />}
+        {tab === "privacy" && <PrivacyKit project={project} />}
         {tab === "integrations" && <IntegrationsSettings project={project} />}
         {tab === "business" && <BusinessSettings project={project} />}
+        {tab === "cards" && <SharedCards project={project} onChanged={onChanged} />}
         {tab === "audit" && runsOrg && <AuditLogSettings orgId={project.orgId} tz={project.timezone} />}
         {tab === "ai" && (
           <>
@@ -675,7 +684,113 @@ function Account({ me, onChanged }: { me: Me; onChanged: () => void }) {
           />
         )}
       </Block>
+
+      <DeleteAccount me={me} />
     </div>
+  );
+}
+
+/* ── delete your account: teams you alone belong to go with it (internal/admin/close.go) ── */
+
+type CloseTeam = { id: number; name: string; outcome: "delete" | "leave" | "blocked"; sites: number; others: number };
+
+function DeleteAccount({ me }: { me: Me }) {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<ApiError | null>(null);
+  const info = useResource<{ teams: CloseTeam[]; fresh: boolean; operator: boolean }>(open ? "/api/auth/me/close" : null);
+  const d = info.data;
+  const blocked = d?.teams.filter((t) => t.outcome === "blocked") ?? [];
+  const matches = email.trim().toLowerCase() === me.user.email.toLowerCase();
+  const ready = !!d && d.fresh && !d.operator && blocked.length === 0 && matches;
+  const close = () => (setOpen(false), setEmail(""), setErr(null));
+  const go = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await api("/api/auth/me/close", { email });
+      location.assign("/");
+    } catch (e) {
+      setErr(e as ApiError);
+      setBusy(false);
+    }
+  };
+  const signInAgain = async () => {
+    await api("/api/auth/logout", {}).catch(() => {});
+    location.reload();
+  };
+  const what = (t: CloseTeam) =>
+    t.outcome === "delete"
+      ? `Deleted, with ${t.sites === 1 ? "its site" : `its ${t.sites} sites`} and all their data`
+      : t.outcome === "leave"
+        ? "You leave it. It stays for the others"
+        : "Make someone else an owner first";
+  return (
+    <Block
+      title="Delete account"
+      help="Your account goes, and so does any team where you are the only member."
+      action={
+        <Button variant="danger" leading={<Trash2 />} onClick={() => setOpen(true)}>
+          Delete account
+        </Button>
+      }
+    >
+      <Dialog
+        open={open}
+        title="Delete your account"
+        tone="danger"
+        note="This can't be undone. Data leaves the live service within 30 days and backups within a further 30."
+        onClose={close}
+        footer={
+          <>
+            <Button onClick={close}>Cancel</Button>
+            {d && !d.fresh && !d.operator ? (
+              <Button variant="primary" data-autofocus onClick={signInAgain}>
+                Sign in again
+              </Button>
+            ) : (
+              <Button variant="danger" disabled={!ready || busy} onClick={go}>
+                {busy ? "Deleting" : "Delete account"}
+              </Button>
+            )}
+          </>
+        }
+      >
+        {!d ? (
+          <Loading />
+        ) : (
+          <>
+            {!d.operator && d.teams.length > 0 && (
+              <ul className="divide-y divide-[var(--line)] rounded-[10px] shadow-[inset_0_0_0_1px_var(--line)]">
+                {d.teams.map((t) => (
+                  <li key={t.id} className="flex items-baseline justify-between gap-4 px-3.5 py-2.5">
+                    <span className="min-w-0 truncate text-md text-fg-1">{t.name}</span>
+                    <span className={`shrink-0 text-sm ${t.outcome === "blocked" ? "text-danger-text" : "text-fg-3"}`}>{what(t)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {d.operator ? (
+              <Callout tone="danger">You run this server, so your account can't be deleted here.</Callout>
+            ) : !d.fresh ? (
+              <Callout>For your safety, sign in again first. Then you have 15 minutes to delete your account.</Callout>
+            ) : blocked.length > 0 ? (
+              <Callout tone="danger">
+                Make someone else an owner of {blocked.map((t) => t.name).join(", ")} in Members, or remove its other members.
+              </Callout>
+            ) : (
+              <div className="mt-4">
+                <Field label={`Type ${me.user.email} to confirm`}>
+                  <Input inputSize="lg" type="email" autoComplete="off" leading={<Mail />} value={email} onChange={(e) => setEmail(e.target.value)} />
+                </Field>
+              </div>
+            )}
+            <FormError error={err} />
+          </>
+        )}
+      </Dialog>
+    </Block>
   );
 }
 

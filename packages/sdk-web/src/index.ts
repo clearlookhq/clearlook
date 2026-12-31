@@ -43,6 +43,10 @@ export type Options = {
   downloads?: boolean | string[]
   /** a submitted form sends "form_submit" {form}: the form's id, name or action, never what was typed (default off) */
   forms?: boolean
+  /** contact taps and reading (from 0.4.0, default on): a WhatsApp, phone, SMS, email, Telegram, Messenger or
+   *  DM link sends $contact {channel}, never the number or address; a form with an email, phone or
+   *  message box is a "form" contact; each page sends $pageleave {$scroll_depth, $engaged_ms}. false turns both off. */
+  contacts?: boolean
   /** session replay (PRD 11): on when the project turns it on, in identified mode only; false keeps it off
    *  here; an object adds unmask and block selectors and the like */
   replay?: false | ReplayCode
@@ -281,7 +285,7 @@ function rules() {
 }
 
 const replayOn = safe(() => {
-  if (!state || state.opts.replay === false || state.mode !== 'identified' || state.replay) return
+  if (!state || state.opts.replay === false || state.mode !== 'identified' || state.replay || store.get('clearlook_optout') === '1') return
   const ids = identity() as { session_id?: string }
   if (!ids.session_id) return
   // a browser that asks not to be tracked is never recorded (its visits still count, anonymously)
@@ -335,7 +339,9 @@ const replayOff = safe(() => {
  *  scrolling box is also kept relative to that box, and the open dialog is named (SR-36). ── */
 
 type HeatClick = { x: number; y: number; s: string; a?: string; l?: string; c?: string; cx?: number; cy?: number }
-let heat: { clicks: HeatClick[]; depth: number; path: string } | null = null
+/** att: seconds each twentieth of the page was on screen (attention, from 0.4.1) */
+let heat: { clicks: HeatClick[]; depth: number; path: string; att: number[] } | null = null
+const noAtt = () => new Array<number>(20).fill(0)
 
 /** a short, stable selector: data-testid, then id, then up to four tag:nth-of-type steps */
 function sel(el: Element | null): string {
@@ -392,8 +398,9 @@ function wireframe() {
 }
 
 const flushHeat = safe(() => {
-  if (!state || !heat || (!heat.clicks.length && !heat.depth)) return
+  if (!state || !heat || (!heat.clicks.length && !heat.depth) || store.get('clearlook_optout') === '1') return
   const b: Record<string, unknown> = { path: heat.path, vw: innerWidth, dw: document.documentElement.scrollWidth, dh: document.documentElement.scrollHeight, clicks: heat.clicks, depth: heat.depth }
+  if (heat.att.some((x) => x > 0)) b.att = heat.att
   const lk = `${heat.path} ${innerWidth < 768 ? 'm' : innerWidth < 1280 ? 't' : 'd'}`
   if (!laidOut.has(lk)) {
     laidOut.add(lk)
@@ -402,6 +409,7 @@ const flushHeat = safe(() => {
   const body = JSON.stringify(b)
   heat.clicks = []
   heat.depth = 0
+  heat.att = noAtt()
   const url = `${state.opts.host.replace(/\/$/, '')}/v1/h?key=${encodeURIComponent(state.opts.key)}`
   if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'text/plain' })))) void fetch(url, { method: 'POST', body, keepalive: true, credentials: 'omit' }).catch(() => {})
 })
@@ -409,7 +417,18 @@ const flushHeat = safe(() => {
 const heatOn = safe(() => {
   rules().then((j) => {
     if (!j?.heatmaps || heat) return
-    heat = { clicks: [], depth: 0, path: location.pathname }
+    heat = { clicks: [], depth: 0, path: location.pathname, att: noAtt() }
+    // attention: once a second while the page is in view, a second for each twentieth on screen
+    setInterval(
+      safe(() => {
+        if (!heat || document.visibilityState !== 'visible') return
+        const h = Math.max(1, document.documentElement.scrollHeight)
+        const top = Math.floor((scrollY / h) * 20)
+        const end = Math.min(20, Math.ceil(((scrollY + innerHeight) / h) * 20))
+        for (let i = Math.max(0, top); i < end; i++) heat.att[i] = Math.min(heat.att[i] + 1, 3600)
+      }),
+      1000,
+    )
     const deepest = () => {
       const de = document.documentElement
       if (heat) heat.depth = Math.max(heat.depth, Math.min(1, (scrollY + innerHeight) / Math.max(1, de.scrollHeight)))
@@ -483,17 +502,133 @@ const linkClick = safe((e: MouseEvent) => {
   if (state.opts.outbound && u.host !== location.host) capture('outbound_link', { url })
 })
 
-const formSubmit = safe((e: SubmitEvent) => {
-  if (!state?.opts.forms || !(e.target instanceof HTMLFormElement)) return
-  const f = e.target
+function formName(f: HTMLFormElement): string {
   let action = ''
   try {
     action = f.getAttribute('action') ? new URL(f.action, location.href).pathname : ''
   } catch {
     /* no action */
   }
-  const form = (f.id || f.getAttribute('name') || action || location.pathname).slice(0, 120)
-  capture('form_submit', { form })
+  return (f.id || f.getAttribute('name') || action || location.pathname).slice(0, 120)
+}
+
+const formSubmit = safe((e: SubmitEvent) => {
+  if (!state?.opts.forms || !(e.target instanceof HTMLFormElement)) return
+  capture('form_submit', { form: formName(e.target) })
+})
+
+/* ── contacts and reading (from 0.4.0) ────────────────────
+ * Who reached out: a tap on a link that opens a chat, a call, a text or an email. Only the channel
+ * (and the chat service's host) is sent: never the number, the address or the message.
+ * ───────────────────────────────────────────────────────── */
+const CHAT_HOSTS: [RegExp, string][] = [
+  [/^(wa\.me|(api|web|chat)\.whatsapp\.com)$/, 'whatsapp'],
+  [/^(t|telegram)\.me$/, 'telegram'],
+  [/^(m\.me|messenger\.com)$/, 'messenger'],
+  [/^ig\.me$/, 'instagram'],
+]
+const CHAT_PATHS: [string, string, string][] = [
+  ['instagram.com', '/direct', 'instagram'],
+  ['x.com', '/messages', 'x'],
+  ['twitter.com', '/messages', 'x'],
+]
+const SCHEMES: Record<string, string> = { 'tel:': 'phone', 'sms:': 'sms', 'mailto:': 'email', 'whatsapp:': 'whatsapp', 'viber:': 'viber', 'tg:': 'telegram' }
+
+export function contactOf(href: string): { channel: string; link_host?: string } | undefined {
+  let u: URL
+  try {
+    u = new URL(href, location.href)
+  } catch {
+    return
+  }
+  if (SCHEMES[u.protocol]) return { channel: SCHEMES[u.protocol] }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return
+  const h = u.hostname.toLowerCase().replace(/^www\./, '')
+  for (const [re, channel] of CHAT_HOSTS) if (re.test(h)) return { channel, link_host: h }
+  for (const [host, path, channel] of CHAT_PATHS) if (h === host && u.pathname.startsWith(path)) return { channel, link_host: h }
+}
+
+const contactClick = safe((e: MouseEvent) => {
+  if (!state || (e.type === 'auxclick' && e.button !== 1) || !(e.target instanceof Element)) return
+  const a = e.target.closest('a[href]') as HTMLAnchorElement | null
+  const c = a && contactOf(a.getAttribute('href') || '')
+  if (c) {
+    capture('$contact', c)
+    flush(true) // the page is often about to be left for the chat app
+  }
+})
+
+/* Consented leads (from 0.4.2): a form the owner marks with data-clearlook-lead sends what the visitor
+ * typed and chose to send, straight to the owner's lead list (POST /v1/lead), never into events.
+ * Never sent: passwords, hidden and file fields, card and one-time-code boxes, a field marked
+ * data-clearlook-skip, or anything when the visitor opted out. A $lead event with the same
+ * reference ties the lead to the visit, so the owner sees the source and the pages read. */
+const SKIP_TYPES = new Set(['password', 'hidden', 'file', 'submit', 'button', 'reset', 'image'])
+function fieldLabel(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string {
+  const named = el.getAttribute('data-clearlook-label')
+  const label = el.labels?.[0]?.textContent?.replace(/\s+/g, ' ').replace(/[*:]+\s*$/, '').trim()
+  return (named || label || el.getAttribute('aria-label') || el.name || el.id || el.getAttribute('placeholder') || '').slice(0, 60)
+}
+function leadFields(f: HTMLFormElement): { name: string; value: string }[] {
+  const out = new Map<string, string[]>()
+  for (const el of Array.from(f.elements)) {
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement)) continue
+    if (el.disabled || el.hasAttribute('data-clearlook-skip')) continue
+    const type = (el.getAttribute('type') || '').toLowerCase()
+    const ac = (el.getAttribute('autocomplete') || '').toLowerCase()
+    if (SKIP_TYPES.has(type) || /^cc-|one-time-code|password/.test(ac)) continue
+    if ((type === 'checkbox' || type === 'radio') && !(el as HTMLInputElement).checked) continue
+    const value = el instanceof HTMLSelectElement ? Array.from(el.selectedOptions, (o) => o.text.trim()).join(', ') : el.value.trim()
+    // a tick box or a choice is named by its group, not its own label
+    const group = type === 'checkbox' || type === 'radio' ? el.closest('fieldset')?.querySelector('legend')?.textContent?.trim() || el.name : ''
+    const name = (group || fieldLabel(el)).slice(0, 60)
+    if (!name || !value) continue
+    out.set(name, [...(out.get(name) ?? []), value.slice(0, 2000)])
+  }
+  return Array.from(out, ([name, vs]) => ({ name, value: vs.join(', ') })).slice(0, 20)
+}
+const leadForm = safe((e: SubmitEvent) => {
+  const f = e.target
+  if (!state || !(f instanceof HTMLFormElement) || !f.hasAttribute('data-clearlook-lead') || optedOut()) return
+  const fields = leadFields(f)
+  if (!fields.length) return
+  const b = new Uint8Array(12)
+  crypto.getRandomValues(b)
+  const reference = 'ld_' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+  const form = f.getAttribute('data-clearlook-lead') || formName(f)
+  const body = JSON.stringify({ key: state.opts.key, reference, form: form.slice(0, 120), page: location.pathname, fields })
+  const url = `${state.opts.host.replace(/\/$/, '')}/v1/lead`
+  if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'text/plain' })))) void fetch(url, { method: 'POST', body, keepalive: true, credentials: 'omit' }).catch(() => {})
+  capture('$lead', { reference, form: form.slice(0, 120) })
+  flush(true)
+})
+
+const contactForm = safe((e: SubmitEvent) => {
+  const f = e.target
+  if (!state || !(f instanceof HTMLFormElement) || !f.querySelector('input[type=email],input[type=tel],textarea')) return
+  capture('$contact', { channel: 'form', form: formName(f) })
+  flush(true) // a sent form usually leaves the page
+})
+
+/** how far down the page the visitor got (0 to 1) and how long the page was in view */
+let reading: { path: string; url: string; depth: number; ms: number; since: number; sent?: boolean } | undefined
+
+const readDepth = () => {
+  const de = document.documentElement
+  return Math.min(1, (scrollY + innerHeight) / Math.max(1, de.scrollHeight))
+}
+const readScroll = safe(() => reading && (reading.depth = Math.max(reading.depth, readDepth())))
+function readStart() {
+  reading = { path: location.pathname, url: cleanUrl(location.href, state!.opts.stripParams), depth: readDepth(), ms: 0, since: document.visibilityState === 'visible' ? Date.now() : 0 }
+}
+/** one $pageleave per page, the first time it's hidden or left */
+const readLeave = safe(() => {
+  const r = reading
+  if (!r || r.sent) return
+  if (r.since) r.ms += Date.now() - r.since
+  r.since = 0
+  r.sent = true
+  capture('$pageleave', { $current_url: r.url, $pathname: r.path, $scroll_depth: Math.round(r.depth * 100), $engaged_ms: Math.min(r.ms, 3_600_000) })
 })
 
 /** window.clearlookq: calls queued before the script loaded, like [['capture', 'purchase', {revenue: 30}]].
@@ -575,8 +710,21 @@ export const onFlags = (cb: (v: Record<string, unknown>) => void): (() => void) 
 
 /* ── public API ─────────────────────────────────────────── */
 
+/* ── opting out (from 0.4.0) ─────────────────────────────
+ * A visitor who opts out is never counted on this site again in this browser: clearlook.optOut(),
+ * or a link to any page with #clearlook-optout (clearlook-optin undoes it).
+ * ───────────────────────────────────────────────────────── */
+const OPT = 'clearlook_optout'
+export const optedOut = (): boolean => store.get(OPT) === '1'
+export const optOut = safe(() => {
+  store.set(OPT, '1')
+  if (state) state.queue = []
+  replayOff()
+})
+export const optIn = safe(() => store.set(OPT, '0'))
+
 export const capture = safe((event: string, properties: Props = {}) => {
-  if (!state || typeof event !== 'string' || !event) return
+  if (!state || typeof event !== 'string' || !event || optedOut()) return
   const e: Event = {
     id: uuidv7(),
     event,
@@ -597,6 +745,10 @@ export const pageview = safe((properties: Props = {}) => {
   const first = state.lastPath === undefined
   state.lastPath = path
   heatRoute()
+  if (state.opts.contacts !== false) {
+    readLeave()
+    readStart()
+  }
   // the page load's HTTP status when it failed (a 404 behind a campaign link): only the first view
   // of a load has one; Safari doesn't report it, so it's simply left out there
   if (first) {
@@ -940,6 +1092,8 @@ export const checkout = safe((): { clearlook_vid?: string; clearlook_uid?: strin
 
 export const init = safe((o: Options) => {
   if (state || typeof window === 'undefined') return
+  if (location.hash === '#clearlook-optout') optOut()
+  else if (location.hash === '#clearlook-optin') optIn()
   state = {
     opts: { pageviews: true, host: location.origin, ...o, stripParams: [...DEFAULT_STRIP, ...(o.stripParams ?? [])] },
     mode: store.get('_pf_d') && !(navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl ? 'identified' : 'consent_free',
@@ -951,6 +1105,14 @@ export const init = safe((o: Options) => {
     accountTraits: {},
   }
   flagsOn()
+  if (state.opts.contacts !== false) {
+    addEventListener('click', contactClick, { capture: true, passive: true })
+    addEventListener('auxclick', contactClick, { capture: true, passive: true })
+    addEventListener('submit', contactForm, { capture: true, passive: true })
+    addEventListener('scroll', readScroll, { passive: true })
+    addEventListener('pagehide', readLeave)
+    document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? readLeave() : reading && !reading.sent && (reading.since = Date.now())))
+  }
   addEventListener('pagehide', () => flush(true))
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush(true))
   if (state.opts.pageviews) {
@@ -971,6 +1133,7 @@ export const init = safe((o: Options) => {
     addEventListener('auxclick', linkClick, { capture: true, passive: true })
   }
   if (state.opts.forms) addEventListener('submit', formSubmit, { capture: true, passive: true })
+  addEventListener('submit', leadForm, { capture: true, passive: true })
   paystackPayments()
   stripePayments()
   checkoutHelper()
@@ -1195,12 +1358,13 @@ safe(() => {
       outbound: on('outbound'),
       downloads: on('downloads'),
       forms: on('forms'),
+      contacts: s!.dataset.contacts !== 'false',
       release: s!.dataset.release || undefined,
       flags: on('flags'),
     })
   // window.clearlook; the old name window.platform stays for one version, but only when nothing else
   // owns it (platform.js, a popular library, uses the same name)
-  const api = { init, capture, pageview, identify, group, setConsent, reset, sessionId, linkSentry, checkout, flag, flagPayload, allFlags, flagsReady, onFlags, refreshFlags }
+  const api = { init, optOut, optIn, optedOut, capture, pageview, identify, group, setConsent, reset, sessionId, linkSentry, checkout, flag, flagPayload, allFlags, flagsReady, onFlags, refreshFlags }
   const w = window as unknown as { clearlook?: unknown; platform?: unknown }
   w.clearlook = api
   if (w.platform === undefined) w.platform = api

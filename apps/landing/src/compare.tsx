@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Footer, Nav } from './Home'
 import { CHECKED, CLEARLOOK, FEATURES, RIVALS, type Facts, type Feature, type Rival } from './compare-data'
 import './landing.css'
+import './card'
 
 /* clearlook.dev/compare, /compare/{slug} and /switch/{slug} (Databuddy PRD GR-2): one page per
  * competitor, the same 760 px column as the pricing page. Facts about them are dated and linked;

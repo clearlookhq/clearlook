@@ -2,7 +2,9 @@
 // layer 5, WA-14): its own office, a country, a staging path, a preview hostname.
 //
 //	rules     one list per rule: IPs and CIDR ranges (up to 10,000 lines, pasted or a file),
-//	          country codes, page paths, hostnames; paths and hostnames take * as a wildcard
+//	          country codes, page paths, hostnames; paths and hostnames take * as a wildcard.
+//	          "team" needs no list: it leaves out the addresses the project's own team signed in
+//	          from in the last 30 days, so their own visits never count as growth
 //	arrival   capture asks Match before storing; a match is not stored and does not count
 //	          toward the monthly limit, only toward the rule's daily tally
 //	tally     kept in memory and added to shield_hits every 30 seconds, kept 90 days
@@ -28,7 +30,7 @@ type Guard func(need string, h http.HandlerFunc) http.HandlerFunc
 
 const maxItems = 10000
 
-var kinds = map[string]bool{"ip": true, "country": true, "path": true, "host": true}
+var kinds = map[string]bool{"ip": true, "country": true, "path": true, "host": true, "team": true}
 
 type Service struct {
 	DB  *sql.DB
@@ -81,7 +83,7 @@ func (s *Service) Match(ctx context.Context, project int64, h Hit) int64 {
 	for _, st := range sets {
 		hit := false
 		switch st.kind {
-		case "ip":
+		case "ip", "team":
 			if addr.IsValid() {
 				for _, p := range st.prefixes {
 					if p.Contains(addr) {
@@ -141,6 +143,9 @@ func (s *Service) rules(ctx context.Context, project int64) []*set {
 		if rows.Scan(&id, &kind, &items) == nil {
 			st, _ := compile(kind, items)
 			st.id = id
+			if kind == "team" {
+				st.prefixes = s.teamAddrs(ctx, project)
+			}
 			sets = append(sets, st)
 		}
 	}
@@ -152,6 +157,29 @@ func (s *Service) rules(ctx context.Context, project int64) []*set {
 	s.cache[project] = &cached{at: s.now(), sets: sets}
 	s.mu.Unlock()
 	return sets
+}
+
+// teamAddrs: where the project's team signed in from lately (their sessions in the last 30 days)
+func (s *Service) teamAddrs(ctx context.Context, project int64) []netip.Prefix {
+	rows, err := s.DB.QueryContext(ctx, `SELECT DISTINCT se.ip FROM sessions se
+		JOIN memberships m ON m.user_id = se.user_id
+		JOIN projects p ON p.organisation_id = m.organisation_id
+		WHERE p.id = ? AND se.ip IS NOT NULL AND se.ip <> '' AND se.last_seen_at > ?`, project, s.now().Add(-30*24*time.Hour).Format(time.RFC3339Nano))
+	if err != nil {
+		slog.Warn("shields: team addresses", "err", err)
+		return nil
+	}
+	defer rows.Close()
+	var out []netip.Prefix
+	for rows.Next() {
+		var ip string
+		if rows.Scan(&ip) == nil {
+			if p, ok := prefix(ip); ok {
+				out = append(out, p)
+			}
+		}
+	}
+	return out
 }
 
 // compile turns a rule's lines into a matcher; bad lines are reported, never half-applied
@@ -321,6 +349,9 @@ func (s *Service) read(w http.ResponseWriter, r *http.Request) (input, bool) {
 		return in, false
 	}
 	items := lines(in.Items)
+	if in.Kind == "team" {
+		return in, true // nothing to list: the team's own sign-in addresses
+	}
 	if len(items) == 0 {
 		problem(w, 400, "empty", "Add at least one line.")
 		return in, false

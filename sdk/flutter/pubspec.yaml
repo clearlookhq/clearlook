@@ -1,0 +1,27 @@
+name: clearlook
+description: Privacy-first app analytics, crashes and contact taps for Flutter. No advertising IDs, no device IDs, no consent popup needed.
+version: 0.0.3
+homepage: https://clearlook.dev
+repository: https://github.com/clearlookhq/clearlook-flutter
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  app_links: ^6.4.0
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: dev.clearlook.flutter
+        pluginClass: ClearlookPlugin
+      ios:
+        pluginClass: ClearlookPlugin

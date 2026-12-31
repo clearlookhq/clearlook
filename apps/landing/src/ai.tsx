@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { Eye, FolderLock, Layers, Plug } from 'lucide-react'
 import { siClaude, siOpenai } from 'simple-icons'
+import { enter } from './pre'
 import { AppWindow, Stipple, type Scene } from './aiwindows'
 import { CopyLine } from './parts'
 import { still } from './smooth'
@@ -70,7 +71,7 @@ export function AISection() {
             <Stipple />
           </div>
           <motion.div
-            initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }}
+            initial={enter({ opacity: 0, y: 8, filter: 'blur(3px)' })}
             whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.6, ease: EASE }}

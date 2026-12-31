@@ -1,3 +1,4 @@
+import { PENDING_KEY } from '../lib/setup'
 import { useEffect, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ArrowLeft, ArrowUpRight, Check, Globe2, KeyRound } from 'lucide-react'
@@ -43,7 +44,6 @@ const TOKEN_URL =
 export type Collector = { connected: boolean; url?: string; reachable?: boolean; health?: { version?: string; read_token?: boolean } }
 
 /** which project a collector's "Connect to Clearlook" button belongs to, kept while the steps run */
-export const PENDING_KEY = 'cf.pending_project'
 const remember = (pid: number) => {
   try {
     localStorage.setItem(PENDING_KEY, String(pid))

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronsUpDown, FlaskConical, Globe2, Plus } from 'lucide-react'
+import { Check, ChevronsUpDown, Globe2, Plus } from 'lucide-react'
 import { Button } from '@platform/ui/components/primitives'
 import { Input } from '@platform/ui/components/controls'
 import { Dialog, Field } from './components/Dialog'
@@ -13,20 +13,15 @@ import { Mark } from './Mark'
 
 /* ─────────────────────────────────────────────────────────
  * PROJECT MENU: the project name at the top of the sidebar
- *   your projects (the current one ticked), then the sample
- *   project: a made-up product with ten weeks of data to try
- *   every page on. Owners and admins can add it; it opens at
- *   once and fills in over about a minute.
+ *   your projects (the current one ticked), then Add a website.
+ *   (The sample project was removed 2026-12-08: it cost the
+ *   small server minutes of work per sign-up.)
  *   Opens like every menu: 0.22s from 0.97 out of a short blur.
  * ───────────────────────────────────────────────────────── */
-
-type Demo = { project_id: number; status: 'none' | 'filling' | 'ready' }
 
 export function ProjectMenu({ project, me }: { project: Project; me: Me }) {
   const [open, setOpen] = useState(false)
   const [adding, setAdding] = useState(false)
-  const [demo, setDemo] = useState<Demo | null>(null)
-  const [making, setMaking] = useState(false)
   const btn = useRef<HTMLButtonElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ left: 12, top: 64 })
@@ -41,9 +36,6 @@ export function ProjectMenu({ project, me }: { project: Project; me: Me }) {
 
   useEffect(() => {
     if (!open) return
-    api<Demo>(`/api/orgs/${project.orgId}/demo`)
-      .then(setDemo)
-      .catch(() => setDemo(null))
     const down = (e: PointerEvent) => !btn.current?.contains(e.target as Node) && !card.current?.contains(e.target as Node) && setOpen(false)
     const key = (e: KeyboardEvent) => e.key === 'Escape' && (setOpen(false), btn.current?.focus())
     addEventListener('pointerdown', down)
@@ -59,18 +51,7 @@ export function ProjectMenu({ project, me }: { project: Project; me: Me }) {
     if (me.projects.some((p) => p.id === id)) navigate(`/p/${id}/${page}`)
     else location.assign(`/p/${id}/web`)
   }
-  const sample = async () => {
-    if (demo && demo.project_id) return goTo(demo.project_id)
-    setMaking(true)
-    try {
-      const r = await api<Demo>(`/api/orgs/${project.orgId}/demo`, {})
-      goTo(r.project_id)
-    } catch {
-      setMaking(false)
-    }
-  }
   const projects = me.projects.filter((p) => p.orgId === project.orgId)
-  const showSample = demo ? demo.project_id === 0 && canMake : false
 
   return (
     <>
@@ -115,7 +96,6 @@ export function ProjectMenu({ project, me }: { project: Project; me: Me }) {
                   className="flex h-9 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-md text-fg-1 hover-fine:bg-hover"
                 >
                   <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                  {demo && demo.project_id === p.id && <span className="rounded-full bg-pressed px-1.5 py-px text-[11px] text-fg-3">Sample</span>}
                   {p.id === project.id && <Check className="size-4 shrink-0 text-fg-2" strokeWidth={2} />}
                 </button>
               ))}
@@ -128,23 +108,6 @@ export function ProjectMenu({ project, me }: { project: Project; me: Me }) {
                   <Plus className="size-4 text-fg-3" />
                   Add a website
                 </button>
-              )}
-              {showSample && (
-                <>
-                  <div className="mx-2 my-1 h-px bg-line" />
-                  <button
-                    role="menuitem"
-                    onClick={sample}
-                    disabled={making}
-                    className="flex w-full items-start gap-2.5 rounded-[8px] px-2.5 py-2 text-left hover-fine:bg-hover disabled:opacity-60"
-                  >
-                    <FlaskConical className="mt-0.5 size-4 shrink-0 text-fg-3" />
-                    <span className="min-w-0">
-                      <span className="block text-md text-fg-1">{making ? 'Making it' : 'Explore sample data'}</span>
-                      <span className="block text-sm text-pretty text-fg-3">A made-up product with ten weeks of visits, people, errors and recordings.</span>
-                    </span>
-                  </button>
-                </>
               )}
             </motion.div>
           )}

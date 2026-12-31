@@ -293,7 +293,20 @@ func (a *API) deliver(ctx context.Context, s *sub) error {
 			}
 			fmt.Fprintf(&h, `<tr><td style="%spadding:14px 16px"><div style="font-size:14px;color:#6b7385">%s</div><div style="font-size:24px;font-weight:600;margin:2px 0">%s</div><div style="font-size:13px;color:#6b7385">%s</div></td></tr>`, top, esc(i.Name), esc(i.Value), esc(i.Label))
 		}
-		fmt.Fprintf(&h, `</table><p><a href="%s" style="color:#2f6fe4">Open in the app</a></p></div>`, esc(b.Link))
+		fmt.Fprintf(&h, `</table><p><a href="%s" style="color:#2f6fe4">Open in the app</a></p>`, esc(b.Link))
+		if s.Frequency == "weekly" && a.Cards != nil {
+			if button, line, at := a.Cards(ctx, s.ProjectID); button != "" {
+				label := "Share this week"
+				if line != "" {
+					button, label = at, "Make the card"
+					fmt.Fprintf(&h, `<p style="margin:20px 0 10px;color:#3b4252">%s</p>`, esc(line))
+					text += "\n" + line + "\n"
+				}
+				fmt.Fprintf(&h, `<p><a href="%s" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#1d2433;color:#ffffff;font-weight:600;font-size:14px;text-decoration:none">%s</a></p>`, esc(button), label)
+				text += "\n" + label + ": " + button + "\n"
+			}
+		}
+		h.WriteString("</div>")
 		return a.Mail(ctx, s.Recipients, b.Title+", "+b.When, text, h.String())
 	}
 	if !slackHook.MatchString(s.Webhook) {

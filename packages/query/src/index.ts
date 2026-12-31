@@ -20,6 +20,7 @@ export const DIMENSIONS = {
   pathname: { label: 'Page', sql: 'pathname' },
   host: { label: 'Hostname', sql: 'host' },
   channel: { label: 'Channel', sql: 'channel' },
+  source: { label: 'Source', sql: 'source' },
   referrer_domain: { label: 'Referrer', sql: "if(referrer_domain = '', '(direct)', referrer_domain)" },
   utm_source: { label: 'UTM source', sql: 'utm_source' },
   utm_medium: { label: 'UTM medium', sql: 'utm_medium' },
@@ -55,6 +56,10 @@ export type QuerySpec =
     }
   | { kind: 'web_live'; filters?: Filter[] }
   | { kind: 'web_goals'; range: Range; filters?: Filter[]; goals: GoalDef[] }
+  // who reached out and how far people read (script 0.4.0's $contact and $pageleave)
+  | { kind: 'web_contacts'; range: Range; filters?: Filter[] }
+  | { kind: 'web_reading'; range: Range; filters?: Filter[] }
+  | { kind: 'web_stuck'; range: Range; filters?: Filter[]; limit?: number }
   | { kind: 'web_vitals'; range: Range; filters?: Filter[]; percentile?: 50 | 75 | 90 | 95 | 99; dimension?: 'pathname' | 'country_code' | 'region_code' | 'city' | 'browser' }
   | { kind: 'web_funnel'; range: Range; filters?: Filter[]; goals: GoalDef[] }
   | { kind: 'web_buckets'; range: Range; compare?: Range; interval: Interval; filters?: Filter[] }

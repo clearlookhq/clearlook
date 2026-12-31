@@ -21,9 +21,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/clearlookhq/clearlook/internal/capture"
 	"github.com/clearlookhq/clearlook/internal/store"
+	"github.com/google/uuid"
 )
 
 /* ─────────────────────────────────────────────────────────

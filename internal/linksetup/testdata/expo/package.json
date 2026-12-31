@@ -1,0 +1,1 @@
+{ "name": "drop", "dependencies": { "expo": "~54.0.0", "react-native": "0.81.0" } }

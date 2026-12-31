@@ -102,3 +102,33 @@ func TestBadLinesAreRefused(t *testing.T) {
 		t.Fatalf("a country name is not a code: %d", w.Code)
 	}
 }
+
+// "team" leaves out the addresses the project's own team signed in from lately, and only those
+func TestTeamShield(t *testing.T) {
+	ctx := context.Background()
+	s, _ := service(t)
+	db := s.DB
+	for _, q := range []string{
+		`INSERT INTO organisations (id, name, slug) VALUES (1, 'Us', 'us'), (2, 'Them', 'them')`,
+		`INSERT INTO projects (id, organisation_id, name) VALUES (9, 1, 'Clearlook (internal)')`,
+		`INSERT INTO users (id, email, name) VALUES (1, 'me@example.test', 'Me'), (2, 'them@example.test', 'Them')`,
+		`INSERT INTO memberships (user_id, organisation_id, role_id) VALUES (1, 1, 1), (2, 2, 1)`,
+		`INSERT INTO sessions (id, user_id, ip, last_seen_at, expires_at) VALUES (x'01', 1, '203.0.113.7', strftime('%Y-%m-%dT%H:%M:%fZ','now'), '2999-01-01'),
+			(x'02', 2, '198.51.100.9', strftime('%Y-%m-%dT%H:%M:%fZ','now'), '2999-01-01'),
+			(x'03', 1, '192.0.2.44', '2020-01-01T00:00:00Z', '2999-01-01')`,
+		`INSERT INTO shields (project_id, kind, name, items, created_at) VALUES (9, 'team', 'Our team', '', '2026-01-01')`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(q, err)
+		}
+	}
+	if s.Match(ctx, 9, Hit{IP: "203.0.113.7"}) == 0 {
+		t.Fatal("our own recent address was counted")
+	}
+	if s.Match(ctx, 9, Hit{IP: "198.51.100.9"}) != 0 {
+		t.Fatal("another team's address was left out")
+	}
+	if s.Match(ctx, 9, Hit{IP: "192.0.2.44"}) != 0 {
+		t.Fatal("an address from an old session was left out")
+	}
+}

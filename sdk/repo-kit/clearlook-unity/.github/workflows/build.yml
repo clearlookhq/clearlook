@@ -1,0 +1,89 @@
+# Builds TestProject~ (a small game using every part of the package) for Android and iOS on each
+# push. Needs three repository secrets from a Unity Personal licence: UNITY_LICENSE (the whole
+# Unity_lic.ulf file), UNITY_EMAIL and UNITY_PASSWORD. https://game.ci/docs/github/activation
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UNITY_VERSION: 2022.3.62f1
+
+jobs:
+  unity:
+    name: Unity ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [Android, iOS]
+    steps:
+      - name: Check the Unity licence secrets
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          for s in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            if [ -z "$(printenv $s)" ]; then echo "::error::Add the $s secret under Settings > Secrets and variables > Actions. See https://game.ci/docs/github/activation"; exit 1; fi
+          done
+      - uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
+        with:
+          android: false
+          large-packages: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build with Unity ${{ env.UNITY_VERSION }}
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: ${{ env.UNITY_VERSION }}
+          targetPlatform: ${{ matrix.platform }}
+          projectPath: TestProject~
+          buildMethod: CiBuild.Build
+          buildName: game
+          allowDirtyBuild: true
+      - name: Check the build
+        run: |
+          if [ "${{ matrix.platform }}" = Android ]; then
+            ls -la build/Android
+            test -s build/Android/game.apk
+          else
+            p=build/iOS/game
+            grep -q "applinks:go.yourgame.com" "$p"/Unity-iPhone/*.entitlements || { echo "::error::Associated Domains were not added"; exit 1; }
+            grep -q "CODE_SIGN_ENTITLEMENTS" "$p"/Unity-iPhone.xcodeproj/project.pbxproj || { echo "::error::The entitlements file is not set on the app target"; exit 1; }
+            echo "Associated Domains: $(grep -o 'applinks:[^<]*' "$p"/Unity-iPhone/*.entitlements)"
+          fi
+      - if: matrix.platform == 'iOS'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: xcode-project
+          path: build/iOS/game
+          retention-days: 3
+
+  xcode:
+    name: Xcode (iOS app)
+    needs: unity
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: xcode-project
+          path: game
+      - name: Compile the iPhone app (no signing)
+        working-directory: game
+        run: |
+          chmod +x MapFileParser.sh process_symbols.sh 2>/dev/null || true
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath ../dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tail -n 60
+          test "${PIPESTATUS[0]}" = 0

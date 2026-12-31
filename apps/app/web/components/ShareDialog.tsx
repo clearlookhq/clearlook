@@ -33,7 +33,7 @@ function snippets(x: Share): { label: string; code: string; preview?: string }[]
   return out
 }
 
-export function ShareDialog({ open, projectId, onClose }: { open: boolean; projectId: number; onClose: () => void }) {
+export function ShareDialog({ open, projectId, onClose, title = 'Share this page' }: { open: boolean; projectId: number; onClose: () => void; title?: string }) {
   const r = useResource<{ shares: Share[] }>(open ? `/api/projects/${projectId}/shares` : null)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
@@ -62,7 +62,7 @@ export function ShareDialog({ open, projectId, onClose }: { open: boolean; proje
     r.reload()
   }
   return (
-    <Dialog open={open} width={560} title="Share this page" help="Read-only. Shows totals, never a person." onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
+    <Dialog open={open} width={560} title={title} help="Read-only. Shows totals, never a person." onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
       <div className="flex flex-col gap-5">
         {r.data && !list.length && <EmptyState size="inline" art="invite" title="No links yet" body="Make one below for a client, your team or a public page." />}
         {list.length > 0 && (

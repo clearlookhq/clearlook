@@ -62,6 +62,7 @@ func TestCrossTenant(t *testing.T) {
 	port := freePort(t)
 	base := "http://127.0.0.1:" + port
 	t.Setenv("PLATFORM_RATE_LIMITS", "off")
+	t.Setenv("PLATFORM_SAMPLE", "on")
 
 	// two teams, each with an owner and a site
 	meta, _, err := tiny.OpenMeta(ctx, dir)
@@ -125,7 +126,7 @@ func TestCrossTenant(t *testing.T) {
 		if st.Status == "ready" {
 			break
 		}
-		if i > 300 {
+		if i > 600 { // a busy CI machine running other whole-server tests needs up to ~5 minutes
 			t.Fatal("the sample project did not fill")
 		}
 		time.Sleep(time.Second)
@@ -159,6 +160,16 @@ func TestCrossTenant(t *testing.T) {
 	db.Exec(`INSERT INTO api_keys (organisation_id, kind, name, prefix, key_hash, scopes, created_by) VALUES (?, 'service', ?, 'svc_x', randomblob(32), '[]', ?)`, orgB, "Service "+marker, uidB)
 	db.Exec(`INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, device) VALUES (?, 'https://push.example/b', 'p', 'a', ?)`, uidB, "Phone "+marker)
 	db.Exec(`INSERT INTO passkeys (user_id, user_handle, credential_id, credential, name) VALUES (?, randomblob(16), randomblob(16), '{}', ?)`, uidB, "Passkey "+marker)
+	const cardB = "B7KX2QM8H"
+	if _, err := db.Exec(`INSERT INTO share_cards (id, code, project_id, type, snapshot_json, options_json, template_version, created_at) VALUES ('crd_b', ?, ?, 'weekly', ?, '{}', '1', '2026-12-01T00:00:00Z')`,
+		cardB, bProjects[0], `{"site":"`+marker+`","type":"weekly"}`); err != nil {
+		t.Fatal(err)
+	}
+	const photoB = "pho_b7kx2qm8hb7kx2qm"
+	if _, err := db.Exec(`INSERT INTO share_photos (id, project_id, jpeg, lum, created_at) VALUES (?, ?, CAST(? AS BLOB), 0.5, '2026-12-01T00:00:00Z')`, photoB, bProjects[0], marker); err != nil {
+		t.Fatal(err)
+	}
+	db.Exec(`INSERT INTO share_milestones (project_id, metric, value, found_at) VALUES (?, 'visitors', 1000, ?)`, bProjects[0], time.Now().UTC().Format(time.RFC3339))
 	// a fingerprint of every row of B's: a cross-team edit or soft delete shows, not only a delete
 	print := func(q string) string {
 		rows, err := db.Query(q)
@@ -201,13 +212,19 @@ func TestCrossTenant(t *testing.T) {
 	}
 	// B's own setup batches finish processing first (the worker stamps processed_at), so a change
 	// below can only come from A's calls
-	for i := 0; i < 120; i++ {
-		var pending int
-		db.QueryRow(fmt.Sprintf(`SELECT count(*) FROM batch_log_index WHERE project_id IN (%s) AND processed_at IS NULL`, inB)).Scan(&pending)
-		if pending == 0 {
-			break
+	// (and stay finished: the same count twice, 2 s apart, with nothing pending)
+	settled := false
+	for i, last := 0, -1; i < 240 && !settled; i++ {
+		var pending, all int
+		db.QueryRow(fmt.Sprintf(`SELECT count(*) FILTER (WHERE processed_at IS NULL), count(*) FROM batch_log_index WHERE project_id IN (%s)`, inB)).Scan(&pending, &all)
+		settled = pending == 0 && all == last
+		last = all
+		if !settled {
+			time.Sleep(2 * time.Second)
 		}
-		time.Sleep(250 * time.Millisecond)
+	}
+	if !settled {
+		t.Fatal("team B's own batches never finished processing, so the check could not start")
 	}
 	before := count()
 	for _, k := range []string{"dashboards", "insights", "monitors", "links", "api_keys (team)", "push_subscriptions", "passkeys", "sessions"} {
@@ -222,6 +239,12 @@ func TestCrossTenant(t *testing.T) {
 		"members":  fmt.Sprintf(`SELECT %d`, uidB),
 	}
 	childOf := func(seg string) string {
+		if seg == "share-cards" { // known by a code, not a number
+			return cardB
+		}
+		if seg == "share-photos" {
+			return photoB
+		}
 		if q, ok := own[seg]; ok {
 			var id int64
 			if db.QueryRow(q).Scan(&id) == nil {
@@ -326,6 +349,19 @@ func TestCrossTenant(t *testing.T) {
 	after := count()
 	for tbl, n := range before {
 		if after[tbl] != n {
+			{ // say which rows, so a failure explains itself
+				bl, al := strings.Split(n, "\n"), strings.Split(after[tbl], "\n")
+				seen := map[string]bool{}
+				for _, l := range bl {
+					seen[l] = true
+				}
+				for _, l := range al {
+					if !seen[l] {
+						t.Logf("%s: new or changed row: %.400s", tbl, l)
+					}
+				}
+				t.Logf("%s: %d rows before, %d after", tbl, len(bl), len(al))
+			}
 			t.Errorf("another team's %s changed", tbl)
 		}
 	}

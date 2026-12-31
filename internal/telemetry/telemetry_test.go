@@ -13,8 +13,8 @@ func TestSigned(t *testing.T) {
 }
 
 func TestVercelAndOTLP(t *testing.T) {
-	rows, err := vercelLogs([]byte(`[{"timestamp":1700000000000,"level":"error","path":"/a","statusCode":502,"proxy":{"method":"GET","clientIp":"1.2.3.4"}}]`))
-	if err != nil || len(rows) != 1 || *rows[0].Status != 502 || rows[0].Method != "GET" {
+	rows, visits, err := vercelLogs([]byte(`[{"timestamp":1700000000000,"level":"error","path":"/a","statusCode":502,"requestId":"r1","proxy":{"method":"GET","path":"/a?x=1","clientIp":"1.2.3.4","userAgent":["GPTBot/1.2"]}},{"timestamp":1700000000001,"requestId":"r1","proxy":{"path":"/a","userAgent":"GPTBot/1.2"}}]`))
+	if err != nil || len(rows) != 2 || *rows[0].Status != 502 || rows[0].Method != "GET" || len(visits) != 1 || visits[0] != (Visit{"GPTBot/1.2", "1.2.3.4", "/a?x=1"}) {
 		t.Fatalf("vercel: %v %+v", err, rows)
 	}
 	sp, err := otlpSpansJSON([]byte(`{"resourceSpans":[{"scopeSpans":[{"spans":[{"traceId":"ab","spanId":"cd","kind":2,"startTimeUnixNano":1000000000,"endTimeUnixNano":"1500000000","status":{"code":"STATUS_CODE_ERROR"}}]}]}]}`))

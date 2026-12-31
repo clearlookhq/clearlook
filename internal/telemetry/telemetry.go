@@ -55,7 +55,13 @@ type Service struct {
 	// Secret is the drain signing secret the Vercel integration set for a project ("" = none).
 	Secret func(ctx context.Context, pid int64) string
 	Quota  *quota.Meter
+	// Crawl is told of each request in a Vercel drain with its user agent and address, so AI crawler
+	// visits can be counted and checked against the operators' published addresses. Neither is kept.
+	Crawl func(ctx context.Context, pid int64, hits []Visit)
 }
+
+// Visit is one request's crawler details, passed on and forgotten
+type Visit struct{ UA, IP, Path string }
 
 // Log is one stored log line.
 type Log struct {
@@ -186,6 +192,7 @@ func (s *Service) logs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var rows []Log
+	var visits []Visit
 	var err error
 	switch t := bytes.TrimSpace(body); {
 	case isProto(r):
@@ -193,7 +200,7 @@ func (s *Service) logs(w http.ResponseWriter, r *http.Request) {
 	case len(t) > 0 && t[0] == '{' && bytes.Contains(t[:min(len(t), 64)], []byte("resourceLogs")):
 		rows, err = otlpLogsJSON(t)
 	default:
-		rows, err = vercelLogs(t)
+		rows, visits, err = vercelLogs(t)
 	}
 	if err != nil {
 		fail(w, 400, "invalid_body", err.Error())
@@ -210,6 +217,9 @@ func (s *Service) logs(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.Quota != nil {
 		s.Quota.Add(r.Context(), pid, quota.Events, len(rows))
+	}
+	if s.Crawl != nil && len(visits) > 0 {
+		s.Crawl(r.Context(), pid, visits)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Write([]byte(`{}`))
@@ -277,15 +287,17 @@ type vLog struct {
 		VercelCache string `json:"vercelCache"`
 		PathType    string `json:"pathType"`
 		Region      string `json:"region"`
-		// clientIp, userAgent and referer arrive too; they are never kept
+		// read to spot AI crawlers (Visit), never kept; referer arrives too and is ignored
+		ClientIP  string          `json:"clientIp"`
+		UserAgent json.RawMessage `json:"userAgent"` // a list of strings, or one
 	} `json:"proxy"`
 }
 
-func vercelLogs(b []byte) ([]Log, error) {
+func vercelLogs(b []byte) ([]Log, []Visit, error) {
 	var in []vLog
 	if len(b) > 0 && b[0] == '[' {
 		if err := json.Unmarshal(b, &in); err != nil {
-			return nil, errors.New("the body is not a Vercel log drain batch (a JSON array)")
+			return nil, nil, errors.New("the body is not a Vercel log drain batch (a JSON array)")
 		}
 	} else {
 		sc := bufio.NewScanner(bytes.NewReader(b))
@@ -297,12 +309,15 @@ func vercelLogs(b []byte) ([]Log, error) {
 			}
 			var x vLog
 			if err := json.Unmarshal(line, &x); err != nil {
-				return nil, errors.New("the body is neither OTLP nor a Vercel log drain batch (JSON or NDJSON)")
+				return nil, nil, errors.New("the body is neither OTLP nor a Vercel log drain batch (JSON or NDJSON)")
 			}
 			in = append(in, x)
 		}
 	}
 	out := make([]Log, 0, len(in))
+	// a request writes several lines: it is one visit
+	var visits []Visit
+	told := map[string]bool{}
 	for _, x := range in {
 		l := Log{TS: time.UnixMilli(x.Timestamp).UTC(), Level: x.Level, Source: x.Source, Message: x.Message, Path: x.Path, Status: x.StatusCode,
 			Host: x.Host, RequestID: x.RequestID, TraceID: x.TraceID, SpanID: x.SpanID, Deployment: x.DeploymentID, Env: x.Environment,
@@ -312,6 +327,16 @@ func vercelLogs(b []byte) ([]Log, error) {
 		}
 		if x.Proxy != nil {
 			l.Method = x.Proxy.Method
+			var uas []string
+			if json.Unmarshal(x.Proxy.UserAgent, &uas) != nil {
+				var one string
+				json.Unmarshal(x.Proxy.UserAgent, &one)
+				uas = []string{one}
+			}
+			if len(uas) > 0 && uas[0] != "" && x.Proxy.Path != "" && (x.RequestID == "" || !told[x.RequestID]) {
+				told[x.RequestID] = true
+				visits = append(visits, Visit{uas[0], x.Proxy.ClientIP, x.Proxy.Path})
+			}
 			if l.Path == "" {
 				l.Path = x.Proxy.Path
 			}
@@ -327,7 +352,7 @@ func vercelLogs(b []byte) ([]Log, error) {
 		put(l.Attrs, "region", x.Region)
 		out = append(out, l)
 	}
-	return out, nil
+	return out, visits, nil
 }
 
 func put(m map[string]string, k, v string) {

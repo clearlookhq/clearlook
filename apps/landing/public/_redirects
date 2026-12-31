@@ -1,13 +1,13 @@
-/privacy  /legal  200
-/terms    /legal  200
-/legal/*  /legal  200
-/self-host  /selfhost  200
+# /privacy, /terms, /legal/{doc}, /compare/{rival} and /switch/{rival} are pages of their own now
+# (built by vite.config.ts from scripts/pages.mjs), so each one's link preview names it
 /security  /security  200
 /trust  /trust  200
+/about  /about  200
+/check  /check  200
 /pricing  /pricing  200
 /compare  /compare  200
-/compare/*  /compare  200
-/switch/*  /compare  200
+/docs     https://docs.clearlook.dev  301
+/docs/*   https://docs.clearlook.dev/:splat  301
 /signup   https://app.clearlook.dev/signup  302
 /login    https://app.clearlook.dev/  302
 /setup.md  https://app.clearlook.dev/setup.md  302

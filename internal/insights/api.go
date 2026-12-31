@@ -35,6 +35,8 @@ type API struct {
 	EmailReady bool
 	// HTTP posts to Slack; defaults to a client with a 15 s timeout
 	HTTP *http.Client
+	// Cards is the address of this week's share card, and a round number just passed; empty when off
+	Cards func(ctx context.Context, project int64) (button, line, lineURL string)
 }
 
 const stamp = "2006-01-02T15:04:05.000Z"

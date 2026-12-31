@@ -1,5 +1,6 @@
 ---
 title: A tracking plan from your code
+nav: Tracking plan
 description: platform scan reads your app on your machine, suggests what to track and keeps it in sync.
 icon: scan-search
 order: 32

@@ -5,12 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Bug, Check, Play, Send, ChevronDown, Clock, Copy, FileCode, GitBranch, Layers, RotateCcw, SquareKanban, Tag, Trash2, UserRound, Users, VolumeX } from 'lucide-react'
 import { Button } from '@platform/ui/components/primitives'
 import { Input } from '@platform/ui/components/controls'
-import { ActionMenu, PillSelect } from '@platform/ui/components/product'
+import { ActionMenu, CopyButton, CopyMark, PillSelect, useCopy } from '@platform/ui/components/product'
 import { IconToggle } from '@platform/ui/components/patterns'
 import { api, del, patch, useResource, type Project } from '../lib/api'
 import { navigate, setParams, useLocation } from '../lib/router'
 import { Dialog, Field } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
+import { CopyField } from '../components/CopyField'
 import { Spark } from '../components/MiniCharts'
 import { TimeChart } from '../components/TimeChart'
 import { Chip, Chips, Crumbs, Fact, List, Mark, READING, Section, Title } from '../components/Profile'
@@ -286,44 +287,38 @@ function Setup({ project, dsn, onArrived }: { project: Project; dsn: string; onA
     }
   }
   return (
-    <div className="mx-auto max-w-[640px] py-6">
-      <EmptyState art="satellite" title="Waiting for your first error" body="Already use Sentry? Change only the DSN. New here? Add the Sentry SDK with this DSN.">
+    <div className="mx-auto max-w-[600px] py-6">
+      <EmptyState
+        art="satellite"
+        title="Waiting for your first error"
+        body="Already use Sentry? Change only the DSN. New here? Add the Sentry SDK with this DSN."
+        footer={project.role !== 'viewer' && <SendToAgent projectId={project.id} feature="errors" />}
+      >
         {project.role !== 'viewer' && (
-          <Button leading={<Send />} disabled={test === 'sending' || test === 'waiting'} onClick={sendTest}>
-            {test === 'waiting' ? 'Test error sent' : 'Send test error'}
-          </Button>
+          <div className="flex flex-col items-center gap-2">
+            <Button leading={<Send />} disabled={test === 'sending' || test === 'waiting'} onClick={sendTest}>
+              {test === 'waiting' ? 'Test error sent' : 'Send test error'}
+            </Button>
+            {test === 'waiting' && <p className="text-sm text-fg-3">On its way. It shows here in a few seconds.</p>}
+            {test === 'failed' && <p className="text-sm text-danger-text">{why}</p>}
+          </div>
         )}
-        {project.role !== 'viewer' && <SendToAgent projectId={project.id} feature="errors" />}
       </EmptyState>
-      {test === 'waiting' && <p className="mt-2 text-center text-sm text-fg-3">On its way. It shows here in a few seconds.</p>}
-      {test === 'failed' && <p className="mt-2 text-center text-sm text-danger-text">{why}</p>}
-      <div className="mt-6 flex flex-col gap-3">
-        <div className={`flex items-center gap-2 rounded-[10px] ${PANEL} py-1.5 pr-1.5 pl-3`}>
-          <span className="min-w-0 flex-1 truncate font-mono text-sm text-fg-1">{dsn}</span>
-          <Button size="sm" leading={<Copy />} onClick={() => navigator.clipboard?.writeText(dsn)}>
-            Copy DSN
-          </Button>
+
+      {/* one column, one left edge: the DSN, then the code for the chosen platform */}
+      <div className="-mt-4 flex flex-col gap-4">
+        <CopyField label="DSN" text={dsn} />
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-fg-2">Add the SDK</span>
+          <div className="overflow-hidden rounded-[12px] bg-[var(--neutral-2)] shadow-[inset_0_0_0_1px_var(--neutral-5)]">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--neutral-4)] py-1 pr-1 pl-1">
+              <PillSelect label="Platform" size="sm" value={tab} onChange={setTab} options={PLATFORMS.map((p) => ({ id: p.id, label: p.label }))} />
+              <CopyButton text={code} label="Copy" size="sm" />
+            </div>
+            <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[12px] leading-5 text-fg-1 [tab-size:4]">{code}</pre>
+          </div>
+          <p className="text-sm text-pretty text-fg-4">Send a release name, and resolving "in the next release" knows which build has the fix.</p>
         </div>
-        <div className="flex flex-wrap justify-center gap-1.5" role="radiogroup" aria-label="Platform">
-          {PLATFORMS.map((p) => (
-            <button
-              key={p.id}
-              role="radio"
-              aria-checked={tab === p.id}
-              onClick={() => setTab(p.id)}
-              className={`press h-7 rounded-[8px] px-2.5 text-sm transition-colors ${tab === p.id ? 'bg-raised font-medium text-fg-1 shadow-control' : 'text-fg-3 hover-fine:bg-[var(--neutral-3)] hover-fine:text-fg-1'}`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-        <div className="relative rounded-[10px] bg-[var(--neutral-2)] shadow-[inset_0_0_0_1px_var(--neutral-5)]">
-          <button onClick={() => navigator.clipboard?.writeText(code)} aria-label="Copy the snippet" className="press absolute top-2 right-2 flex size-7 items-center justify-center rounded-[6px] text-fg-3 hover-fine:bg-[var(--neutral-4)] hover-fine:text-fg-1">
-            <Copy className="size-3.5" />
-          </button>
-          <pre className="overflow-x-auto px-4 py-3.5 font-mono text-sm leading-6 text-fg-1 [tab-size:4]">{code}</pre>
-        </div>
-        <p className="text-center text-sm text-fg-3">Send a release name, and resolving "in the next release" knows which build has the fix.</p>
       </div>
     </div>
   )
@@ -354,6 +349,7 @@ function IssueView({ project, id }: { project: Project; id: string }) {
   const env = new URLSearchParams(search).get('env') || 'production'
   const r = useResource<Detail>(`/api/projects/${project.id}/issues/${id}?env=${encodeURIComponent(env)}`)
   const [busy, setBusy] = useState(false)
+  const { copy } = useCopy()
   const [pickRelease, setPickRelease] = useState(false)
   const [askRepo, setAskRepo] = useState(false)
   const [askJira, setAskJira] = useState(false)
@@ -408,7 +404,7 @@ function IssueView({ project, id }: { project: Project; id: string }) {
             text="Ticket"
             icon={<SquareKanban />}
             actions={[
-              { id: 'copy', label: 'Copy as a ticket', icon: <Copy />, run: () => navigator.clipboard?.writeText(`${ticketTitle(d)}\n\n${ticketBody(d, project, env)}`) },
+              { id: 'copy', label: 'Copy as a ticket', icon: <Copy />, run: () => void copy(`${ticketTitle(d)}\n\n${ticketBody(d, project, env)}`) },
               { id: 'github', label: 'GitHub issue', icon: <GitBranch />, run: () => (repoFor(project.id) ? openTicket('github', d, project, env) : setAskRepo(true)) },
               { id: 'linear', label: 'Linear issue', icon: <SquareKanban />, run: () => openTicket('linear', d, project, env) },
               { id: 'jira', label: 'Jira issue', icon: <SquareKanban />, run: () => (jiraFor(project.id) ? openJira(d, project, env) : setAskJira(true)) },
@@ -459,7 +455,23 @@ function IssueView({ project, id }: { project: Project; id: string }) {
           {i.first_release && <Chip icon={<Tag />}>Since {i.first_release}</Chip>}
         </Chips>
 
-        {(p as { maps_missing?: string[] }).maps_missing?.length ? (
+        {/^(mapping|dSYM|Flutter symbols) for /.test((p as { maps_missing?: string[] }).maps_missing?.[0] ?? '') ? (
+          <div className="mt-5 rounded-[10px] bg-[var(--neutral-2)] px-3.5 py-3 text-md shadow-[inset_0_0_0_1px_var(--neutral-5)]">
+            <p className="text-fg-1">
+              {(p as { maps_missing?: string[] }).maps_missing![0].startsWith('mapping')
+                ? "This release build renames your code, and its mapping file isn't here yet, so the frames below are hard to read."
+                : "This build's symbol file isn't here yet, so the frames below are addresses instead of your code."}
+            </p>
+            <p className="mt-1 text-sm text-fg-3">
+              Missing: <span className="font-mono">{(p as { maps_missing?: string[] }).maps_missing![0]}</span>. Send each build's symbol file with the upload token from your build step; this crash and the ones after it then read as your code.
+            </p>
+            <div className="mt-2">
+              <Button size="sm" onClick={() => navigate(`/p/${project.id}/app?tab=setup`)}>
+                Set up symbol uploads
+              </Button>
+            </div>
+          </div>
+        ) : (p as { maps_missing?: string[] }).maps_missing?.length ? (
           <div className="mt-5 rounded-[10px] bg-[var(--neutral-2)] px-3.5 py-3 text-md shadow-[inset_0_0_0_1px_var(--neutral-5)]">
             <p className="text-fg-1">This code is minified and we have no source map for it, so the frames below are hard to read.</p>
             <p className="mt-1 text-sm text-fg-3">
@@ -756,6 +768,7 @@ function ReleaseDialog({ open, releases, onClose, onPick }: { open: boolean; rel
  *  The example names match: the map for ~/assets/x.js is dist/assets/x.js.map. */
 function MapUpload({ project, file, release }: { project: Project; file?: string; release?: string }) {
   const [how, setHow] = useState<'build' | 'hand'>('build')
+  const { done, copy } = useCopy()
   const url = file && file.startsWith('~/') ? file : '~/assets/app.js'
   const dir = url.slice(1, url.lastIndexOf('/')) || '/assets'
   const map = `dist${url.slice(1)}.map`
@@ -799,8 +812,8 @@ function MapUpload({ project, file, release }: { project: Project; file?: string
         <IconToggle value={how} onChange={setHow} items={[{ id: 'build', label: 'In your build' }, { id: 'hand', label: 'By hand' }]} />
       </div>
       <div className="relative rounded-[10px] bg-[var(--neutral-2)] shadow-[inset_0_0_0_1px_var(--neutral-5)]">
-        <button onClick={() => navigator.clipboard?.writeText(code)} aria-label="Copy the code" className="press absolute top-2 right-2 flex size-7 items-center justify-center rounded-[6px] text-fg-3 hover-fine:bg-[var(--neutral-4)] hover-fine:text-fg-1">
-          <Copy className="size-3.5" />
+        <button type="button" onClick={() => void copy(code)} aria-label={done ? 'Copied' : 'Copy the code'} className="press absolute top-2 right-2 flex size-7 items-center justify-center rounded-[6px] text-fg-3 hover-fine:bg-[var(--neutral-4)] hover-fine:text-fg-1">
+          <CopyMark done={done} className="size-3.5" />
         </button>
         <pre className="max-h-80 overflow-auto px-3.5 py-3 font-mono text-[12px] leading-5 text-fg-1">{code}</pre>
       </div>

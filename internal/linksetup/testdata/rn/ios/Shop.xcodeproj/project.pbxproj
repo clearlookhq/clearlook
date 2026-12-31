@@ -1,0 +1,14 @@
+// !$*UTF8*$!
+{
+	objects = {
+		13B07F941A680F5B00A75B9A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Shop/Shop.entitlements;
+				DEVELOPMENT_TEAM = Z9Y8X7W6V5;
+				PRODUCT_BUNDLE_IDENTIFIER = "org.reactjs.native.example.Shop";
+			};
+			name = Debug;
+		};
+	};
+}

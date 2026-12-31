@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { createPortal } from "react-dom";
 import {
   useEffect,
@@ -105,6 +105,8 @@ export type SelectOption<T extends string> = {
   label: string;
   group?: string;
   hint?: string;
+  /** drawn before the label; the tick then moves to the far end */
+  icon?: ReactNode;
 };
 
 export function PillSelect<T extends string>({
@@ -353,9 +355,11 @@ export function PillSelect<T extends string>({
                           i === active ? "bg-surface text-fg-1" : "text-fg-2",
                         )}
                       >
+                        {o.icon && <span className={cn("flex shrink-0 [&_svg]:size-4", chosen || i === active ? "text-fg-1" : "text-fg-3")}>{o.icon}</span>}
                         <Check
                           className={cn(
                             "size-4 shrink-0 text-fg-2 transition-opacity",
+                            o.icon && "order-last ml-auto",
                             chosen ? "opacity-100" : "opacity-0",
                           )}
                           strokeWidth={2.25}
@@ -765,7 +769,7 @@ export function ActionMenu({ label, actions, text, icon }: { label: string; acti
         onKeyDown={(e) => e.stopPropagation()}
         className={cn(
           text
-            ? "press flex h-7 items-center gap-1.5 rounded-[7px] bg-raised px-2.5 text-sm text-fg-1 shadow-control hover-fine:bg-hover [&_svg]:size-3.5 [&_svg]:text-fg-3"
+            ? "press flex h-7 items-center gap-1.5 rounded-[7px] bg-raised px-2.5 text-sm font-medium text-fg-1 shadow-control hover-fine:bg-hover [&_svg]:size-3.5 [&_svg]:text-fg-3"
             : "hit press flex size-7 items-center justify-center rounded-[7px] text-fg-3 hover-fine:bg-hover hover-fine:text-fg-1",
           open && "bg-hover text-fg-1",
         )}
@@ -1253,66 +1257,139 @@ export function DotGrid({
   );
 }
 
-/* ── Copy button: icon morphs, label swaps, never jumps ─── */
+/* ─────────────────────────────────────────────────────────
+ * COPY: one look for every copy in the app
+ *
+ *    0ms   press scales the button to 0.96
+ *    0ms   copy icon → scale 0.25, blur 4px, gone; check springs in, green
+ *    0ms   label slides up and out, "Copied" slides up in (one grid cell,
+ *          so the width never jumps); a soft green wash fills the button
+ * 1600ms   all of it eases back
+ *
+ *   reduced motion: cross-fades only, no slide or blur
+ *   useCopy()   the same state for a control that isn't a button
+ *   CopyMark    the animated icon alone (menus, icon-only buttons)
+ * ───────────────────────────────────────────────────────── */
+
+const COPY_HOLD = 1600
+const COPY_SPRING = { type: "spring", duration: 0.3, bounce: 0 } as const
+
+/** copies text; done is true for 1.6 s after a copy that worked */
+export function useCopy() {
+  const [done, setDone] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copy = async (text: string) => {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      // older browsers and some embedded views: a hidden textarea and the old command
+      const t = document.createElement("textarea");
+      t.value = text;
+      t.setAttribute("readonly", "");
+      t.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+      document.body.appendChild(t);
+      t.select();
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      t.remove();
+    }
+    if (!ok) return false;
+    clearTimeout(timer.current);
+    setDone(true);
+    timer.current = setTimeout(() => setDone(false), COPY_HOLD);
+    return true;
+  };
+  return { done, copy };
+}
+
+/** the copy icon that turns into a green check */
+export function CopyMark({ done, className }: { done: boolean; className?: string }) {
+  const still = useReducedMotion();
+  const hidden = still ? { opacity: 0 } : { opacity: 0, scale: 0.25, filter: "blur(4px)" };
+  const shown = still ? { opacity: 1 } : { opacity: 1, scale: 1, filter: "blur(0px)" };
+  return (
+    <span aria-hidden className={cn("relative inline-flex size-4 shrink-0", className)}>
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.span key={done ? "done" : "copy"} initial={hidden} animate={shown} exit={hidden} transition={COPY_SPRING} className="absolute inset-0 flex items-center justify-center">
+          {done ? <Check className="size-full text-positive" strokeWidth={2.25} /> : <Copy className="size-full" strokeWidth={1.75} />}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
 
 export function CopyButton({
   text,
-  label = "Copy script tag",
+  label = "Copy",
+  doneLabel = "Copied",
   size = "md",
+  variant = "secondary",
+  square = false,
+  className,
+  onCopy,
 }: {
-  text: string;
+  /** the text, or a function that makes it at the moment of the click */
+  text: string | (() => string);
   label?: string;
+  doneLabel?: string;
   size?: "sm" | "md" | "lg";
+  variant?: "secondary" | "primary" | "ghost";
+  /** icon only; label becomes its accessible name */
+  square?: boolean;
+  className?: string;
+  onCopy?: () => void;
 }) {
-  const [done, setDone] = useState(false);
-  useEffect(() => {
-    if (!done) return;
-    const t = setTimeout(() => setDone(false), 1800);
-    return () => clearTimeout(t);
-  }, [done]);
+  const { done, copy } = useCopy();
+  const still = useReducedMotion();
+  const out = still ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(2px)" };
+  const below = still ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(2px)" };
+  const at = { opacity: 1, y: 0, filter: "blur(0px)" };
   return (
-    <button type="button"
-      onClick={() => {
-        navigator.clipboard?.writeText(text).catch(() => {});
-        setDone(true);
+    <button
+      type="button"
+      aria-label={done ? doneLabel : label}
+      title={square ? label : undefined}
+      onClick={async () => {
+        if (await copy(typeof text === "function" ? text() : text)) onCopy?.();
       }}
-      className={buttonClass({ variant: "secondary", size, leading: true, className: cn("transition-colors duration-[var(--dur-2)]", done && "text-accent-text") })}
+      className={buttonClass({
+        variant,
+        size,
+        leading: !square,
+        className: cn(
+          "relative isolate overflow-hidden",
+          square && (size === "sm" ? "w-7 !px-0" : size === "md" ? "w-8 !px-0" : "w-10 !px-0"),
+          className,
+        ),
+      })}
     >
-      <span className="relative size-4">
-        <Copy
-          className={cn(
-            "absolute inset-0 size-4 transition-[opacity,scale,filter] duration-[var(--dur-2)] ease-[var(--ease-out)]",
-            done && "scale-25 opacity-0 blur-[4px]",
-          )}
-          strokeWidth={1.75}
-        />
-        <Check
-          className={cn(
-            "absolute inset-0 size-4 transition-[opacity,scale,filter] duration-[var(--dur-2)] ease-[var(--ease-out)]",
-            !done && "scale-25 opacity-0 blur-[4px]",
-          )}
-          strokeWidth={2}
-        />
-      </span>
-      <span className="grid">
-        {/* both labels share one grid cell so the width never jumps */}
-        <span
-          className={cn(
-            "col-start-1 row-start-1 transition-opacity",
-            done && "opacity-0",
-          )}
-        >
-          {label}
+      {/* the green wash */}
+      <motion.span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 bg-positive-soft"
+        initial={false}
+        animate={{ opacity: done ? 1 : 0 }}
+        transition={{ duration: done ? 0.15 : 0.4, ease: [0.2, 0, 0, 1] }}
+      />
+      <CopyMark done={done} />
+      {!square && (
+        <span aria-hidden className="grid">
+          <motion.span className="col-start-1 row-start-1" initial={false} animate={done ? out : at} transition={COPY_SPRING}>
+            {label}
+          </motion.span>
+          <motion.span className="col-start-1 row-start-1 text-positive-text" initial={false} animate={done ? at : below} transition={COPY_SPRING}>
+            {doneLabel}
+          </motion.span>
         </span>
-        <span
-          className={cn(
-            "col-start-1 row-start-1 transition-opacity",
-            !done && "opacity-0",
-          )}
-          aria-live="polite"
-        >
-          {done ? "Copied" : ""}
-        </span>
+      )}
+      <span className="sr-only" aria-live="polite">
+        {done ? doneLabel : ""}
       </span>
     </button>
   );

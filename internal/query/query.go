@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/clearlookhq/clearlook/internal/sources"
 	"github.com/clearlookhq/clearlook/internal/store"
 	"github.com/clearlookhq/clearlook/internal/webgoals"
 )
@@ -53,7 +54,7 @@ type Spec struct {
 	Limit     int      `json:"limit"`
 	// web vitals: which percentile (50, 75, 90, 95, 99; default 75)
 	Percentile int `json:"percentile"`
-	Series    []struct {
+	Series     []struct {
 		Event string `json:"event"`
 		Math  string `json:"math"`
 	} `json:"series"`
@@ -148,16 +149,18 @@ var dimensions = map[string]string{
 	"host":            "host",
 	"channel":         "channel",
 	"referrer_domain": "CASE WHEN referrer_domain = '' THEN '(direct)' ELSE referrer_domain END",
-	"utm_source":      "utm_source",
-	"utm_medium":      "utm_medium",
-	"utm_campaign":    "utm_campaign",
-	"country_code":    "country_code",
-	"region_code":     "region_code",
-	"city":            "city",
-	"device_type":     "device_type",
-	"browser":         "browser",
-	"os":              "os",
-	"event":           "event",
+	// named sources (X, Instagram, Google…): the utm_source tag first, then the referrer, else Direct
+	"source":       sources.SQL(),
+	"utm_source":   "utm_source",
+	"utm_medium":   "utm_medium",
+	"utm_campaign": "utm_campaign",
+	"country_code": "country_code",
+	"region_code":  "region_code",
+	"city":         "city",
+	"device_type":  "device_type",
+	"browser":      "browser",
+	"os":           "os",
+	"event":        "event",
 	// audience (Databuddy parity): the browser with its major version, and what script 0.3.10 sends
 	"browser_version": "CASE WHEN browser = '' THEN '' WHEN browser_version = '' THEN browser ELSE browser || ' ' || split_part(browser_version, '.', 1) END",
 	"language":        "coalesce(json_extract_string(properties, '$.\"$language\"'), '')",
@@ -506,7 +509,8 @@ func Compile(spec Spec, s store.Scope) ([]store.Plan, error) {
 			if spec.Dimension == "pathname" {
 				pageOnly = " AND event = '$pageview'"
 			}
-			native := fmt.Sprintf(`SELECT %s AS key, count(DISTINCT device_id) AS visitors, count(*) AS events, count(DISTINCT session_id) AS visits
+			native := fmt.Sprintf(`SELECT %s AS key, count(DISTINCT device_id) AS visitors, count(*) AS events, count(DISTINCT session_id) AS visits,
+				count(*) FILTER (WHERE event = '$pageview') AS pageviews
 				FROM events WHERE %s%s GROUP BY 1 HAVING key != ''`, d, w, pageOnly)
 			if len(spec.Filters) == 0 && importedDims[spec.Dimension] {
 				imp, _ := spec.importedDays(p, s, spec.Range)
@@ -516,20 +520,22 @@ func Compile(spec Spec, s store.Scope) ([]store.Plan, error) {
 				}
 				iv, hb, approx := "sum(visitors)", "", ""
 				if rr != spec.Range {
-					native = fmt.Sprintf(`SELECT %s AS key, 0 AS visitors, count(*) AS events, count(DISTINCT session_id) AS visits
+					native = fmt.Sprintf(`SELECT %s AS key, 0 AS visitors, count(*) AS events, count(DISTINCT session_id) AS visits,
+						count(*) FILTER (WHERE event = '$pageview') AS pageviews
 						FROM events WHERE %s%s GROUP BY 1 HAVING key != ''`, d, w, pageOnly)
 					iv, approx = "coalesce(sum(visitors) FILTER (WHERE import_id != '"+RolledImportID+"'), 0)", ", true AS approx"
-					hb = " UNION ALL SELECT key, hv, 0, 0 FROM (" + hllEstimate(hllRegs("key",
+					hb = " UNION ALL SELECT key, hv, 0, 0, 0 FROM (" + hllEstimate(hllRegs("key",
 						"SELECT key, reg, rank FROM visitor_sketch WHERE "+spec.sketchDays(p, s, spec.Range)+" AND dimension = "+p.add(spec.Dimension),
 						"SELECT key, reg, rank FROM (SELECT "+d+" AS key, "+hllReg("device_id")+" AS reg, "+hllRank("device_id")+" AS rank FROM events WHERE "+w+pageOnly+") WHERE key != ''"), "key") + ")"
 				}
-				return fmt.Sprintf(`SELECT key, CAST(sum(visitors) AS BIGINT) AS visitors, CAST(sum(events) AS BIGINT) AS events, CAST(sum(visits) AS BIGINT) AS visits%s FROM (
+				// total: every row's visitors, before the limit, so a row's share is of the whole
+				return fmt.Sprintf(`SELECT *, CAST(sum(visitors) OVER () AS BIGINT) AS total FROM (SELECT key, CAST(sum(visitors) AS BIGINT) AS visitors, CAST(sum(events) AS BIGINT) AS events, CAST(sum(visits) AS BIGINT) AS visits, CAST(sum(pageviews) AS BIGINT) AS pageviews%s FROM (
 					%s
 					UNION ALL
-					SELECT key, %s, %s, sum(visits) FROM imported_daily WHERE %s AND dimension = %s GROUP BY key%s
-				) GROUP BY key ORDER BY visitors DESC, key LIMIT %d`, approx, native, iv, counts, imp, p.add(spec.Dimension), hb, limit), nil
+					SELECT key, %s, %s, sum(visits), sum(pageviews) FROM imported_daily WHERE %s AND dimension = %s GROUP BY key%s
+				) GROUP BY key) ORDER BY visitors DESC, key LIMIT %d`, approx, native, iv, counts, imp, p.add(spec.Dimension), hb, limit), nil
 			}
-			return native + fmt.Sprintf(" ORDER BY visitors DESC, key LIMIT %d", limit), nil
+			return "SELECT *, CAST(sum(visitors) OVER () AS BIGINT) AS total FROM (" + native + fmt.Sprintf(") ORDER BY visitors DESC, key LIMIT %d", limit), nil
 		}); err != nil {
 			return nil, err
 		}
@@ -549,7 +555,9 @@ func Compile(spec Spec, s store.Scope) ([]store.Plan, error) {
 		if pct == "" {
 			return nil, bad("invalid_percentile", "percentile is 50, 75, 90, 95 or 99.")
 		}
-		val := func(k string) string { return fmt.Sprintf(`TRY_CAST(json_extract_string(properties, '$."$%s"') AS DOUBLE)`, k) }
+		val := func(k string) string {
+			return fmt.Sprintf(`TRY_CAST(json_extract_string(properties, '$."$%s"') AS DOUBLE)`, k)
+		}
 		qp := func(k string) string {
 			// fps: the low end is the slow one, so its percentile counts from the bottom
 			q := pct
@@ -582,6 +590,61 @@ func Compile(spec Spec, s store.Scope) ([]store.Plan, error) {
 					return "SELECT " + dim + " AS key, count(*) AS loads, " + cols + " FROM events WHERE " + w + " AND event = '$web_vitals' AND " + dim + " <> '' GROUP BY 1 HAVING count(*) >= 10 ORDER BY lcp DESC NULLS LAST LIMIT 12", nil
 				}
 				return "SELECT count(*) AS loads, " + cols + " FROM events WHERE " + w + " AND event = '$web_vitals'", nil
+			}); err != nil {
+				return nil, err
+			}
+		}
+
+	case "web_contacts":
+		// who reached out (script 0.4.0's $contact): the total against all visitors, then by channel,
+		// by the page they tapped on, and by the source of the visit they tapped in
+		if spec.Range == nil {
+			return nil, bad("invalid_range", "Pick a date range.")
+		}
+		// website taps only (app taps have no page; the App page shows those), against website visitors
+		ch := `coalesce(json_extract_string(properties, '$.channel'), '')`
+		web := `event = '$contact' AND pathname != ''`
+		for _, q := range []string{
+			`SELECT count(*) FILTER (WHERE ` + web + `) AS contacts, count(DISTINCT device_id) FILTER (WHERE ` + web + `) AS contacted, count(DISTINCT device_id) FILTER (WHERE event = '$pageview') AS visitors FROM events WHERE %[1]s`,
+			`SELECT ` + ch + ` AS key, count(*) AS contacts, count(DISTINCT device_id) AS visitors FROM events WHERE %[1]s AND ` + web + ` GROUP BY 1 HAVING key != '' ORDER BY contacts DESC LIMIT 12`,
+			`SELECT pathname AS key, count(*) AS contacts, count(DISTINCT device_id) AS visitors FROM events WHERE %[1]s AND ` + web + ` GROUP BY 1 ORDER BY contacts DESC LIMIT 12`,
+			`WITH c AS (SELECT session_id, device_id FROM events WHERE %[1]s AND ` + web + ` AND session_id != ''),
+				src AS (SELECT session_id, arg_min(%[2]s, timestamp) AS key FROM events WHERE %[1]s AND session_id IN (SELECT session_id FROM c) GROUP BY 1)
+				SELECT coalesce(src.key, 'Direct') AS key, count(*) AS contacts, count(DISTINCT c.device_id) AS visitors FROM c LEFT JOIN src USING (session_id) GROUP BY 1 ORDER BY contacts DESC LIMIT 12`,
+		} {
+			if err := one(func(p *plan) (string, error) {
+				w, err := scoped(p, s, spec.Range, spec.Filters)
+				return fmt.Sprintf(q, w, dimensions["source"]), err
+			}); err != nil {
+				return nil, err
+			}
+		}
+
+	case "web_reading":
+		// how far people read (script 0.4.0's $pageleave): read to the end = 90% of the page or more,
+		// and 15 seconds or more in view; then each page with 5 or more reads, and how many got past
+		// each quarter
+		if spec.Range == nil {
+			return nil, bad("invalid_range", "Pick a date range.")
+		}
+		depth := `TRY_CAST(json_extract_string(properties, '$."$scroll_depth"') AS DOUBLE)`
+		ms := `TRY_CAST(json_extract_string(properties, '$."$engaged_ms"') AS DOUBLE)`
+		cols := `count(*) AS reads,
+			round(100.0 * avg(CASE WHEN ` + depth + ` >= 90 AND ` + ms + ` >= 15000 THEN 1.0 ELSE 0.0 END), 1) AS read_to_end,
+			round(avg(` + depth + `)) AS depth,
+			round(median(` + ms + `) / 1000) AS seconds,
+			round(100.0 * avg(CASE WHEN ` + depth + ` >= 25 THEN 1.0 ELSE 0.0 END), 1) AS d25,
+			round(100.0 * avg(CASE WHEN ` + depth + ` >= 50 THEN 1.0 ELSE 0.0 END), 1) AS d50,
+			round(100.0 * avg(CASE WHEN ` + depth + ` >= 75 THEN 1.0 ELSE 0.0 END), 1) AS d75,
+			round(100.0 * avg(CASE WHEN ` + depth + ` >= 90 THEN 1.0 ELSE 0.0 END), 1) AS d100`
+		for _, byPage := range []bool{false, true} {
+			if err := one(func(p *plan) (string, error) {
+				w, err := scoped(p, s, spec.Range, spec.Filters)
+				w += " AND event = '$pageleave' AND " + depth + " IS NOT NULL"
+				if byPage {
+					return "SELECT pathname AS key, " + cols + " FROM events WHERE " + w + " AND pathname != '' GROUP BY 1 HAVING count(*) >= 5 ORDER BY reads DESC, key LIMIT 20", err
+				}
+				return "SELECT " + cols + " FROM events WHERE " + w, err
 			}); err != nil {
 				return nil, err
 			}
@@ -737,6 +800,12 @@ func Compile(spec Spec, s store.Scope) ([]store.Plan, error) {
 
 	case "paths":
 		if err := one(func(p *plan) (string, error) { return pathsSQL(p, spec, s) }); err != nil {
+			return nil, err
+		}
+
+	case "web_stuck":
+		// where people got stuck: rage and dead clicks, and quick backs (stuck.go)
+		if err := one(func(p *plan) (string, error) { return stuckSQL(p, spec, s) }); err != nil {
 			return nil, err
 		}
 

@@ -26,6 +26,28 @@ type Alert struct {
 	Environment string
 	Release     string
 	Regressed   bool
+	// what decides how loud it is (Severity)
+	Level     string
+	Handled   *bool
+	Escalated int // set when an open issue reaches EscalateAt events
+}
+
+// EscalateAt: an open issue that keeps happening this many times becomes important even if it began small
+const EscalateAt = 50
+
+// Severity: how loud an error alert is. Important ("warning": email and the other channels) when it
+// breaks things for real people: in production, and a crash, a fixed error coming back, or one that
+// keeps happening. Everything else ("info") goes only to the in-app inbox.
+func Severity(a Alert) string {
+	env := strings.ToLower(a.Environment)
+	prod := env == "" || env == "production" || env == "prod" || env == "live"
+	if !prod {
+		return "info"
+	}
+	if a.Level == "fatal" || a.Regressed || a.Escalated > 0 {
+		return "warning"
+	}
+	return "info"
 }
 
 type Processor struct {
@@ -33,6 +55,8 @@ type Processor struct {
 	Events store.EventStore
 	Maps   *Maps
 	Alert  func(ctx context.Context, a Alert)
+	// Native symbolicates app crashes (Android mapping files); it returns what was missing
+	Native func(ctx context.Context, pid int64, e *Event) []string
 }
 
 func newID(prefix string) string {
@@ -64,6 +88,9 @@ func (p *Processor) Process(ctx context.Context, m store.QueueMessage, raw []byt
 		raw := rawHash(e)
 		if p.Maps != nil {
 			e.MapsMissing = p.Maps.Symbolicate(ctx, m.ProjectID, &e)
+		}
+		if p.Native != nil {
+			e.MapsMissing = append(e.MapsMissing, p.Native(ctx, m.ProjectID, &e)...)
 		}
 		hashes := Hashes(e)
 		if raw != nil {
@@ -183,18 +210,24 @@ func (p *Processor) assign(ctx context.Context, pid int64, e Event, hashes []Has
 		if err == sql.ErrNoRows {
 			tx.ExecContext(ctx, `INSERT INTO issue_states (issue_id, environment, status, substatus, first_seen, last_seen, events) VALUES (?, ?, 'unresolved', 'new', ?, ?, 1)`, issue, e.Environment, iso(at), iso(at))
 			history(ctx, tx, issue, e.Environment, "first_seen", map[string]string{"release": e.Release, "event": e.ID})
-			alert = &Alert{ProjectID: pid, IssueID: issue, ShortID: short, Title: title, Culprit: culprit, Environment: e.Environment, Release: e.Release}
+			alert = &Alert{ProjectID: pid, IssueID: issue, ShortID: short, Title: title, Culprit: culprit, Environment: e.Environment, Release: e.Release, Level: e.Level, Handled: e.Handled}
 			return nil
 		} else if err != nil {
 			return err
 		}
 		tx.ExecContext(ctx, `UPDATE issue_states SET first_seen = min(first_seen, ?), last_seen = max(last_seen, ?), events = events + 1 WHERE issue_id = ? AND environment = ?`, iso(at), iso(at), issue, e.Environment)
+		// a small error that keeps happening: tell once, when it reaches EscalateAt while still open
+		var n int
+		tx.QueryRowContext(ctx, `SELECT events FROM issue_states WHERE issue_id = ? AND environment = ?`, issue, e.Environment).Scan(&n)
+		if n == EscalateAt && status == "unresolved" {
+			alert = &Alert{ProjectID: pid, IssueID: issue, ShortID: short, Title: title, Culprit: culprit, Environment: e.Environment, Release: e.Release, Level: e.Level, Handled: e.Handled, Escalated: n}
+		}
 		switch status {
 		case "resolved":
 			if p.reopens(ctx, tx, pid, resolution.String, resolvedRel.String, parseT(resolvedAt.String), e) {
 				tx.ExecContext(ctx, `UPDATE issue_states SET status = 'unresolved', substatus = 'regressed', resolution = NULL, resolved_release = NULL, resolved_at = NULL WHERE issue_id = ? AND environment = ?`, issue, e.Environment)
 				history(ctx, tx, issue, e.Environment, "regressed", map[string]string{"release": e.Release, "event": e.ID})
-				alert = &Alert{ProjectID: pid, IssueID: issue, ShortID: short, Title: title, Culprit: culprit, Environment: e.Environment, Release: e.Release, Regressed: true}
+				alert = &Alert{ProjectID: pid, IssueID: issue, ShortID: short, Title: title, Culprit: culprit, Environment: e.Environment, Release: e.Release, Regressed: true, Level: e.Level, Handled: e.Handled}
 			}
 		case "muted":
 			if muteUntil.Valid && parseT(muteUntil.String).Before(time.Now()) {

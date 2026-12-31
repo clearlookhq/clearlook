@@ -1,0 +1,27 @@
+{
+    "name": "com.clearlook.links",
+    "version": "0.0.1",
+    "displayName": "Clearlook Links",
+    "description": "Clearlook app links for Unity: open the right place in your game from a link, find where installs came from, and make short links and invites. Replaces Firebase Dynamic Links. No advertising IDs, no device IDs.",
+    "unity": "2021.3",
+    "dependencies": {
+        "com.unity.modules.androidjni": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0"
+    },
+    "documentationUrl": "https://docs.clearlook.dev/app-links/unity",
+    "changelogUrl": "https://github.com/clearlookhq/clearlook-unity/releases",
+    "licensesUrl": "https://github.com/clearlookhq/clearlook-unity/blob/main/LICENSE.md",
+    "keywords": [
+        "deep links",
+        "app links",
+        "universal links",
+        "deferred deep links",
+        "firebase dynamic links",
+        "referrals"
+    ],
+    "author": {
+        "name": "Clearlook",
+        "email": "hello@clearlook.dev",
+        "url": "https://clearlook.dev"
+    }
+}

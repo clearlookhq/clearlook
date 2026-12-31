@@ -14,6 +14,8 @@ type State = { data: LiveData | null; error: ApiError | null; loading: boolean }
 
 const REFRESH_MS = 10_000
 const EMPTY: State = { data: null, error: null, loading: true }
+/** no project: nothing is coming, so nothing is loading */
+const OFF: State = { data: null, error: null, loading: false }
 
 type Entry = { state: State; subs: Set<() => void>; timer: ReturnType<typeof setInterval> | null; seq: number }
 const entries = new Map<string, Entry>()
@@ -56,6 +58,6 @@ export function useLive(projectId: number | null): State {
   const path = projectId ? (share ? `/api/share/${share}/query` : `/api/projects/${projectId}/query`) : null
   // stable per path, so a re-render never drops and restarts the shared poll
   const sub = useCallback((f: () => void) => (path ? subscribe(path, f) : () => {}), [path])
-  const get = useCallback(() => (path ? entry(path).state : EMPTY), [path])
+  const get = useCallback(() => (path ? entry(path).state : OFF), [path])
   return useSyncExternalStore(sub, get)
 }

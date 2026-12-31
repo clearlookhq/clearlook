@@ -1,16 +1,25 @@
 package server
 
 import (
+	"bytes"
 	"context"
-	"github.com/clearlookhq/clearlook/internal/scripts"
+	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
 	"sort"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/clearlookhq/clearlook/internal/scripts"
 )
+
+// LatestGrace is how long after a start latest/w.js may still be an older shipped release: a CDN in
+// front keeps the last one cached for hours (Cloudflare held it 4 h), and that file is genuine.
+const LatestGrace = 6 * time.Hour
 
 /* ─────────────────────────────────────────────────────────
  * THE TRACKING SCRIPT CAN'T BE SILENTLY CHANGED (security PRD 3.1, B10)
@@ -51,21 +60,51 @@ func (s *Server) WatchScript(ctx context.Context, publicBase string, alert func(
 		}
 	}
 	want["latest/w.js"] = m[m.Latest()]["w.js"]
+	// every w.js ever shipped: during LatestGrace, latest may still be one of these (a cached copy)
+	shipped := map[string]bool{}
+	for _, list := range m {
+		if sum := list["w.js"]; sum != "" {
+			shipped[sum] = true
+		}
+	}
+	started := time.Now()
 	client := &http.Client{Timeout: 15 * time.Second}
+	PurgeLatest(ctx, client, publicBase)
 	check := func() {
 		var problems []string
-		for key, sum := range want {
+		// fetch returns the file's hash, or ok false when it could not be read in full (a slow or cut
+		// download is uptime's business, never a changed script)
+		fetch := func(key string) (code int, got string, off bool, ok bool) {
 			req, _ := http.NewRequestWithContext(ctx, "GET", strings.TrimSuffix(publicBase, "/")+"/s/"+key, nil)
 			req.Header.Set("Cache-Control", "no-cache")
 			res, err := client.Do(req)
 			if err != nil {
-				continue // unreachable is uptime's business; only a wrong or missing file is a problem here
+				return 0, "", false, false
 			}
-			b, _ := io.ReadAll(io.LimitReader(res.Body, 4<<20))
-			res.Body.Close()
-			off := strings.HasPrefix(string(b), "/* Clearlook is paused")
-			if res.StatusCode == 404 || (res.StatusCode == 200 && !off && scripts.SRI(b) != sum) {
-				problems = append(problems, key)
+			defer res.Body.Close()
+			b, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+			if err != nil || (res.ContentLength >= 0 && int64(len(b)) != res.ContentLength) {
+				return res.StatusCode, "", false, false
+			}
+			return res.StatusCode, scripts.SRI(b), strings.HasPrefix(string(b), "/* Clearlook is paused"), true
+		}
+		wrong := func(key, sum string) bool {
+			code, got, off, ok := fetch(key)
+			if !ok {
+				return false
+			}
+			if key == "latest/w.js" && got != sum && shipped[got] && time.Since(started) < LatestGrace {
+				return false // an older genuine release, still cached in front: it updates on its own
+			}
+			return code == 404 || (code == 200 && !off && got != sum)
+		}
+		for key, sum := range want {
+			// a file counts as wrong only when a second fetch a moment later agrees
+			if wrong(key, sum) {
+				time.Sleep(2 * time.Second)
+				if wrong(key, sum) {
+					problems = append(problems, key)
+				}
 			}
 		}
 		sort.Strings(problems)
@@ -95,4 +134,29 @@ func (s *Server) WatchScript(ctx context.Context, publicBase string, alert func(
 			check()
 		}
 	}
+}
+
+// PurgeLatest asks Cloudflare to drop its cached /s/latest/w.js, so a new release reaches every site
+// at once instead of after the edge cache runs out. Needs CLOUDFLARE_ZONE_ID and CLOUDFLARE_PURGE_TOKEN
+// (a token with only Zone › Cache Purge); without them nothing is sent.
+func PurgeLatest(ctx context.Context, client *http.Client, publicBase string) {
+	zone, token := strings.TrimSpace(os.Getenv("CLOUDFLARE_ZONE_ID")), strings.TrimSpace(os.Getenv("CLOUDFLARE_PURGE_TOKEN"))
+	if zone == "" || token == "" || publicBase == "" {
+		return
+	}
+	body, _ := json.Marshal(map[string][]string{"files": {strings.TrimSuffix(publicBase, "/") + "/s/latest/w.js"}})
+	req, _ := http.NewRequestWithContext(ctx, "POST", fmt.Sprintf("https://api.cloudflare.com/client/v4/zones/%s/purge_cache", zone), bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := client.Do(req)
+	if err != nil {
+		slog.Warn("script: cloudflare purge", "err", err)
+		return
+	}
+	res.Body.Close()
+	if res.StatusCode != 200 {
+		slog.Warn("script: cloudflare purge", "status", res.StatusCode)
+		return
+	}
+	slog.Info("script: cloudflare purged latest/w.js")
 }

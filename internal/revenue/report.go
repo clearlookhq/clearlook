@@ -55,6 +55,24 @@ type Report struct {
 	Any         bool        `json:"any_payment"`
 	Churned     int         `json:"churned"`
 	Answers     int         `json:"answers"`
+	Days        []DayPoint  `json:"days"`
+	Prev        *Totals     `json:"prev,omitempty"`
+}
+
+// DayPoint is one day of the range for the page's charts: money in, new paying customers, visitors
+type DayPoint struct {
+	Date      string  `json:"date"`
+	Revenue   float64 `json:"revenue"`
+	Customers int     `json:"customers"`
+	Visitors  int     `json:"visitors"`
+}
+
+// Totals are the same figures for the range just before, to say how this one compares
+type Totals struct {
+	Revenue    float64  `json:"revenue"`
+	Customers  int      `json:"customers"`
+	Visitors   int      `json:"visitors"`
+	PerVisitor *float64 `json:"revenue_per_visitor"`
 }
 
 type ReportQuery struct {
@@ -124,6 +142,21 @@ func BuildReport(ctx context.Context, a *API, project int64, q ReportQuery) (Rep
 		return v
 	}
 
+	// one point per day of the range, zero-filled, so the charts have an even axis
+	days := map[string]*DayPoint{}
+	for d := q.From.UTC().Truncate(24 * time.Hour); !d.After(q.To.UTC()); d = d.AddDate(0, 0, 1) {
+		k := d.Format("2006-01-02")
+		days[k] = &DayPoint{Date: k}
+		out.Days = append(out.Days, DayPoint{Date: k})
+	}
+	dayOf := func(ts string) *DayPoint {
+		if len(ts) < 10 {
+			return nil
+		}
+		return days[ts[:10]]
+	}
+	firstDay := map[string]string{}
+
 	provSet := map[string]bool{}
 	allCustomers := map[string]bool{}
 	pr, err := db.QueryContext(ctx, `SELECT provider, external_id, amount_minor, refunded_minor, currency, status, kind, customer_hash, visitor_id, user_id, paid_at,
@@ -174,6 +207,12 @@ func BuildReport(ctx context.Context, a *API, project int64, q ReportQuery) (Rep
 		}
 		r.customers[who] = true
 		allCustomers[who] = true
+		if d := dayOf(paidAt); d != nil {
+			d.Revenue += v
+			if f, ok := firstDay[who]; !ok || paidAt[:10] < f {
+				firstDay[who] = paidAt[:10]
+			}
+		}
 		if camp != "" {
 			r.topBy[camp] += v
 		}
@@ -188,6 +227,11 @@ func BuildReport(ctx context.Context, a *API, project int64, q ReportQuery) (Rep
 	}
 	sort.Strings(out.Providers)
 	out.Customers = len(allCustomers)
+	for _, d := range firstDay {
+		if p := days[d]; p != nil {
+			p.Customers++
+		}
+	}
 
 	// what buyers said after paying, beside the source their payment was credited to
 	if sr, err := db.QueryContext(ctx, `SELECT CASE WHEN ? = 'last' THEN p.last_source ELSE p.first_source END, s.grp, count(*)
@@ -236,6 +280,18 @@ func BuildReport(ctx context.Context, a *API, project int64, q ReportQuery) (Rep
 		}
 		vr.Close()
 	}
+	if dr, err := db.QueryContext(ctx, `SELECT substr(`+col+`_at, 1, 10), count(*) FROM visitor_touches
+		WHERE project_id = ? AND environment = 'production' AND `+col+`_at >= ? AND `+col+`_at <= ? GROUP BY 1`, project, f, t); err == nil {
+		for dr.Next() {
+			var d string
+			var n int
+			dr.Scan(&d, &n)
+			if p := dayOf(d); p != nil {
+				p.Visitors += n
+			}
+		}
+		dr.Close()
+	}
 	if model == "last" {
 		// people who only ever came direct have no last touch: count them under Unknown
 		var n int
@@ -281,6 +337,9 @@ func BuildReport(ctx context.Context, a *API, project int64, q ReportQuery) (Rep
 		}
 		return out.Sources[i].Source < out.Sources[j].Source
 	})
+	for i := range out.Days {
+		out.Days[i] = *days[out.Days[i].Date]
+	}
 	sort.Slice(out.NoSales, func(i, j int) bool { return out.NoSales[i].Visitors > out.NoSales[j].Visitors })
 	if len(out.NoSales) > 12 {
 		out.NoSales = out.NoSales[:12]
@@ -305,10 +364,31 @@ func (a *API) report(w http.ResponseWriter, r *http.Request) {
 		send(w, 400, problem("invalid_range", "Pick a range of up to two years."))
 		return
 	}
+	// no payment ever recorded (nothing connected yet, or connected and still waiting): the page
+	// only shows its first steps, so answer at once instead of walking visitors and sources
+	var anyPayment, connected bool
+	a.DB.QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 FROM payments WHERE project_id = ?)`, pid(r)).Scan(&anyPayment)
+	if !anyPayment {
+		a.DB.QueryRowContext(r.Context(), `SELECT count(*) > 0 FROM revenue_connections WHERE project_id = ? AND secret_sealed IS NOT NULL OR project_id = ? AND forward_hash IS NOT NULL`, pid(r), pid(r)).Scan(&connected)
+		model := "first"
+		if q.Model == LastTouch {
+			model = "last"
+		}
+		send(w, 200, Report{Currency: "NGN", Currencies: []string{}, Model: model, Net: q.Net, Mode: map[bool]string{true: "test", false: "live"}[q.Test], From: q.From.Format("2006-01-02"), To: q.To.Format("2006-01-02"), Providers: []string{}, Sources: []SourceRow{}, NoSales: []SourceRow{}, Connected: connected, Days: []DayPoint{}})
+		return
+	}
 	rep, err := BuildReport(r.Context(), a, pid(r), q)
 	if err != nil {
 		send(w, 500, problem("internal", "Revenue could not be read."))
 		return
+	}
+	// the range just before, the same length, in the same currency, for the cards' change badges
+	pq := q
+	pq.To = q.From.Add(-time.Nanosecond)
+	pq.From = q.From.Add(-q.To.Sub(q.From))
+	pq.Currency = rep.Currency
+	if prev, err := BuildReport(r.Context(), a, pid(r), pq); err == nil {
+		rep.Prev = &Totals{Revenue: prev.Revenue, Customers: prev.Customers, Visitors: prev.Visitors, PerVisitor: prev.PerVisitor}
 	}
 	send(w, 200, rep)
 }

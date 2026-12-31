@@ -329,12 +329,30 @@ func OrgRole(ctx context.Context, db *sql.DB, who *Who, orgID int64) string {
 		}
 		return ""
 	}
-	if who.Admin {
-		return "owner"
-	}
 	var role string
 	db.QueryRowContext(ctx, `SELECT r.name FROM memberships m JOIN roles r ON r.id = m.role_id WHERE m.user_id = ? AND m.organisation_id = ?`, who.UserID, orgID).Scan(&role)
+	if role == "" && who.Admin {
+		if OperatorAllTeams {
+			return "owner"
+		}
+		if SupportGranted(ctx, db, who.UserID, orgID) {
+			return "admin"
+		}
+	}
 	return role
+}
+
+// OperatorAllTeams gives the server's operator every team, as an owner (PLATFORM_OPERATOR_ALL_TEAMS=on:
+// a self-hosted server whose owner looks after everyone's data). Off, the operator is in their own
+// teams only, and reaches a customer's team through a support grant.
+var OperatorAllTeams bool
+
+// SupportGranted: a live support grant (not ended, not expired) for this operator and team
+func SupportGranted(ctx context.Context, db *sql.DB, uid, orgID int64) bool {
+	var n int
+	db.QueryRowContext(ctx, `SELECT count(*) FROM support_access WHERE user_id = ? AND organisation_id = ? AND ended_at IS NULL AND expires_at > ?`,
+		uid, orgID, time.Now().UTC().Format(time.RFC3339Nano)).Scan(&n)
+	return n > 0
 }
 
 // ProjectRole is what the person may do on a project: admin, editor, viewer, or "" (cannot see it).
@@ -360,6 +378,18 @@ func ProjectRole(ctx context.Context, db *sql.DB, who *Who, projectID int64) str
 		return capByScopes("admin", who.Scopes)
 	}
 	return capByScopes(personRole(ctx, db, who, projectID, orgID, def), who.Scopes)
+}
+
+// PersonIsAdmin says whether the person behind a key or an AI app is an admin of the project, whatever
+// the key itself is capped at. For the few changes an admin may hand to an app; the route still asks for
+// the key's own right to change things. A key with no person is nobody's admin.
+func PersonIsAdmin(ctx context.Context, db *sql.DB, who *Who, projectID int64) bool {
+	if who == nil || who.UserID <= 0 || who.Via == "service" {
+		return false
+	}
+	person := *who
+	person.Scopes = nil
+	return ProjectRole(ctx, db, &person, projectID) == "admin"
 }
 
 func personRole(ctx context.Context, db *sql.DB, who *Who, projectID, orgID int64, def string) string {

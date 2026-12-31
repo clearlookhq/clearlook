@@ -1,10 +1,11 @@
 import { motion, AnimatePresence } from 'motion/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy, Play, Sparkles } from 'lucide-react'
 import { LineChart } from '../../app/web/components/LineChart'
 import { Breakdown, Spark } from '../../app/web/components/MiniCharts'
 import { CHANNEL_LOGOS } from '../../app/web/components/ChannelLogos'
 import { Mark } from '../../app/web/Mark'
+import { enter } from './pre'
 import { DotArt, useArt, type ArtKey } from '@platform/ui/kit/DotArt'
 
 /* ─────────────────────────────────────────────────────────
@@ -19,15 +20,31 @@ export const EASE = [0.32, 0.72, 0, 1] as const
 /** fades up 8px out of a 2px blur the first time it scrolls in */
 export function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
   return (
-    <motion.div className={className} initial={{ opacity: 0, y: 8, filter: 'blur(2px)' }} whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.5, delay, ease: EASE }}>
+    <motion.div className={className} initial={enter({ opacity: 0, y: 8, filter: 'blur(2px)' })} whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.5, delay, ease: EASE }}>
       {children}
     </motion.div>
   )
 }
 
+/** the piece loads and is measured only when it is nearly on screen: each one costs a phone about 50 ms */
 export function Art({ k, className = 'h-[88px] w-[112px]', pitch = 2.4 }: { k: ArtKey; className?: string; pitch?: number }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && (setNear(true), io.disconnect()), { rootMargin: '300px 0px' })
+    if (box.current) io.observe(box.current)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <div ref={box} className={className}>
+      {near && <Piece k={k} pitch={pitch} />}
+    </div>
+  )
+}
+
+function Piece({ k, pitch }: { k: ArtKey; pitch: number }) {
   const ill = useArt(k)
-  return <div className={className}>{ill && <DotArt ill={ill} maxPitch={pitch} />}</div>
+  return ill && <DotArt ill={ill} maxPitch={pitch} />
 }
 
 /** a soft window: the app's raised surface with a hairline and a long shadow */
@@ -227,7 +244,7 @@ export function AskCard() {
           <div className="mt-2.5 rounded-[10px] px-3 py-2.5 shadow-[0_0_0_1px_var(--neutral-5)]">
             <div className="flex items-center justify-between gap-3">
               <span className="truncate font-mono text-[12.5px] text-fg-1">TypeError: plan is undefined</span>
-              <span className="shrink-0 text-sm text-negative-text tabular-nums">412 times</span>
+              <span className="shrink-0 text-sm text-danger-text tabular-nums">412 times</span>
             </div>
             <div className="mt-1.5"><Spark values={[1, 0, 2, 1, 3, 40, 62, 58, 9, 2]} height={22} /></div>
           </div>

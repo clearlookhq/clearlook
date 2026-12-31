@@ -1,10 +1,10 @@
 import { motion } from 'motion/react'
 import { Loading } from '../components/Loading'
 import { useState } from 'react'
-import { CalendarClock, ChevronDown, Copy, ExternalLink, Globe, Layers, Lock, Mail, Plus, RefreshCw, Trash2, Zap } from 'lucide-react'
+import { CalendarClock, ChevronDown, ExternalLink, Globe, Layers, Lock, Mail, Plus, RefreshCw, Trash2, Zap } from 'lucide-react'
 import { Button } from '@platform/ui/components/primitives'
 import { Input, Switch } from '@platform/ui/components/controls'
-import { ActionMenu, CheckBox, PillSelect } from '@platform/ui/components/product'
+import { ActionMenu, CheckBox, CopyButton, PillSelect } from '@platform/ui/components/product'
 import { api, del, patch, useResource, type ApiError, type Project } from '../lib/api'
 import { navigate } from '../lib/router'
 import { Dialog, Field } from '../components/Dialog'
@@ -159,9 +159,7 @@ export function StatusPageEditor({ project, id }: { project: Project; id: string
     <div className="pb-24">
       <Crumbs project={project} trail={[{ label: 'Uptime', to: `/p/${project.id}/uptime` }, { label: 'Status pages', to: `/p/${project.id}/uptime?tab=pages` }]} here={d.page.name} avatar={<span className="size-2 rounded-full" style={{ background: tone }} />} loading={r.loading}>
         <span className="flex items-center gap-1.5">
-          <Button size="sm" leading={<Copy />} onClick={() => navigator.clipboard?.writeText(d.page.url)}>
-            Copy link
-          </Button>
+          <CopyButton size="sm" text={d.page.url} label="Copy link" />
           <Button size="sm" variant="primary" leading={<ExternalLink />} onClick={() => window.open(path, '_blank', 'noopener')}>
             Open page
           </Button>

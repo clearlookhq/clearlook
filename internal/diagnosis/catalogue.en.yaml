@@ -1,0 +1,442 @@
+# The rest of what a visitor would notice (catalogue.go). The same voice as goals.en.yaml: what they
+# experience, quoted or counted, then why it matters, then what to do.
+
+kinds:
+  event: { name: an event, job: get people to come, reader: Someone deciding whether to come, ask: "When is it, where is it, and how do I get in?" }
+  linkhub: { name: a page of links, job: send people to the right place, reader: Someone who tapped your profile, ask: "Who is this, and which link do I need?" }
+  prelaunch: { name: something opening soon, job: collect the people who want it, reader: Someone who heard about it early, ask: "What is it, and how will I know when it opens?" }
+  personal: { name: a personal site, job: let people know you, reader: Someone who met you, ask: "Who is this?" }
+
+issues:
+  W19:
+    title: "Your contact details are hard to find"
+    text: "The first way to reach you that we met is on {pages}. The homepage doesn't lead there."
+    why: "Someone ready to write to you gives up after a click or two."
+    steps: { default: ["Put your email or a Contact link in the menu.", "Repeat it at the end of the homepage."] }
+    files: { default: "the menu and the homepage" }
+    do: "Add a visible Contact link to the menu on every page and at the end of the homepage, leading to the contact details on {pages}."
+    check: "open {url}"
+    expect: "a way to get in touch that can be reached from the homepage in one click"
+    wait: "Visitors see it straight away."
+  W20:
+    title: "Your form asks {n} questions"
+    text: "The form on {pages} has {n} fields to fill in."
+    why: "Every extra question loses a few of the people who were ready to write."
+    steps: { default: ["Keep the three you need to answer: name, email, message.", "Ask the rest once you are talking."] }
+    files: { default: "the form on {pages}" }
+    do: "Cut the form on {pages} down to the fields needed to reply. Ask the owner which ones those are, and make the others optional or remove them."
+    keep: "Don't change where the form sends its answers."
+    check: "open {url}"
+    expect: "a form with fewer than 8 fields"
+    wait: "Visitors see it straight away."
+  W20_button:
+    title: "Your form has no button to send it"
+    text: "We found a message form on {pages} with nothing to press."
+    why: "A visitor writes their message, then can't send it."
+    steps: { default: ["Add a button with a verb: \"Send message\".", "Send yourself a test."] }
+    files: { default: "the form on {pages}" }
+    do: "Add a submit button to the form on {pages}, then check that a message arrives."
+    keep: "Don't change where the form sends its answers."
+    check: "open {url}"
+    expect: "a button inside the form that sends it"
+    wait: "Visitors see it straight away."
+  W21:
+    title: "{n} {pictures} load"
+    text: "A visitor sees an empty box on {pages}."
+    why: "A missing picture makes the rest of the page look forgotten."
+    steps: { default: ["Upload the pictures again, or take them off.", "Reload the page to be sure."] }
+    files: { default: "the pictures on {pages}" }
+    do: "These pictures on {pages} answer \"not found\". Point each one at a file that exists, or remove it."
+    keep: "Don't swap in stock photos."
+    check: "open {url}"
+    expect: "every picture loads"
+    wait: "Visitors see it straight away."
+  W22:
+    title: "{n} {links} a missing page"
+    text: "Pressing {quotes} leads to a \"not found\" page."
+    why: "People press a link because they want more. A dead end often ends the visit."
+    steps: { default: ["Point each link at a page that exists.", "If a page moved, redirect its old address."] }
+    files: { default: "the links on the homepage" }
+    do: "These links on the homepage open pages that don't exist: {quotes}. Point each at the right page, or remove it. Ask the owner when the right page isn't clear."
+    keep: "Don't guess new addresses."
+    check: "open {url} and press each one"
+    expect: "every link opens a page"
+    wait: "Visitors see it straight away."
+  W23:
+    title: "The tab still shows {who}'s icon"
+    text: "People see it beside your name in their tabs and bookmarks."
+    why: "With ten tabs open, the icon is how they find you again."
+    steps: { default: ["Make a square picture of your logo, 512 pixels wide.", "Set it as the site icon in your site's settings."] }
+    files: { default: "the site icon in the page's head" }
+    do: "Replace the default site icon with the owner's logo, as a 512 pixel square PNG and an SVG. Ask the owner for the logo."
+    keep: "Don't draw a new logo."
+    check: "open {url}"
+    expect: "the owner's own icon in the tab"
+    wait: "Visitors see it straight away."
+  W24:
+    title: "A word is misspelled where everyone looks"
+    text: "We read {quotes} in a heading or a button on {pages}. You probably meant {right}."
+    why: "Small slips in big letters make people doubt the care behind the rest."
+    steps: { default: ["Correct it: {right}."] }
+    files: { default: "the headings and buttons on {pages}" }
+    do: "Correct these words on {pages}: {quotes} should be {right}."
+    keep: "Change nothing else in the text."
+    check: "open {url}"
+    expect: "{right}, spelled right"
+    wait: "Visitors see it straight away."
+  W25:
+    title: "Your homepage hasn't changed since {when}"
+    text: "The Wayback Machine, which keeps copies of websites, has had the same one ever since."
+    why: "Returning visitors, and Google, find nothing new."
+    steps: { default: ["Add one true, recent thing: a project, a customer, a date.", "Take off anything that is no longer so."] }
+    files: { default: "the homepage" }
+    do: "Ask the owner for one recent thing to add to the homepage, and for anything on it that is out of date."
+    keep: "Don't invent news."
+    check: "open {url}"
+    expect: "something new on the homepage"
+    wait: "The Wayback Machine looks again every few weeks."
+  W26:
+    title: "{quote} takes people to another site"
+    text: "It opens {to}. Nothing on the button says so."
+    why: "A sudden new name on the page makes some people stop before they book."
+    steps: { default: ["Say where it goes: \"Book with ...\".", "Or show the booking page inside your own site, if the service allows it."] }
+    files: { default: "the booking button" }
+    do: "Make the button {quote} say which service it opens, or embed that service's booking widget on the site."
+    keep: "Keep the same booking service."
+    check: "open {url} and press it"
+    expect: "people know where they are being taken"
+    wait: "Visitors see it straight away."
+  W27:
+    title: "No way to send you a message"
+    text: "We found a phone number but no WhatsApp or chat link on {read}."
+    why: "Where you are, many people would rather write than call."
+    steps: { default: ["Make a link: wa.me/ and your number, with the country code.", "Put it beside your phone number."] }
+    files: { default: "the contact details" }
+    do: "Add a WhatsApp link (https://wa.me/ and the number in full, digits only) beside the phone number. Ask the owner whether the number is on WhatsApp."
+    keep: "Don't use a number the owner hasn't confirmed."
+    check: "open {url} on a phone"
+    expect: "a tap opens a chat"
+    wait: "Visitors see it straight away."
+  W28:
+    title: "Your app button opens {store}, not your app"
+    text: "Pressing it on {pages} shows the store's front page."
+    why: "People came to install it, and land among every other app."
+    steps: { default: ["Copy your app's own address from the store.", "Put it on the button."] }
+    files: { default: "the store buttons on {pages}" }
+    do: "The store button on {pages} leads to the front page of {store}. Ask the owner for the app's own address there and use it."
+    keep: "Don't guess the app's address."
+    check: "open {url} and press it"
+    expect: "the store opens on this app"
+    wait: "Visitors see it straight away."
+  W29:
+    title: "Your case studies don't say what you did"
+    text: "We read {n} of them and saw neither your part nor what came of it."
+    why: "People hire for what you did and what changed. Pictures alone leave them guessing."
+    steps: { default: ["Open each with one line: your role, the client, the year.", "End with what changed, in a number if you have one."] }
+    files: { default: "the case study pages" }
+    do: "On each case study ({pages}), add a short block at the top with the owner's role, the client and the year, and a line at the end with the result. Ask the owner for them."
+    keep: "Don't invent roles, clients or numbers."
+    check: "open {url}"
+    expect: "a role and a result in the text"
+    wait: "Visitors see it straight away."
+  W29_result:
+    title: "Your case studies stop before the result"
+    text: "We read {n} of them and didn't see what came of the work."
+    why: "\"It worked\" is what the next client wants to know."
+    steps: { default: ["End each with what changed.", "No number? Quote the client instead."] }
+    files: { default: "the case study pages" }
+    do: "Add one line with the result at the end of each case study ({pages}). Ask the owner for them."
+    keep: "Don't invent results or quotes."
+    check: "open {url}"
+    expect: "a result in the text"
+    wait: "Visitors see it straight away."
+  W30:
+    title: "Nobody says who is behind this"
+    text: "We read {read} and found no page about you."
+    why: "Before they pay or share their details, people look for a real person."
+    steps: { default: ["Write a short About page: who you are, where, and since when.", "Add one photo.", "Link to it from the menu or the footer."] }
+    files: { default: "a new page and the footer" }
+    do: "Add an About page with who runs this, where and since when, and link to it from the footer. Ask the owner for the facts and a photo."
+    keep: "Don't invent people or history."
+    check: "open {url}"
+    expect: "a link to a page about the people behind it"
+    wait: "Visitors see it straight away."
+  W31:
+    title: "No privacy page that we could find"
+    text: "We read {read} and found no link to {what}."
+    why: "Careful buyers look for it, and many countries ask for it by law."
+    steps: { default: ["Publish a privacy page that says what you collect and why.", "Link to it in the footer of every page."] }
+    files: { default: "the footer and a new page" }
+    do: "Add a privacy page and link to it from the footer. Ask the owner what is collected and who to write to, and tell them to have the text checked."
+    keep: "Don't write legal promises the owner hasn't agreed to."
+    check: "open {url}"
+    expect: "a working link to it in the footer"
+    wait: "Visitors see it straight away."
+  W32:
+    title: "Your first picture comes from {library}"
+    text: "Other sites can use the same one."
+    why: "A picture of you, your work or your place tells people more than a stock photo can."
+    steps: { default: ["Take one photo of the real thing. A phone will do.", "Put it where the stock picture is."] }
+    files: { default: "the first picture on the homepage" }
+    do: "Replace the stock picture at the top of the homepage with one the owner provides."
+    keep: "Don't replace it with another stock picture."
+    check: "open {url}"
+    expect: "a picture of the owner's own"
+    wait: "Visitors see it straight away."
+  W33:
+    title: "Your headline doesn't say anything yet"
+    text: "The biggest words on the page are {quote}."
+    why: "It is the one line nearly everyone reads."
+    steps: { default: ["Say what you do, and for whom: \"[What you do] for [who you help]\"."] }
+    files: { default: "the main heading on the homepage" }
+    do: "Replace the main heading {quote} with one line that says what this is and who it is for. Use only facts already on the site, and show the owner two versions."
+    keep: "Don't invent claims."
+    check: "open {url}"
+    expect: "a heading that says what this is"
+    wait: "Visitors see it straight away."
+  W34:
+    title: "{n} job titles, and no clear one"
+    text: "Your opening line is {quote}."
+    why: "Someone with one job to fill looks for one answer."
+    steps: { default: ["Lead with the one you want to be hired for.", "Add who you do it for. The rest can wait further down."] }
+    files: { default: "the opening line on the homepage" }
+    do: "Rewrite the opening line as \"[one role] for [who they help]\". Ask the owner which role they want to be hired for."
+    keep: "Don't drop the other roles from the site, move them down."
+    check: "open {url}"
+    expect: "one role, and who it is for"
+    wait: "Visitors see it straight away."
+  W35:
+    title: "{n} buttons ask for the same attention"
+    text: "Near the top we met {quotes}, all drawn the same way."
+    why: "When everything is the main button, people press none."
+    steps: { default: ["Choose the one that matters most and keep it bold.", "Make the rest plain links."] }
+    files: { default: "the buttons at the top of the homepage" }
+    do: "Near the top of the homepage these buttons look the same: {quotes}. Keep one as the main button and style the others as plain links. Ask the owner which one matters most."
+    keep: "Don't remove any link."
+    check: "open {url}"
+    expect: "one button that stands out"
+    wait: "Visitors see it straight away."
+  W36:
+    title: "Your main button only says {quote}"
+    text: "It is the first button on the page."
+    why: "People press more readily when they know what happens next."
+    steps: { default: ["Say what they get: \"See prices\", \"Book a call\", \"Try it free\"."] }
+    files: { default: "the first button on the homepage" }
+    do: "Change the words on the button {quote} to what happens when it is pressed, after looking at where it leads."
+    keep: "Keep its address."
+    check: "open {url}"
+    expect: "a button that names what happens"
+    wait: "Visitors see it straight away."
+  W37:
+    title: "The opening uses words only insiders know"
+    text: "It says {quote}."
+    why: "A buyer who has to look up a word often doesn't."
+    steps: { default: ["Say it the way you would to a friend.", "Swap {words} for what they do for someone."] }
+    files: { default: "the top of the homepage" }
+    do: "Rewrite the opening line in plain words without {words}. Use only facts already on the site, and show the owner two versions."
+    keep: "Don't invent claims."
+    check: "open {url}"
+    expect: "a sentence a friend would understand"
+    wait: "Visitors see it straight away."
+  W38:
+    title: "{n} items share one picture"
+    text: "On {pages}, a row of {n} different things shows the same picture."
+    why: "It looks like a template that nobody finished."
+    steps: { default: ["Give each its own picture, or show them as text."] }
+    files: { default: "the row of items on {pages}" }
+    do: "{n} items in a row on {pages} use the same picture. Ask the owner for the right ones, or remove the pictures from that row."
+    keep: "Don't use stock photos or invented faces."
+    check: "open {url}"
+    expect: "a different picture for each"
+    wait: "Visitors see it straight away."
+  W39:
+    title: "{n} places still hold a stand in"
+    text: "On {pages} we read {quotes}."
+    why: "Visitors take them for an unfinished site, even when the rest is ready."
+    steps: { default: ["Write the real names in.", "Hide the ones that aren't ready."] }
+    files: { default: "the row of items on {pages}" }
+    do: "These look like stand-ins left on {pages}: {quotes}. Ask the owner for the real ones, and hide the ones that aren't ready."
+    keep: "Don't invent content."
+    check: "open {url}"
+    expect: "only real names"
+    wait: "Visitors see it straight away."
+  W40:
+    title: "{n} parts are still \"coming soon\""
+    text: "On {pages} we read {quote} {n} times."
+    why: "One is a promise. Several make the site feel half built."
+    steps: { default: ["Show what is ready.", "Keep one place for what is next, with a date if you have one."] }
+    files: { default: "the text on {pages}" }
+    do: "Hide the parts of {pages} marked {quote} until they are ready. Keep their data so they can come back."
+    keep: "Don't invent content to fill them."
+    check: "open {url}"
+    expect: "fewer than 3 of them"
+    wait: "Visitors see it straight away."
+  W41:
+    title: "There is very little here to be found by"
+    text: "The whole site is one page with {words} words."
+    why: "Google and AI assistants can only send you people for things your words mention."
+    steps: { default: ["Write a paragraph for each thing you do, in the words customers use.", "Give the biggest one its own page."] }
+    files: { default: "the homepage" }
+    do: "Add a short section for each thing the owner offers, in plain words. Ask the owner for the facts."
+    keep: "Don't repeat words to please search engines."
+    check: "open {url}"
+    expect: "more than 200 words that say what is on offer"
+    wait: "Google notices on its next visit, usually within days."
+  W42:
+    title: "{n} pages say almost the same thing"
+    text: "The words on {pages} are nearly identical."
+    why: "Google usually shows one of them and leaves the others out."
+    steps: { default: ["Keep the best one and redirect the rest to it.", "Or write what is different about each."] }
+    files: { default: "{pages}" }
+    do: "These pages are nearly identical: {pages}. Ask the owner whether to merge them, with redirects, or to write what is different about each."
+    keep: "Don't delete a page without a redirect."
+    check: "open {url}"
+    expect: "pages that each say something of their own"
+    wait: "Google notices on its next visit, usually within days."
+  W43:
+    title: "No main heading on {pages}"
+    text: "The page arrives without one (an H1)."
+    why: "Screen readers and search engines use it to know what a page is about."
+    steps: { default: ["Turn the biggest line of text into the main heading."] }
+    files: { default: "the top of {pages}" }
+    do: "Make the most prominent line on {pages} the page's one H1. Keep how it looks."
+    keep: "Change no words."
+    check: "curl -s {url} | grep -i -c \"<h1\""
+    expect: "1 or more"
+    wait: "Google notices on its next visit, usually within days."
+  W44:
+    title: "Google isn't told {what}"
+    text: "Your pages don't carry it in the form search engines read."
+    why: "With it, Google can {gets}."
+    steps: { default: ["Add structured data to the page. Most site builders have a setting or an app for it.", "Check it with Google's Rich Results Test."] }
+    files: { default: "the page's head on {pages}" }
+    do: "Add JSON-LD structured data to {pages} for {what}, using only facts shown on the page."
+    keep: "Don't add reviews or ratings that aren't on the page."
+    check: "open https://search.google.com/test/rich-results and test {url}"
+    expect: "the details, with no errors"
+    wait: "Google notices on its next visit, usually within days."
+  W45:
+    title: "{n} pictures have no description"
+    text: "Of {all} pictures we met, {n} carry no words for people who can't see them."
+    why: "Screen readers skip them, and so does image search."
+    steps: { default: ["Describe the ones that matter in a few words: what is in the picture.", "Mark the decorative ones as decoration."] }
+    files: { default: "the pictures, across the site" }
+    do: "Add alt text to the pictures that carry meaning, saying what is in each, and alt=\"\" to the ones that are only decoration."
+    keep: "Don't stuff them with search words."
+    check: "open {url}"
+    expect: "an alt on every picture"
+    wait: "Screen readers read it straight away."
+  W46:
+    title: "The page says it is in {says}, and it isn't"
+    text: "Its words are in {is}."
+    why: "Browsers offer to translate it, and screen readers read it in the wrong accent."
+    steps: { default: ["Set the page's language to {is} in your site's settings."] }
+    files: { default: "the html tag" }
+    do: "Set the html tag's lang to \"{code}\" on pages written in {is}."
+    keep: "Change no words."
+    check: "curl -s {url} | grep -o '<html[^>]*>'"
+    expect: "lang=\"{code}\""
+    wait: "Google notices on its next visit, usually within days."
+  W47:
+    title: "A link takes {n} hops to arrive"
+    text: "{pages} sends the browser on {n} times before it opens."
+    why: "Each hop makes people on phones wait."
+    steps: { default: ["Link straight to the final address.", "Point old redirects at it too."] }
+    files: { default: "the links and the redirect rules" }
+    do: "Update links to {pages} so they go straight to the final address, and shorten the redirect chain to one step."
+    keep: "Keep old addresses working."
+    check: "curl -sIL {url} | grep -c \"^HTTP\""
+    expect: "2 or less"
+    wait: "Visitors see it straight away."
+  W49:
+    title: "Missing pages pretend to be there"
+    text: "{pages} {show} {quote}, but {tell} browsers everything is fine."
+    why: "Google keeps such pages in its list, and people land on them."
+    steps: { default: ["Make missing pages answer 404.", "Link from them to your main pages."] }
+    files: { default: "the not found page and the server's rules" }
+    do: "Make addresses that don't exist answer with status 404 and keep showing the not found page. {pages} {show} {quote} with status 200."
+    keep: "Don't redirect every missing page to the homepage."
+    check: "curl -s -o /dev/null -w \"%{http_code}\" {url}"
+    expect: "404"
+    wait: "Google notices on its next visit, usually within days."
+  W50:
+    title: "Your security certificate runs out {left}"
+    text: "After that, browsers show a warning instead of your site."
+    why: "Nearly everyone turns back at that page."
+    steps: { default: ["Renew it where your site is hosted.", "If it should renew by itself, check why it hasn't."] }
+    files: { default: "the hosting settings" }
+    do: "The TLS certificate runs out {left}. Find what renews it, and why it hasn't yet."
+    keep: "Don't switch off https."
+    check: "open {url}"
+    expect: "a certificate with more than 10 days left"
+    wait: "Visitors see it straight away."
+  W51:
+    title: "Your domain runs out {left}"
+    text: "If it doesn't renew by itself, your site and your email stop with it."
+    why: "A lapsed domain can be bought by someone else."
+    steps: { default: ["Sign in where you bought it and check that it renews by itself.", "Check that the card on file still works."] }
+    files: { default: "the domain's settings" }
+    do: "The domain runs out {left}. Remind the owner to check its renewal where it was bought."
+    keep: "Don't change its DNS."
+    check: "open {url}"
+    expect: "a later end date at the registry"
+    wait: "The registry shows it within a day."
+  W52:
+    title: "Your emails can't prove they are from you"
+    text: "The domain takes email, but has no {records} {record}."
+    why: "Gmail and Outlook trust such mail less, so replies to customers can land in spam."
+    steps: { default: ["Ask your email provider for the {records} {record} to add.", "Add them where your domain is managed."] }
+    files: { default: "the domain's DNS" }
+    do: "Help the owner add {records} to the domain's DNS, using the values their email provider gives. Start DMARC with p=none."
+    keep: "Don't change the MX records."
+    check: "open https://toolbox.googleapps.com/apps/checkmx/ and test the domain"
+    expect: "{records} found"
+    wait: "DNS changes take up to a day to spread."
+  W52_dmarc:
+    title: "Nothing stops others sending mail as you"
+    text: "The domain takes email, but has no {records} {record}."
+    why: "{records} tells Gmail and Outlook what to do with mail that only pretends to come from you."
+    same: W52
+  W53:
+    title: "Your GitHub doesn't lead back here"
+    text: "Your site links to github.com/{name}. That profile doesn't name this site."
+    why: "People who find your code first have no way to the rest of your work."
+    steps: { default: ["On GitHub, press Edit profile and put this address in the website field."] }
+    files: { default: "github.com/{name}" }
+    do: "Ask the owner to add this site's address to the website field of github.com/{name}."
+    check: "open https://github.com/{name}"
+    expect: "this site's address under the name"
+    wait: "GitHub shows it straight away."
+  W54:
+    title: "One {what} weighs {size}"
+    text: "Everyone who opens {pages} downloads it."
+    why: "On mobile data it costs people time and money, and many don't wait."
+    steps: { default: ["Make it smaller: under 500 KB for a picture, under 3 MB for a film.", "Let films wait until someone presses play."] }
+    files: { default: "the biggest file on {pages}" }
+    do: "The heaviest file on {pages} weighs {size}. Compress it, serve it at the size it is shown, and load it only when needed."
+    keep: "Keep how it looks."
+    check: "open {url}"
+    expect: "no picture over 3 MB and no film over 8 MB"
+    wait: "Visitors see it straight away."
+  W55:
+    title: "The date has passed"
+    text: "The latest one we found is {when}."
+    why: "People who arrive now can't tell whether there is a next one."
+    steps: { default: ["Say it is over, and when the next one is.", "Not known yet? Collect emails and tell them first."] }
+    files: { default: "the top of the homepage" }
+    do: "The event was on {when}. Put a line at the top that says it is over, with the next date or a form to hear about it. Ask the owner which."
+    keep: "Don't invent a new date."
+    check: "open {url}"
+    expect: "a date that is still ahead, or a way to hear about the next one"
+    wait: "Visitors see it straight away."
+  W56:
+    title: "People can't ask to hear when it opens"
+    text: "We found no email form on {read}."
+    why: "Someone interested today will have forgotten you by opening day."
+    steps: { default: ["Add one field for an email and one button: \"Tell me when it opens\".", "Say roughly when that will be."] }
+    files: { default: "the homepage" }
+    do: "Add a one field email sign-up to the homepage. Ask the owner which service should receive the addresses."
+    keep: "Don't promise an opening date the owner hasn't given."
+    check: "open {url}"
+    expect: "a form that takes an email"
+    wait: "Visitors see it straight away."

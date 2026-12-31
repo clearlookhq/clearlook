@@ -555,6 +555,9 @@ func (iv *investigation) run(ctx context.Context, custom bool) (*sdk.CallToolRes
 				conc = fmt.Sprintf("; %.0f%% of the visits that hit it are %s = %s", share*100, best[0].dim, best[0].key)
 			}
 		}
+		if c := s.onlyOn(ctx, p.id, g.id, w.from, w.to); c != "" { // where it happens says more than how it sits in the change
+			conc = "; " + c
+		}
 		timing := near(g.first, 30*time.Minute, 2*time.Hour)
 		// a brand-new error that first fired within 2 hours after a deploy: that deploy brought it
 		brought, broughtBy := -1, -1
@@ -805,6 +808,39 @@ func (iv *investigation) run(ctx context.Context, custom bool) (*sdk.CallToolRes
 	return iv.answer(ctx, "changed", causes)
 }
 
+// onlyOn says what the visits that hit an error have in common, when most of them share something
+// other visits mostly don't: "100% of the visits that hit it are on Safari, against 31% of all visits"
+func (s *Service) onlyOn(ctx context.Context, project int64, issue string, from, to time.Time) string {
+	rows, err := s.Events.QueryContext(ctx, `WITH `+hitVisits+`,
+		v AS (SELECT session_id, replace(any_value(browser), 'Mobile ', '') AS browser, any_value(os) AS os, any_value(device_type) AS device
+			FROM events WHERE project_id = ? AND NOT is_bot AND session_id <> '' AND timestamp >= ? AND timestamp < ? GROUP BY 1),
+		l AS (SELECT session_id IN (SELECT session_id FROM hit) AS bad, d.k AS kind, d.x AS name
+			FROM v, unnest([{'k': 1, 'x': browser}, {'k': 2, 'x': os}, {'k': 3, 'x': device}]) AS t(d))
+		SELECT kind, name, count(*) FILTER (WHERE bad), count(*), sum(count(*) FILTER (WHERE bad)) OVER (PARTITION BY kind), sum(count(*)) OVER (PARTITION BY kind)
+		FROM l GROUP BY kind, name ORDER BY kind, 3 DESC, name`,
+		uint64(project), issue, from, to, uint64(project), from.Add(-24*time.Hour), to)
+	if err != nil {
+		return ""
+	}
+	defer rows.Close()
+	best, lift := "", 0.0
+	for rows.Next() {
+		var kind int
+		var name string
+		var bad, n, allBad, all float64
+		if rows.Scan(&kind, &name, &bad, &n, &allBad, &all) != nil || name == "" || allBad < 5 {
+			continue
+		}
+		hit, usual := bad/allBad, n/all
+		if hit < 0.8 || hit < 1.5*usual || hit/usual <= lift {
+			continue
+		}
+		lift = hit / usual
+		best = fmt.Sprintf("%.0f%% of the visits that hit it are on %s, against %.0f%% of all visits", hit*100, clean(trunc(name, 40)), usual*100)
+	}
+	return best
+}
+
 // hurtingErrors, for a number that looks normal: a new or spiking error (10 or more now, at least
 // three times the period before) whose visits converted less than half as often as the rest is still worth
 // fixing; the total can hide it when other traffic grew. Named with the release it came with.
@@ -885,7 +921,7 @@ func (iv *investigation) hurtingErrors(ctx context.Context) {
 			Window: span(w.from, w.to), URL: link, Confidence: "high", Why: "counted directly"})
 		f := iv.add(Evidence{Kind: "funnel_step", Claim: fmt.Sprintf("visits that hit error %s converted %.1f%% (%s of %s) to %s, against %.1f%% %s", g.id, hr, n(hitC), n(hitN), strings.TrimSuffix(label, " conversions"), or, against),
 			Numbers: map[string]float64{"hit_rate_pct": math.Round(hr*10) / 10, "other_rate_pct": math.Round(or*10) / 10, "hit_visits": hitN, "other_visits": okN},
-			Window: span(w.from, w.to), URL: link, Confidence: map[bool]string{true: "high", false: "medium"}[hitN >= lowData], Why: "visits that hit it against the rest, same window"})
+			Window:  span(w.from, w.to), URL: link, Confidence: map[bool]string{true: "high", false: "medium"}[hitN >= lowData], Why: "visits that hit it against the rest, same window"})
 		what := fmt.Sprintf("error %s (%s: %s)", g.id, q(trunc(g.typ, 40)), q(trunc(g.msg, 80)))
 		says := fmt.Sprintf("%s is stopping people: %.1f%% of the visits that hit it converted, against %.1f%% %s", what, hr, or, against)
 		// who it hits: the browser most of its visits used

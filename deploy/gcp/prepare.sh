@@ -32,13 +32,16 @@ systemctl restart systemd-journald
 # Google's guest agents use ~60 MB; the OS Config agent isn't needed
 systemctl disable --now google-osconfig-agent 2>/dev/null || true
 
-# the app's memory ceiling: it is slowed (MemoryHigh) before the kernel would kill it
+# the app's memory: Go's own soft limit 256 MB (GOMEMLIMIT; the event store keeps its own 64 MB);
+# slowed (MemoryHigh) before the kernel would kill it. The cgroup also counts the page cache the
+# event store reads through, so keep these well above the app's own use (400/450 was too tight)
 mkdir -p /etc/systemd/system/platform.service.d
 cat > /etc/systemd/system/platform.service.d/90-memory.conf <<'EOF'
 [Service]
 MemoryHigh=600M
 MemoryMax=800M
 Environment=GOGC=50
+Environment=GOMEMLIMIT=256MiB
 EOF
 systemctl daemon-reload
 

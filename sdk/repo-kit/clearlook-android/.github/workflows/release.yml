@@ -1,0 +1,43 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  # run again by hand (for example after a failed Maven Central deployment)
+  workflow_dispatch:
+jobs:
+  maven-central:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      # Maven Central refuses a whole deployment if any one artifact's version is already there,
+      # so only the modules whose version is new get uploaded.
+      - name: Pick the modules with a new version
+        id: pick
+        run: |
+          tasks=""
+          for m in clearlook:android gradle-plugin:gradle-plugin; do
+            dir=${m%%:*}; art=${m##*:}
+            v=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$dir/build.gradle.kts")
+            [ -n "$v" ] || { echo "::error::No version line in $dir/build.gradle.kts"; exit 1; }
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://repo1.maven.org/maven2/dev/clearlook/$art/$v/$art-$v.pom")
+            if [ "$code" = 200 ]; then
+              echo "Skipping dev.clearlook:$art:$v: that version is already on Maven Central."
+            else
+              echo "Publishing dev.clearlook:$art:$v."
+              tasks="$tasks :$dir:publishToMavenCentral"
+            fi
+          done
+          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+      - if: steps.pick.outputs.tasks != ''
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.2.12479018" "cmake;3.22.1" > /dev/null
+      - if: steps.pick.outputs.tasks != ''
+        run: ./gradlew ${{ steps.pick.outputs.tasks }} --no-configuration-cache
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+      - if: steps.pick.outputs.tasks == ''
+        run: echo "Nothing new to publish; every module's version is already on Maven Central."

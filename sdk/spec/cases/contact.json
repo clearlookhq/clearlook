@@ -1,0 +1,17 @@
+{
+  "about": "Contact link to channel. Every SDK must give these answers; the number, address or text is never sent.",
+  "cases": [
+    ["https://wa.me/2348012345678?text=hi", "whatsapp"],
+    ["whatsapp://send?phone=234", "whatsapp"],
+    ["https://api.whatsapp.com/send?phone=1", "whatsapp"],
+    ["tel:+2348012345678", "phone"],
+    ["sms:+234801", "sms"],
+    ["smsto:123", "sms"],
+    ["mailto:ada@example.com", "email"],
+    ["https://t.me/clearlook", "telegram"],
+    ["tg://resolve?domain=x", "telegram"],
+    ["https://m.me/clearlook", "messenger"],
+    ["https://example.com/wa.me", null],
+    ["https://notwa.me/x", null]
+  ]
+}

@@ -57,3 +57,15 @@ restore are in the batch log; replaying them is a separate step (`platform inges
 not built yet).
 
 Practise once a month (PRD 34.4.5): restore onto a second machine and check the numbers.
+
+## Restore drill on a second machine (30 Nov 2026)
+
+Exit criterion 7 of the v0.1 release. app.clearlook.dev was restored onto a different machine (a Mac, not the server) from R2 alone, with only the backup private key and the storage key:
+
+| Step | Time |
+|---|---|
+| `platform restore` of the newest nightly copy (03:00) and the 07:17 settings copy, 51 MB | 7 s |
+| Start the server on the restored folder | 2 s |
+| Replay the 1,366 batches received after the nightly copy (`platform ingest replay`, then the running server) | 45 s |
+
+Everything came back: 6 sites, 4 users, 15 monitors, 5 status pages, goals, and every site's events up to 06:59 that morning. Since 30 Nov the master key is kept outside the data folder and out of backups, so a restore also needs `master.key` from the password manager (see `docs/security/secrets-runbook.md`); without it, sealed secrets (channel webhooks, OAuth and payment signing secrets) stay closed and are set again.

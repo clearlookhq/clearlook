@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { ScrollText } from 'lucide-react'
 import { Input, Switch } from '@platform/ui/components/controls'
 import { TextTabs } from '@platform/ui/components/product'
 import { useResource, type Project } from '../lib/api'
@@ -7,7 +6,7 @@ import { setParams, useLocation } from '../lib/router'
 import { EmptyState } from '../components/EmptyState'
 import { ErrorNote } from '../components/ErrorNote'
 import { Loading } from '../components/Loading'
-import { Snippet } from '../components/ConnectSite'
+import { CopyField } from '../components/CopyField'
 
 /* ─────────────────────────────────────────────────────────
  * LOGS (go-to-market PRD 7.2): server log lines from a Vercel
@@ -75,7 +74,7 @@ export function LogsPage({ project }: { project: Project }) {
             { id: 'warning', label: 'Warnings' },
           ]}
         />
-        <label className="flex items-center gap-2 text-md text-fg-2">
+        <label className="flex items-center gap-2 text-base text-fg-2">
           <Switch size="sm" checked={fiveXX} onChange={(e) => setParams({ min_status: e.target.checked ? '500' : null })} aria-label="Only server errors" />
           <span className="select-none">Only server errors (5xx)</span>
         </label>
@@ -89,7 +88,7 @@ export function LogsPage({ project }: { project: Project }) {
       <div className={`${COLUMN} mt-4`}>
         {r.error && <ErrorNote error={r.error} onRetry={r.reload} />}
         {!r.data && !r.error && <Loading label="Loading logs" />}
-        {r.data && !r.data.logs.length && (filtered ? <EmptyState art="search" title="No lines match" body="Try fewer filters." /> : <NoLogs project={project} />)}
+        {r.data && !r.data.logs.length && (filtered ? <EmptyState art="search" title="No lines match" body="Try fewer filters." /> : <NoLogs />)}
         {r.data && r.data.logs.length > 0 && (
           <ul className="overflow-hidden rounded-[12px] bg-raised shadow-[inset_0_0_0_1px_var(--neutral-5)]">
             {r.data.logs.map((l, i) => (
@@ -136,25 +135,18 @@ export function LogsPage({ project }: { project: Project }) {
   )
 }
 
-/** no lines at all: the two ways to send them */
-function NoLogs({ project }: { project: Project }) {
+/** no lines at all: the two ways to send them, each with what to paste */
+function NoLogs() {
   const host = location.origin.replace(':5180', ':8100')
   return (
-    <EmptyState art="activity" title="No server logs yet" body="Logs come from a Vercel drain or any OpenTelemetry SDK. Clearlook keeps them 14 days and links them to errors by trace.">
-      <div className="flex w-full max-w-[560px] flex-col gap-3 text-left text-md text-fg-2">
-        <p>
-          <span className="font-medium text-fg-1">On Vercel:</span> turn on logs in the Clearlook integration (Vercel bills drains to your team), or add a drain yourself to{' '}
-          <code className="font-mono text-[12px]">{host}/v1/logs</code> with the header below.
-        </p>
-        <p>
-          <span className="font-medium text-fg-1">With OpenTelemetry:</span> point the OTLP/HTTP exporter at <code className="font-mono text-[12px]">{host}</code> (it adds /v1/logs and /v1/traces) with:
-        </p>
-        <Snippet text={`Authorization: Bearer <your write key, from Settings › Connect your site>`} />
-        <p className="text-sm text-fg-4">
-          <ScrollText className="mr-1 inline size-3.5" />
-          The visitor's IP address is never kept. Lines count toward the monthly event limit of {project.name}'s team.
-        </p>
+    <div className="mx-auto max-w-[600px] pb-6">
+      <EmptyState art="activity" title="No server logs yet" body="Send them from a Vercel drain or any OpenTelemetry SDK. Each line links to its errors by trace." />
+      <div className="-mt-4 flex flex-col gap-4">
+        <CopyField label="Vercel drain" text={`${host}/v1/logs`} hint="Turn on logs in the Clearlook integration, or add a drain to this address yourself. Vercel bills drains to your team." />
+        <CopyField label="OpenTelemetry endpoint" text={host} hint="Point the OTLP/HTTP exporter here. It adds /v1/logs and /v1/traces." />
+        <CopyField label="Header for both" text="Authorization: Bearer <your write key>" hint="The write key is in Settings › Connect your site." />
+        <p className="text-sm text-pretty text-fg-4">IP addresses are never kept. Lines count toward your team's monthly event limit.</p>
       </div>
-    </EmptyState>
+    </div>
   )
 }

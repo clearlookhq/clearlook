@@ -1,0 +1,245 @@
+# What a site is there to do, and what stands between a visitor and that. Plain words, quoted from the
+# page where they can be. Nothing here says something is missing unless it was looked for on every page read.
+
+kinds:
+  portfolio: { name: a portfolio, job: get you hired, reader: Someone deciding whether to hire you, ask: "What has this person made, and what was their part in it?" }
+  software: { name: a software product, job: get people to sign up, reader: Someone deciding whether to try it, ask: "What do I get, and what does it cost?" }
+  store: { name: an online store, job: sell, reader: Someone deciding whether to buy, ask: "What does it cost, and what if I need to send it back?" }
+  local: { name: a local business, job: get people to call or visit, reader: Someone deciding where to go, ask: "Where is it, is it open, and how do I book?" }
+  blog: { name: a blog or publication, job: bring readers back, reader: A reader who liked one post, ask: "Is this still going, and how do I get the next one?" }
+  app: { name: an app, job: get it installed, reader: Someone deciding whether to install it, ask: "What does it look like, and where do I get it?" }
+  nonprofit: { name: a nonprofit, job: bring in support, reader: Someone deciding whether to give, ask: "Where does the money go?" }
+  studio: { name: a studio or agency, job: bring in clients, reader: Someone choosing who to hire, ask: "Who have they done this for, and how did it go?" }
+
+issues:
+  W1:
+    title: "Your work arrives with no words beside it"
+    text: "{n} pieces{under}, and no name, role or result next to any of them.{tabs}"
+    why: "People hiring want to know what they are looking at and what you did."
+    steps:
+      default: ["Put one line under each piece: what it is, and for whom.", "For your best three, add your part in it and what came of it.", "Use a title that tells the story: \"How I [did what] to [get what]\"."]
+    files: { default: "the list of work on {pages}" }
+    do: "Show a visible caption beside every piece of work on {pages}: its name and one line about it. If the names are already in the code, use those. Ask the owner for their role and the result, and leave a clear gap where they are not known."
+    keep: "Don't invent clients, roles, numbers or results."
+    check: "open {url} and read it without playing anything"
+    expect: "a name and a line of text beside every piece, also in the HTML as sent"
+    wait: Visitors see it straight away.
+  W1_waiting:
+    title: "{n} of your {all} pieces are still placeholders"
+    text: "{under_start}{quotes}, with nothing to look at behind them."
+    why: "A portfolio is judged by its work. An empty place says unfinished, even next to good pieces."
+    steps:
+      default: ["Publish your best three pieces, even if that is all you have.", "Hide the empty places until they are ready."]
+    files: { default: "the list of work on {pages}" }
+    do: "Hide the work entries on {pages} that are still placeholders, so only finished ones show. Keep their data so they can come back."
+    keep: "Don't invent projects to fill the places."
+    check: "open {url}"
+    expect: "only finished pieces"
+    wait: Visitors see it straight away.
+  W1_none:
+    title: "We found no work to look at"
+    text: "We read {read} and found no projects, pictures of work or case studies."
+    why: "A portfolio is judged by its work. Without it, a visitor only has your word."
+    steps:
+      default: ["Put your best three pieces on the homepage.", "For each, say what it is, what you did and what came of it."]
+    files: { default: "the homepage" }
+    do: "Add a section to the homepage for three pieces of work, each with a picture, a name, the owner's role and the result. Ask the owner for them."
+    keep: "Don't invent projects, clients or results."
+    check: "open {url}"
+    expect: "three real pieces of work"
+    wait: Visitors see it straight away.
+  W2:
+    title: "No way to reach you that we could find"
+    text: "We read {read} and found no email, phone number, message form or profile link."
+    why: "Someone ready to get in touch leaves when they have to look for how."
+    steps:
+      default: ["Add one clear line near the top and one at the end: an email address or a form.", "Put it in the menu too."]
+    files: { default: "the menu, the footer and the homepage" }
+    do: "Add a visible way to get in touch to the menu and at the end of every page. Ask the owner which address to use."
+    check: "open {url}"
+    expect: "a working email, phone or form link without scrolling far"
+    wait: Visitors see it straight away.
+  W3:
+    title: "Nothing tells a visitor what to do next"
+    text: "We found no button or link on {pages} that asks people to {act}."
+    why: "{reader} needs one obvious next step. Without it, interest ends at the bottom of the page."
+    steps:
+      default: ["Choose the one thing you want people to do.", "Put it on a button near the top: \"{example}\".", "Repeat it at the end of the page."]
+    files: { default: "the top of the homepage" }
+    do: "Add one main button to the top of {pages} and one at the end, with the words \"{example}\". Ask the owner where it should lead."
+    check: "open {url}"
+    expect: "one main button, visible without scrolling"
+    wait: Visitors see it straight away.
+  W4:
+    title: "We found no prices"
+    text: "We read {read} and found no price and no pricing page."
+    why: "Price is one of the first questions people ask. With no answer, many assume it is too much and leave."
+    steps:
+      default: ["Add a pricing page, and link to it from the menu.", "If prices differ, show where they start: \"From ...\"."]
+    files: { default: "the menu and a new pricing page" }
+    do: "Add a pricing page and link to it from the menu. Ask the owner for the plans and prices."
+    keep: "Don't invent prices or plans."
+    check: "open {url}"
+    expect: "a Pricing link in the menu that opens real prices"
+    wait: Visitors see it straight away.
+  W5:
+    title: "Nobody else vouches for you yet"
+    text: "We read {read} and found no customer words, reviews, names or results."
+    why: "People believe other customers before they believe you."
+    steps:
+      default: ["Ask two happy customers for one sentence each.", "Show it with their name, near your main button."]
+    files: { default: "the homepage" }
+    do: "Add a section for two or three short customer quotes near the main button, with a name and a role for each. Ask the owner for them."
+    keep: "Don't invent quotes, customers, logos or numbers."
+    check: "open {url}"
+    expect: "real words from named people"
+    wait: Visitors see it straight away.
+  W6:
+    title: "No word on delivery or returns"
+    text: "We read {read} and found no page about delivery or sending things back."
+    why: "People look for this before paying a shop they don't know."
+    steps:
+      default: ["Write one page: how long delivery takes, what it costs and how returns work.", "Link to it in the footer and beside the buy button."]
+    files: { default: "the footer, the product page and a new page" }
+    do: "Add a delivery and returns page, linked from the footer and from every product page. Ask the owner for the rules."
+    keep: "Don't invent delivery times, costs or return rules."
+    check: "open {url}"
+    expect: "a working link to delivery and returns"
+    wait: Visitors see it straight away.
+  W7:
+    title: "Hard to visit: no {what}"
+    text: "We read {read} and found no {what}."
+    why: "People looking for a place nearby decide on these few facts, often standing in the street."
+    steps:
+      default: ["Put your address, hours and phone number on the homepage and in the footer.", "Make the number a link, so a tap calls you.", "Link the address to a map."]
+    files: { default: "the homepage and the footer" }
+    do: "Show the address (linked to a map), the opening hours and a phone number that calls when tapped, on the homepage and in the footer. Ask the owner for anything missing: {what}."
+    check: "open {url} on a phone"
+    expect: "address, hours and a number that calls"
+    wait: Visitors see it straight away.
+  W8:
+    title: "Your menu is a file to download"
+    text: "The menu link on {pages} opens a PDF: {quote}."
+    why: "On a phone, people have to download it, pinch and zoom. Many pick another place."
+    steps:
+      default: ["Put the dishes and prices on a normal page.", "Keep the PDF for printing, if you need it."]
+    files: { default: "a new menu page" }
+    do: "Make a menu page with the dishes and prices from the PDF, and point the menu link at it."
+    keep: "Copy dishes and prices exactly."
+    check: "open {url} on a phone"
+    expect: "the menu opens as a page that reads without zooming"
+    wait: Visitors see it straight away.
+  W9:
+    title: "The newest post is from {when}"
+    text: "That is the latest date we found on {read}."
+    why: "A reader who sees an old date wonders whether anyone is still here."
+    steps:
+      default: ["Publish something short this month.", "Or take the dates off posts that don't age."]
+    files: { default: "the list of posts" }
+    do: "Nothing in the code has to change. If the posts don't age, hide their dates in the list."
+    check: "open {url}"
+    expect: "a recent date, or none"
+    wait: Readers see it straight away.
+  W10:
+    title: "Readers can't follow you"
+    text: "We read {read} and found no newsletter form or feed to follow."
+    why: "Most people who like a post never come back by themselves."
+    steps:
+      default: ["Add a one line email form at the end of every post.", "Say how often you write."]
+    files: { default: "the post page" }
+    do: "Add a one field email sign-up at the end of every post. Ask the owner which newsletter service to use."
+    check: "open {url}"
+    expect: "a form at the end of a post"
+    wait: Readers see it straight away.
+  W11:
+    title: "We found no way to give"
+    text: "We read {read} and found no donate button or link."
+    why: "Someone moved to help needs to be able to do it there and then."
+    steps:
+      default: ["Put a Donate button in the menu, on every page.", "Say what a typical gift pays for."]
+    files: { default: "the menu" }
+    do: "Add a Donate button to the menu on every page. Ask the owner where it should lead."
+    check: "open {url}"
+    expect: "a Donate button that opens a payment page"
+    wait: Visitors see it straight away.
+  W12:
+    title: "No link to get the app"
+    text: "We read {read} and found no link to the App Store or Google Play."
+    why: "The page has one job, and people can't finish it."
+    steps:
+      default: ["Add the App Store and Google Play buttons near the top.", "If it isn't out yet, collect emails and say when."]
+    files: { default: "the top of the homepage" }
+    do: "Add the App Store and Google Play badges to the top of the homepage. Ask the owner for the links."
+    check: "open {url}"
+    expect: "badges that open the app's store page"
+    wait: Visitors see it straight away.
+  W13:
+    title: "Parts of the site look unfinished"
+    text: "We still read {quotes} on {pages}."
+    why: "A visitor can't tell a forgotten line from a site nobody looks after."
+    steps:
+      default: ["Find the words on {pages}.", "Replace them with your own, or take that part off until it is ready."]
+    files: { default: "the text on {pages}" }
+    do: "Find this text on {pages}: {quotes}. Replace it with real text from the owner, or hide that section."
+    keep: "Don't invent claims to fill the space."
+    check: "open {url}"
+    expect: "none of that text"
+    wait: Visitors see it straight away.
+  W14:
+    title: "{n} links lead nowhere"
+    text: "Pressing {quotes} on {pages} opens the same page again: they are links with no address."
+    why: "The people who press them are the ones who wanted to know more."
+    steps:
+      default: ["Give each one a real address.", "Take away the ones with nowhere to go yet."]
+    files: { default: "the menu, the footer and the buttons on {pages}" }
+    do: "Give these links a real address or remove them: {quotes}."
+    check: "open {url} and press each one"
+    expect: "every link opens something"
+    wait: Visitors see it straight away.
+  W15:
+    title: "The footer still says {quote}"
+    text: "It is a small thing, but it makes people wonder whether the site is looked after."
+    why: "People use details like this to judge a site they don't know."
+    steps:
+      default: ["Change the year, or let the page write the current one."]
+    files: { default: "the footer" }
+    do: "Make the footer show the current year by itself."
+    check: "open {url}"
+    expect: "this year"
+    wait: Visitors see it straight away.
+  W16:
+    title: "The first words don't say what this is"
+    text: "The page opens with {quote}, and nothing near it says what you do."
+    why: "{reader} decides within seconds whether they are in the right place."
+    steps:
+      default: ["Write one sentence for the top: what it is, and for whom.", "Try this shape: \"[What you do] for [who you help]\"."]
+    files: { default: "the top of the homepage" }
+    do: "Add one main heading at the top of the homepage that says what this is and who it is for, in the shape \"[what it does] for [who]\". Use only facts already on the site, and show the owner two versions."
+    keep: "Don't invent claims."
+    check: "open {url}"
+    expect: "a stranger can say what this is after reading one line"
+    wait: Visitors see it straight away.
+  W17:
+    title: "{n} {links} {lead} nowhere"
+    text: "Pressing {quotes} on {pages} opens an error instead of a page."
+    why: "Someone pressed it because they wanted to see more. A dead page makes them doubt the rest."
+    steps:
+      default: ["Point each one at a page that still exists, or at a copy on archive.org.", "Where there is none, keep the text and take the link off."]
+    files: { default: "the links on {pages}" }
+    do: "These links to other sites are dead: {quotes}. Ask the owner for a new address for each, or remove the link and keep its text."
+    keep: "Don't guess new addresses."
+    check: "open {url} and press each one"
+    expect: "every link opens a page"
+    wait: Visitors see it straight away.
+  W18:
+    title: "Your {names} {links} the site's front page"
+    text: "It doesn't lead to your profile, so people who press it end up on their own feed."
+    why: "It often stays behind from a template, and the visitor is gone."
+    steps:
+      default: ["Put your own profile's address in the link.", "Take the icon off if you don't use it."]
+    files: { default: "the header and the footer" }
+    do: "The social links for {names} don't lead to a profile. Ask the owner for the profile addresses, or remove those icons."
+    keep: "Don't guess the handles."
+    check: "open {url} and press each icon"
+    expect: "each icon opens the owner's profile"
+    wait: Visitors see it straight away.

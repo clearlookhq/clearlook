@@ -21,7 +21,10 @@ func TestSiteGate(t *testing.T) {
 	var admitted []string
 	g := &SiteGate{DB: db, Shared: true, now: func() time.Time { return now },
 		diskPct: func() (int, bool) { return disk, true }, Busy: func() bool { return busy },
-		Admit: func(_ context.Context, w Waiting) (int64, error) { admitted = append(admitted, w.Name); return int64(100 + len(admitted)), nil }}
+		Admit: func(_ context.Context, w Waiting) (int64, error) {
+			admitted = append(admitted, w.Name)
+			return int64(100 + len(admitted)), nil
+		}}
 	tick := func(d time.Duration) { now = now.Add(d); g.Tick(ctx) }
 
 	tick(0)

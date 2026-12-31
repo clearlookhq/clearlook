@@ -1,0 +1,13 @@
+{
+  "about": "What an SDK does with each server reply to /api/mobile/v1/batch and /crash.",
+  "cases": [
+    { "status": 202, "action": "remove the sent events" },
+    { "status": 400, "action": "drop the batch (split to find the bad event, then drop it)" },
+    { "status": 401, "action": "stop sending for 24 hours" },
+    { "status": 403, "action": "stop sending for 24 hours" },
+    { "status": 413, "action": "split the batch and retry" },
+    { "status": 429, "action": "wait Retry-After seconds" },
+    { "status": 500, "action": "back off and retry" },
+    { "header": "X-Clearlook-Disable: true", "action": "stop sending for 24 hours" }
+  ]
+}

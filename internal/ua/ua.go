@@ -18,11 +18,23 @@ type Agent struct {
 
 var bot = regexp.MustCompile(`(?i)bot|crawl|spider|slurp|headless|lighthouse|pingdom|uptime|monitor|preview|facebookexternalhit|curl|wget|python-requests|httpclient|go-http|axios|node-fetch|okhttp`)
 
-// browsers in the order that matters: Edge and Opera say "Chrome" too; Chrome says "Safari"
+// browsers in the order that matters: in-app browsers first (they say "Safari" or "Chrome" too, and
+// people opened the link inside that app), then Edge and Opera (they say "Chrome"); Chrome says "Safari".
+// A pattern's first group is the version, when the app gives one.
 var browsers = []struct {
 	name string
 	re   *regexp.Regexp
 }{
+	{"Instagram app", regexp.MustCompile(`Instagram (\d+)`)},
+	{"Threads app", regexp.MustCompile(`Barcelona (\d+)`)},
+	{"Facebook app", regexp.MustCompile(`FBAN/FB|FB_IAB/|FBAV/(\d+)`)},
+	{"Messenger app", regexp.MustCompile(`FBAN/Messenger|Orca-Android`)},
+	{"X app", regexp.MustCompile(`Twitter for (?:iPhone|iPad)|TwitterAndroid`)},
+	{"TikTok app", regexp.MustCompile(`musical_ly|BytedanceWebview|TikTok (\d+)`)},
+	{"LinkedIn app", regexp.MustCompile(`LinkedInApp(?:/(\d+))?`)},
+	{"Snapchat app", regexp.MustCompile(`Snapchat/(\d+)`)},
+	{"Pinterest app", regexp.MustCompile(`\[?Pinterest/(?:iOS|Android)|Pinterest/(\d+)`)},
+	{"Google app", regexp.MustCompile(`GSA/(\d+)`)},
 	{"Edge", regexp.MustCompile(`Edg(?:e|A|iOS)?/(\d+)`)},
 	{"Opera", regexp.MustCompile(`(?:OPR|Opera)/(\d+)`)},
 	{"Samsung Internet", regexp.MustCompile(`SamsungBrowser/(\d+)`)},
@@ -51,7 +63,14 @@ func Parse(s string) Agent {
 	}
 	for _, b := range browsers {
 		if m := b.re.FindStringSubmatch(s); m != nil {
-			a.Browser, a.BrowserVersion = b.name, m[1]
+			a.Browser = b.name
+			if len(m) > 1 {
+				a.BrowserVersion = m[1]
+			}
+			// Chrome on a phone or tablet reads as Mobile Chrome (as Mobile Safari does)
+			if b.name == "Chrome" && (strings.Contains(s, "Mobile") || strings.Contains(s, "CriOS") || strings.Contains(s, "Android")) {
+				a.Browser = "Mobile Chrome"
+			}
 			break
 		}
 	}

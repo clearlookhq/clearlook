@@ -24,7 +24,8 @@ func OpenMeta(ctx context.Context, dir string) (*Meta, []string, error) {
 	dsn := "file:" + filepath.Join(dir, "meta.db") +
 		"?_pragma=journal_mode(WAL)&_pragma=synchronous(FULL)&_pragma=busy_timeout(5000)" +
 		"&_pragma=foreign_keys(ON)&_pragma=cache_size(-16000)&_pragma=temp_store(MEMORY)&_txlock=immediate"
-	db, err := sql.Open("sqlite", dsn)
+	registerCalm()
+	db, err := sql.Open(calmName, dsn) // calm.go: request cancellation never reaches SQLite
 	if err != nil {
 		return nil, nil, err
 	}

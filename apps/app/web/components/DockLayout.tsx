@@ -398,6 +398,12 @@ export function DockLayout({ cards, layout, onChange, editing = false }: { cards
   )
 }
 
+/** take a card off the page (it waits in hidden) */
+export function hideCard(l: Layout, card: string): Layout {
+  const r = without(l, card)
+  return { ...r, hidden: [...r.hidden, card] }
+}
+
 /** add a hidden card back (to its own row at the end) */
 export function showCard(l: Layout, card: string): Layout {
   return { hidden: l.hidden.filter((h) => h !== card), rows: [...l.rows, { id: uid('r'), groups: [{ id: uid('g'), tabs: [card], active: card, flex: 1 }] }] }

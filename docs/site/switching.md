@@ -1,5 +1,6 @@
 ---
 title: Switch by changing one URL
+nav: Switching
 description: Point posthog-js, Plausible's script or a Sentry SDK at Clearlook and keep your code.
 icon: arrow-right-left
 order: 31

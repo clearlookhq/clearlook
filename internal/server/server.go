@@ -3,6 +3,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"database/sql"
@@ -11,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/clearlookhq/clearlook/internal/errpage"
+	"html"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -20,6 +22,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/clearlookhq/clearlook/internal/auth"
@@ -30,6 +33,16 @@ import (
 )
 
 type Server struct {
+	// answers: dashboard answers kept briefly in memory (answercache.go)
+	answersOnce sync.Once
+	answersMem  *answerCache
+
+	// SelfKey is the internal project's write key (PLATFORM_SELF_KEY, admin spec AD-0): when set,
+	// the app's own pages carry Clearlook's script, so we see our own funnel; empty on any other install
+	SelfKey string
+	// StaffSees says whether a request may even see that /admin exists (admin spec AD-1); nil = nobody
+	StaffSees func(*http.Request) bool
+
 	// WebRemote answers web questions for sites whose numbers live elsewhere (a Cloudflare
 	// collector); handled false means the event store answers
 	WebRemote func(ctx context.Context, project int64, spec query.Spec) ([][]store.Row, bool, error)
@@ -37,10 +50,14 @@ type Server struct {
 	// ReplayLink says whether /r/{token} is a live recording link (set when replay is on)
 	ReplayLink func(ctx context.Context, token string) bool
 
-	Meta    store.MetaStore
-	Events  store.EventStore
-	Queue   store.Queue
-	UI      fs.FS // the built React app, embedded
+	Meta   store.MetaStore
+	Events store.EventStore
+	Queue  store.Queue
+	UI     fs.FS // the built React app, embedded
+
+	pagesOnce sync.Once // the build's list of files, read when the first page is sent (first.go)
+	pages     map[string]chunk
+
 	BaseURL string
 	Secure  bool // cookies over HTTPS only
 	// NeedsSetupLink: the first owner needs the one-time link printed at start (always, outside --dev)
@@ -93,7 +110,9 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/login", s.login)
 	mux.HandleFunc("POST /api/auth/logout", s.logout)
 	mux.HandleFunc("GET /api/auth/me", s.signedIn(s.me))
+	mux.HandleFunc("GET /api/sites/summary", s.signedIn(s.sitesSummary))
 	mux.HandleFunc("POST /api/projects/{id}/query", s.project("viewer", s.query))
+	mux.HandleFunc("POST /api/projects/{id}/query/batch", s.project("viewer", s.queryBatch))
 
 	// anything else under /api is not built yet in this binary: say so plainly instead of a 404 page
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -240,13 +259,20 @@ func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
 
 /* ── first run (PRD 32.11.5) ── */
 
-func (s *Server) state(ctx context.Context) (orgs, users int) {
-	s.db().QueryRowContext(ctx, `SELECT (SELECT count(*) FROM organisations), (SELECT count(*) FROM users)`).Scan(&orgs, &users)
+// state counts organisations and users. A failed read is an error, never "empty": an empty count
+// shows the first-run setup screen, and a database hiccup on 12-17 locked everyone out with it.
+func (s *Server) state(ctx context.Context) (orgs, users int, err error) {
+	err = s.db().QueryRowContext(ctx, `SELECT (SELECT count(*) FROM organisations), (SELECT count(*) FROM users)`).Scan(&orgs, &users)
 	return
 }
 
 func (s *Server) bootstrap(w http.ResponseWriter, r *http.Request) {
-	orgs, users := s.state(r.Context())
+	orgs, users, err := s.state(r.Context())
+	if err != nil {
+		slog.Error("bootstrap: cannot read accounts", "err", err)
+		send(w, 503, map[string]string{"code": "unavailable", "message": "The server can't read its accounts right now. Try again in a minute."})
+		return
+	}
 	var setup any
 	if orgs == 0 {
 		setup = "organisation"
@@ -277,7 +303,10 @@ func (s *Server) setupPasskey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var users int
-	s.db().QueryRowContext(r.Context(), `SELECT count(*) FROM users`).Scan(&users)
+	if err := s.db().QueryRowContext(r.Context(), `SELECT count(*) FROM users`).Scan(&users); err != nil {
+		send(w, 503, problem("unavailable", "The server can't read its accounts right now. Try again in a minute."))
+		return
+	}
 	if users > 0 {
 		send(w, 409, problem("already_set_up", "This install already has an owner."))
 		return
@@ -303,7 +332,7 @@ func (s *Server) setupTokenOK(ctx context.Context, token string) bool {
 		return false
 	}
 	if len(s.SetupCode) >= 16 && subtle.ConstantTimeCompare([]byte(token), []byte(s.SetupCode)) == 1 {
-		var users int
+		users := -1 // a failed read never counts as "no owner yet"
 		s.db().QueryRowContext(ctx, `SELECT count(*) FROM users`).Scan(&users)
 		return users == 0
 	}
@@ -314,7 +343,9 @@ func (s *Server) setupTokenOK(ctx context.Context, token string) bool {
 
 // MakeSetupLink makes a one-time link for the first owner, valid 24 hours; "" once there is an owner.
 func (s *Server) MakeSetupLink(ctx context.Context) (string, error) {
-	if _, users := s.state(ctx); users > 0 {
+	if _, users, err := s.state(ctx); err != nil {
+		return "", err
+	} else if users > 0 {
 		return "", nil
 	}
 	tok := auth.Token(24)
@@ -377,7 +408,9 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	var key string
 	err := s.Meta.Tx(r.Context(), func(tx *sql.Tx) error {
 		var orgs, users int
-		tx.QueryRowContext(r.Context(), `SELECT (SELECT count(*) FROM organisations), (SELECT count(*) FROM users)`).Scan(&orgs, &users)
+		if err := tx.QueryRowContext(r.Context(), `SELECT (SELECT count(*) FROM organisations), (SELECT count(*) FROM users)`).Scan(&orgs, &users); err != nil {
+			return err
+		}
 		if users > 0 {
 			return errAlreadySetUp
 		}
@@ -407,7 +440,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			oid, _ := res.LastInsertId()
-			res, err = tx.ExecContext(r.Context(), `INSERT INTO projects (organisation_id, name, timezone) VALUES (?, ?, ?)`, oid, project, tz)
+			res, err = tx.ExecContext(r.Context(), `INSERT INTO projects (id, organisation_id, name, timezone) VALUES (`+store.NextSite+`, ?, ?, ?)`, oid, project, tz)
 			if err != nil {
 				return err
 			}
@@ -549,23 +582,59 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		send(w, 400, problem("not_a_person", "Service keys have no profile."))
 		return
 	}
-	type org struct {
-		ID         int64  `json:"id"`
-		Name       string `json:"name"`
-		Role       string `json:"role"`
-		EnforceSso bool   `json:"enforceSso"`
-	}
-	var orgs []org
-	q := `SELECT o.id, o.name, 'owner', o.enforce_sso FROM organisations o ORDER BY o.id`
-	args := []any{}
-	if !who.Admin {
-		q = `SELECT o.id, o.name, r.name, o.enforce_sso FROM memberships m JOIN organisations o ON o.id = m.organisation_id JOIN roles r ON r.id = m.role_id WHERE m.user_id = ? ORDER BY o.id`
-		args = append(args, who.UserID)
+	orgs, projects := s.visible(ctx, who)
+	var profile any
+	json.Unmarshal([]byte(u.profile), &profile)
+	send(w, 200, map[string]any{
+		"user": map[string]any{"id": u.id, "email": u.email, "name": nullString(u.name), "admin": u.admin == 1, "verified": u.verified.Valid,
+			"hasPassword": u.hasPassword == 1, "via": who.Via, "profile": profile},
+		"organisations": orgs,
+		"projects":      projects,
+	})
+}
+
+type meOrg struct {
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	Role       string `json:"role"`
+	EnforceSso bool   `json:"enforceSso"`
+}
+
+type meProject struct {
+	ID           int64   `json:"id"`
+	Name         string  `json:"name"`
+	Timezone     string  `json:"timezone"`
+	TrackingMode string  `json:"trackingMode"`
+	Org          string  `json:"org"`
+	OrgID        int64   `json:"orgId"`
+	KeyPrefix    *string `json:"keyPrefix"`
+	Role         string  `json:"role"`
+	// New: a website added in the last 30 days, which opens on Diagnosis instead of Web
+	New bool `json:"new"`
+	// Cards: owners and admins may turn its numbers into share cards (Settings can switch that off)
+	Cards bool `json:"cards"`
+}
+
+// visible: the organisations a person belongs to and every project in them they may read. The
+// projects list (/api/auth/me) and the all-sites summary both use it, so they never disagree.
+func (s *Server) visible(ctx context.Context, who *auth.Who) ([]meOrg, []meProject) {
+	orgs := []meOrg{}
+	q := `SELECT o.id, o.name, r.name, o.enforce_sso FROM memberships m JOIN organisations o ON o.id = m.organisation_id JOIN roles r ON r.id = m.role_id WHERE m.user_id = ? ORDER BY o.id`
+	args := []any{who.UserID}
+	if who.Admin && auth.OperatorAllTeams {
+		q, args = `SELECT o.id, o.name, 'owner', o.enforce_sso FROM organisations o ORDER BY o.id`, nil
+	} else if who.Admin {
+		// the operator's own teams, and any team a live support grant opens (as admin)
+		q = `SELECT o.id, o.name, r.name, o.enforce_sso FROM memberships m JOIN organisations o ON o.id = m.organisation_id JOIN roles r ON r.id = m.role_id WHERE m.user_id = ?
+			UNION SELECT o.id, o.name, 'admin', o.enforce_sso FROM support_access g JOIN organisations o ON o.id = g.organisation_id
+			WHERE g.user_id = ? AND g.ended_at IS NULL AND g.expires_at > ? AND o.id NOT IN (SELECT organisation_id FROM memberships WHERE user_id = ?)
+			ORDER BY 1`
+		args = []any{who.UserID, who.UserID, time.Now().UTC().Format(time.RFC3339Nano), who.UserID}
 	}
 	rows, err := s.db().QueryContext(ctx, q, args...)
 	if err == nil {
 		for rows.Next() {
-			var o org
+			var o meOrg
 			var sso int
 			rows.Scan(&o.ID, &o.Name, &o.Role, &sso)
 			o.EnforceSso = sso == 1
@@ -573,29 +642,21 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 	}
-	type project struct {
-		ID           int64   `json:"id"`
-		Name         string  `json:"name"`
-		Timezone     string  `json:"timezone"`
-		TrackingMode string  `json:"trackingMode"`
-		Org          string  `json:"org"`
-		OrgID        int64   `json:"orgId"`
-		KeyPrefix    *string `json:"keyPrefix"`
-		Role         string  `json:"role"`
-	}
-	projects := []project{}
+	projects := []meProject{}
 	for _, o := range orgs {
 		rows, err := s.db().QueryContext(ctx, `SELECT p.id, p.name, p.timezone, p.tracking_mode_default,
-			(SELECT prefix FROM api_keys k WHERE k.project_id = p.id AND k.kind = 'write' AND k.revoked_at IS NULL ORDER BY id LIMIT 1)
-			FROM projects p WHERE p.organisation_id = ? ORDER BY p.id`, o.ID)
+			(SELECT prefix FROM api_keys k WHERE k.project_id = p.id AND k.kind = 'write' AND k.revoked_at IS NULL ORDER BY id LIMIT 1),
+			p.created_at > ? AND coalesce(json_extract(p.settings, '$.site_url'), '') <> '' AND json_extract(p.settings, '$.demo') IS NULL,
+			coalesce(json_extract(p.settings, '$.share_cards_off'), 0) = 0
+			FROM projects p WHERE p.organisation_id = ? ORDER BY p.id`, time.Now().UTC().AddDate(0, 0, -30).Format(time.RFC3339), o.ID)
 		if err != nil {
 			continue
 		}
-		var list []project
+		var list []meProject
 		for rows.Next() {
-			p := project{Org: o.Name, OrgID: o.ID}
+			p := meProject{Org: o.Name, OrgID: o.ID}
 			var prefix sql.NullString
-			rows.Scan(&p.ID, &p.Name, &p.Timezone, &p.TrackingMode, &prefix)
+			rows.Scan(&p.ID, &p.Name, &p.Timezone, &p.TrackingMode, &prefix, &p.New, &p.Cards)
 			if prefix.Valid {
 				p.KeyPrefix = &prefix.String
 			}
@@ -608,31 +669,64 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	if orgs == nil {
-		orgs = []org{}
-	}
-	var profile any
-	json.Unmarshal([]byte(u.profile), &profile)
-	send(w, 200, map[string]any{
-		"user": map[string]any{"id": u.id, "email": u.email, "name": nullString(u.name), "admin": u.admin == 1, "verified": u.verified.Valid,
-			"hasPassword": u.hasPassword == 1, "via": who.Via, "profile": profile},
-		"organisations": orgs,
-		"projects":      projects,
-	})
+	return orgs, projects
 }
 
 /* ── questions ── */
 
 func (s *Server) query(w http.ResponseWriter, r *http.Request) {
 	raw, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+	status, out := s.cachedAnswer(r.Context(), pid(r), raw)
+	send(w, status, out)
+}
+
+// queryBatch: POST /api/projects/{id}/query/batch {"queries":[spec, ...]} answers up to 40
+// questions in one request, each as {"status", "body"} exactly as /query would. A dashboard asks
+// ~40 questions at once; as separate requests the browser queues all but 6, and each queued one
+// pays a round trip. Three run at a time, so a small server is not swamped.
+func (s *Server) queryBatch(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Queries []json.RawMessage `json:"queries"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4<<20)).Decode(&in); err != nil || len(in.Queries) == 0 {
+		send(w, 400, problem("invalid_query", "Send {\"queries\": [...]}."))
+		return
+	}
+	if len(in.Queries) > 40 {
+		send(w, 400, problem("too_many", "Ask at most 40 questions at once."))
+		return
+	}
+	type one struct {
+		Status int `json:"status"`
+		Body   any `json:"body"`
+	}
+	out := make([]one, len(in.Queries))
+	p := pid(r)
+	sem := make(chan struct{}, 3)
+	var wg sync.WaitGroup
+	for i, q := range in.Queries {
+		wg.Add(1)
+		go func(i int, q []byte) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			st, b := s.cachedAnswer(r.Context(), p, q)
+			out[i] = one{st, b}
+		}(i, q)
+	}
+	wg.Wait()
+	send(w, 200, map[string]any{"answers": out})
+}
+
+// answer: one question, as the status and body /query sends
+func (s *Server) answer(ctx context.Context, project int64, raw []byte) (int, any) {
 	spec, err := query.Parse(raw)
 	if err != nil {
-		send(w, 400, problem("invalid_query", "The question could not be read."))
-		return
+		return 400, problem("invalid_query", "The question could not be read.")
 	}
 	if s.WebRemote != nil {
 		started := time.Now()
-		results, handled, err := s.WebRemote(r.Context(), pid(r), spec)
+		results, handled, err := s.WebRemote(ctx, project, spec)
 		if handled {
 			var qe *query.Error
 			switch {
@@ -643,44 +737,39 @@ func (s *Server) query(w http.ResponseWriter, r *http.Request) {
 				} else if qe.Code == "collector" {
 					status = 502
 				}
-				send(w, status, problem(qe.Code, qe.Message))
+				return status, problem(qe.Code, qe.Message)
 			case err != nil:
-				send(w, 502, problem("collector", err.Error()))
+				return 502, problem("collector", err.Error())
 			default:
-				send(w, 200, map[string]any{"results": results, "ms": time.Since(started).Milliseconds(), "engine": "cloudflare", "computed_at": time.Now().UTC().Format(time.RFC3339)})
+				return 200, map[string]any{"results": results, "ms": time.Since(started).Milliseconds(), "engine": "cloudflare", "computed_at": time.Now().UTC().Format(time.RFC3339)}
 			}
-			return
 		}
 	}
-	spec.PathRules = webgoals.PathRules(s.db(), pid(r)) // path cleaning applies to every question
-	spec.RolledUntil, spec.RolledTZ = query.Rolled(s.db(), pid(r), "production")
-	plans, err := query.Compile(spec, store.Scope{ProjectID: pid(r), Environment: "production"})
+	spec.PathRules = webgoals.PathRules(s.db(), project) // path cleaning applies to every question
+	spec.RolledUntil, spec.RolledTZ = query.Rolled(s.db(), project, "production")
+	plans, err := query.Compile(spec, store.Scope{ProjectID: project, Environment: "production"})
 	var qe *query.Error
 	if errors.As(err, &qe) {
 		status := 400
 		if qe.Code == "not_available" {
 			status = 501
 		}
-		send(w, status, problem(qe.Code, qe.Message))
-		return
+		return status, problem(qe.Code, qe.Message)
 	}
 	started := time.Now()
-	results, err := s.Events.Query(r.Context(), plans, store.Limits{Timeout: 30 * time.Second, MaxRows: 50000})
+	results, err := s.Events.Query(ctx, plans, store.Limits{Timeout: 30 * time.Second, MaxRows: 50000})
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
-			send(w, 504, problem("timeout", "This question took longer than 30 seconds. Try a shorter date range or fewer breakdowns."))
-			return
+			return 504, problem("timeout", "This question took longer than 30 seconds. Try a shorter date range or fewer breakdowns.")
 		}
 		if strings.Contains(err.Error(), "Out of Memory") {
 			slog.Error("query ran out of memory", "kind", spec.Kind, "err", err)
-			send(w, 503, problem("out_of_memory", "This question needs more memory than the event store may use. Start the server with a larger --duck-memory, or ask over a shorter range."))
-			return
+			return 503, problem("out_of_memory", "This question needs more memory than the event store may use. Start the server with a larger --duck-memory, or ask over a shorter range.")
 		}
 		slog.Error("query failed", "kind", spec.Kind, "err", err)
-		send(w, 500, problem("query_failed", "This question could not be answered. Check the filters and try again."))
-		return
+		return 500, problem("query_failed", "This question could not be answered. Check the filters and try again.")
 	}
-	send(w, 200, map[string]any{"results": results, "ms": time.Since(started).Milliseconds(), "engine": s.Events.Engine(), "computed_at": time.Now().UTC().Format(time.RFC3339)})
+	return 200, map[string]any{"results": results, "ms": time.Since(started).Milliseconds(), "engine": s.Events.Engine(), "computed_at": time.Now().UTC().Format(time.RFC3339)}
 }
 
 /* ── the UI: files from the embedded build, index.html for every app route ── */
@@ -724,6 +813,11 @@ func (s *Server) ui() http.Handler {
 				}
 			}
 		}
+		// /admin: a plain 404 for everyone but the install's admins, the same as any missing page
+		if p := r.URL.Path; (p == "/admin" || strings.HasPrefix(p, "/admin/")) && (s.StaffSees == nil || !s.StaffSees(r)) {
+			errpage.Write(w, 404, errpage.Page{Art: errpage.NotFound, Title: "Page not found", Body: "There is nothing at this address."})
+			return
+		}
 		index, err := fs.ReadFile(s.UI, "index.html")
 		if err != nil {
 			errpage.Write(w, 503, errpage.Page{Art: errpage.Broken, Title: "The app is missing from this build", Body: "Build it with npm run build:web, then rebuild the server."})
@@ -749,6 +843,11 @@ func (s *Server) ui() http.Handler {
 			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 			w.Header().Set("Content-Security-Policy", appCSP+"; frame-ancestors *")
 		}
+		// a report sent to a client: for whoever has the link, and for no search engine
+		if strings.HasPrefix(r.URL.Path, "/client/") {
+			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+			w.Header().Set("Referrer-Policy", "no-referrer")
+		}
 		// every other app page: only this site may frame it (our own "Am I safe?" checks, PRD 31)
 		if w.Header().Get("Content-Security-Policy") == "" {
 			w.Header().Set("Content-Security-Policy", appCSP+"; frame-ancestors 'self'")
@@ -756,6 +855,16 @@ func (s *Server) ui() http.Handler {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
+		// our own script on our own app, never on shared pages, recordings or the AI approval screens
+		if s.SelfKey != "" && !strings.HasPrefix(r.URL.Path, "/share/") && !strings.HasPrefix(r.URL.Path, "/client/") && !strings.HasPrefix(r.URL.Path, "/r/") && !strings.HasPrefix(r.URL.Path, "/oauth/") && r.URL.Path != "/device" && r.URL.Path != "/connect/site" {
+			index = bytes.Replace(index, []byte("</head>"), []byte(`<script defer src="/s/latest/w.js" data-key="`+html.EscapeString(s.SelfKey)+`"></script></head>`), 1)
+		}
+		if r.Method == http.MethodGet {
+			var private bool
+			if index, private = s.first(index, r); private {
+				w.Header().Set("Cache-Control", "no-store") // it names the person signed in: the Back button must not bring it up after they leave
+			}
+		}
 		w.Write(index)
 	})
 }

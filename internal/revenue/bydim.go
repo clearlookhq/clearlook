@@ -60,7 +60,7 @@ type DimReport struct {
 
 // SupportsDimension says whether revenue can be split by a Web dimension.
 func SupportsDimension(dim string) bool {
-	return dim == "day" || touchDims[dim] != "" || visitorDims[dim]
+	return dim == "day" || dim == "source" || touchDims[dim] != "" || visitorDims[dim]
 }
 
 // BuildByDimension splits revenue and paying customers by one Web dimension.
@@ -142,6 +142,29 @@ func BuildByDimension(ctx context.Context, a *API, project int64, dim string, q 
 	}
 	switch {
 	case dim == "day":
+	case dim == "source" && len(vids) > 0:
+		// named sources (X, Instagram…), as on the Web page's Sources tab: the touch's tag, then its referrer
+		for i := 0; i < len(vids); i += 400 {
+			part := vids[i:min(i+400, len(vids))]
+			args := []any{project, env}
+			for _, v := range part {
+				args = append(args, v)
+			}
+			r, err := db.QueryContext(ctx, `SELECT device_id, `+model+`_source, `+model+`_referrer FROM visitor_touches WHERE project_id = ? AND environment = ? AND device_id IN (`+strings.TrimSuffix(strings.Repeat("?,", len(part)), ",")+`)`, args...)
+			if err != nil {
+				return out, err
+			}
+			for r.Next() {
+				var d, src, ref string
+				r.Scan(&d, &src, &ref)
+				if n := SourceName(Touch{Source: src, Referrer: ref}); n != Unknown {
+					keyOf[d] = n
+				} else {
+					keyOf[d] = "Direct"
+				}
+			}
+			r.Close()
+		}
 	case touchDims[dim] != "" && len(vids) > 0:
 		col := model + "_" + touchDims[dim]
 		for i := 0; i < len(vids); i += 400 {

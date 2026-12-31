@@ -245,7 +245,7 @@ func addWrite[In any](s *Service, srv *sdk.Server, c *caller, name, title, desc 
 			return doWrite(s, ctx, cc, name, p, in, values, apply)
 		}
 		tok := s.stamp(uid, name, args, s.now().Add(10*time.Minute))
-		return text("Preview, nothing changed yet: " + p.Says + ".\nShow this to the user. If they agree, call " + name + " again with the same arguments plus confirm: true and confirm_token: " + tok),
+		return text("Preview, nothing changed yet: " + strings.TrimRight(p.Says, ".") + ".\nShow this to the user. If they agree, call " + name + " again with the same arguments plus confirm: true and confirm_token: " + tok),
 			Out{Project: &p.Project, Result: map[string]any{"changed": false, "preview": p.Says, "confirm_token": tok}}, nil
 	})
 }

@@ -9,6 +9,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -23,21 +24,27 @@ import (
 	"github.com/clearlookhq/clearlook/internal/audit"
 	"github.com/clearlookhq/clearlook/internal/auth"
 	"github.com/clearlookhq/clearlook/internal/backup"
+	"github.com/clearlookhq/clearlook/internal/calm"
 	"github.com/clearlookhq/clearlook/internal/catalog"
 	"github.com/clearlookhq/clearlook/internal/checkup"
 	"github.com/clearlookhq/clearlook/internal/clientip"
 	"github.com/clearlookhq/clearlook/internal/cohorts"
 	"github.com/clearlookhq/clearlook/internal/demo"
+	"github.com/clearlookhq/clearlook/internal/diagnosis"
 	"github.com/clearlookhq/clearlook/internal/errpage"
 	featureflags "github.com/clearlookhq/clearlook/internal/flags"
 	"github.com/clearlookhq/clearlook/internal/geo"
 	"github.com/clearlookhq/clearlook/internal/gsc"
+	"github.com/clearlookhq/clearlook/internal/heartbeat"
 	"github.com/clearlookhq/clearlook/internal/incident"
 	"github.com/clearlookhq/clearlook/internal/integrations"
+	"github.com/clearlookhq/clearlook/internal/leads"
 	"github.com/clearlookhq/clearlook/internal/mcp"
 	"github.com/clearlookhq/clearlook/internal/mfa"
+	"github.com/clearlookhq/clearlook/internal/mobile"
 	"github.com/clearlookhq/clearlook/internal/notes"
 	"github.com/clearlookhq/clearlook/internal/oauth"
+	"github.com/clearlookhq/clearlook/internal/orgs"
 	"github.com/clearlookhq/clearlook/internal/ratelimit"
 	"github.com/clearlookhq/clearlook/internal/releases"
 	"github.com/clearlookhq/clearlook/internal/retention"
@@ -54,6 +61,7 @@ import (
 	"net"
 	"net/http"
 	_ "net/http/pprof"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -65,13 +73,16 @@ import (
 	"syscall"
 	"time"
 
+	"crypto/tls"
 	"github.com/clearlookhq/clearlook/internal/admin"
+	"github.com/clearlookhq/clearlook/internal/adminstats"
 	"github.com/clearlookhq/clearlook/internal/capture"
 	"github.com/clearlookhq/clearlook/internal/cli"
 	"github.com/clearlookhq/clearlook/internal/collector"
 	"github.com/clearlookhq/clearlook/internal/costs"
 	"github.com/clearlookhq/clearlook/internal/diskguard"
 	errtrack "github.com/clearlookhq/clearlook/internal/errors"
+	"github.com/clearlookhq/clearlook/internal/experiments"
 	"github.com/clearlookhq/clearlook/internal/export"
 	"github.com/clearlookhq/clearlook/internal/imports"
 	"github.com/clearlookhq/clearlook/internal/ingest"
@@ -86,9 +97,12 @@ import (
 	"github.com/clearlookhq/clearlook/internal/quota"
 	"github.com/clearlookhq/clearlook/internal/replay"
 	"github.com/clearlookhq/clearlook/internal/security"
+	"github.com/clearlookhq/clearlook/internal/selftrack"
 	"github.com/clearlookhq/clearlook/internal/server"
+	"github.com/clearlookhq/clearlook/internal/sharecards"
 	"github.com/clearlookhq/clearlook/internal/shared"
 	"github.com/clearlookhq/clearlook/internal/shares"
+	"github.com/clearlookhq/clearlook/internal/staff"
 	"github.com/clearlookhq/clearlook/internal/status"
 	"github.com/clearlookhq/clearlook/internal/store"
 	"github.com/clearlookhq/clearlook/internal/store/tiny"
@@ -98,6 +112,9 @@ import (
 	"github.com/clearlookhq/clearlook/internal/webgoals"
 	"github.com/clearlookhq/clearlook/web"
 	"github.com/google/uuid"
+	"io/fs"
+	"net/http/httptest"
+	"sort"
 )
 
 // set at release: -ldflags "-X main.version=0.1.0 -X main.commit=<sha> -X main.built=<date>"
@@ -128,8 +145,14 @@ func main() {
 		err = repair(args)
 	case "demo-account":
 		err = demoAccount(args)
+	case "internal-project":
+		err = internalProject(args)
 	case "incident":
 		err = incidentCmd(args)
+	case "support":
+		err = supportCmd(args)
+	case "remove-site":
+		err = removeSite(args)
 	case "backup-key":
 		err = backupKey(args)
 	case "restore":
@@ -138,26 +161,15 @@ func main() {
 		err = ingestCmd(args)
 	case "doctor":
 		err = doctor(args)
-	// the command line for people setting up a site (PRD 41.4.2)
-	case "login":
-		err = cli.Login(args)
-	case "logout":
-		err = cli.Logout(args)
-	case "profiles":
-		err = cli.Profiles(args)
-	case "init":
-		err = cli.Init(args, version)
-	case "verify":
-		err = cli.Verify(args, version)
-	case "scan":
-		err = cli.Scan(args, version)
-	case "release":
-		err = cli.Release(args)
 	case "version":
 		fmt.Printf("platform %s\ncommit   %s\nbuilt    %s\ngo       %s %s/%s\n", version, commit, built, runtime.Version(), runtime.GOOS, runtime.GOARCH)
 	default:
-		fmt.Fprintf(os.Stderr, "Setting up a site:  platform login | init | verify | scan | profiles | logout\nFrom CI:            platform release (CLEARLOOK_API_KEY, CLEARLOOK_PROJECT) | scan --check\nRunning a server:   platform serve | setup-link | repair | demo-account | backup-key | restore | incident | ingest replay | doctor | version\n")
-		os.Exit(2)
+		// the command line for people setting up a site (PRD 41.4.2)
+		var ok bool
+		if ok, err = cli.Run(cmd, args, version); !ok {
+			fmt.Fprint(os.Stderr, cli.Usage+"Running a server:   platform serve | setup-link | repair | demo-account | support | remove-site | backup-key | restore | incident | ingest replay | doctor | version\n")
+			os.Exit(2)
+		}
 	}
 	if cli.ErrFailed(err) || errors.Is(err, errDoctor) {
 		os.Exit(1) // a check failed and already said why
@@ -231,7 +243,11 @@ func flags(name string, args []string) (opts, error) {
 	}
 	safehttp.AllowPrivate = !o.shared && envOr("PLATFORM_ALLOW_PRIVATE_TARGETS", "1") != "0"
 	if o.shared && o.emailPerDay == 0 {
-		o.emailPerDay = 400 // Resend free 100 a day plus Brevo free 300 (34.4.1)
+		// Resend free 100 a day, plus Brevo free 300 when it is the overflow (34.4.1)
+		o.emailPerDay = 100
+		if os.Getenv("SMTP_FALLBACK_URL") != "" {
+			o.emailPerDay = 400
+		}
 	}
 	// what the setup wizard saved (platform.yaml); a flag or environment variable wins
 	o.fixedDomain, o.fixedTLS, o.fixedSMTP = o.domain != "", o.tlsMode != "", o.smtpURL != ""
@@ -363,6 +379,10 @@ func serve(args []string) error {
 	if err != nil {
 		return err
 	}
+	// background work (samples, warming caches, catching up) waits for people and runs at about half a core
+	calm.On.Store(true)
+	// the operator sees their own teams only, unless this self-hosted server says otherwise
+	auth.OperatorAllTeams = os.Getenv("PLATFORM_OPERATOR_ALL_TEAMS") == "on"
 	// Go collects garbage before its heap passes this, instead of doubling first (keeps RSS small)
 	if os.Getenv("GOMEMLIMIT") == "" && o.goMemoryMB > 0 {
 		debug.SetMemoryLimit(int64(o.goMemoryMB) << 20)
@@ -390,7 +410,8 @@ func serve(args []string) error {
 	defer st.log.Close()
 
 	srv := &server.Server{
-		Meta: st.meta, Events: st.events, Queue: st.queue, UI: web.UI(), BaseURL: o.baseURL,
+		SelfKey: os.Getenv("PLATFORM_SELF_KEY"),
+		Meta:    st.meta, Events: st.events, Queue: st.queue, UI: web.UI(), BaseURL: o.baseURL,
 		Secure: strings.HasPrefix(o.baseURL, "https://"), NeedsSetupLink: !o.dev, SetupCode: os.Getenv("PLATFORM_SETUP_CODE"), Version: version, Started: time.Now(), NodeAuth: o.nodeAuth,
 	}
 	shield := &shields.Service{DB: st.meta.DB(), UserID: server.UserID}
@@ -403,8 +424,14 @@ func serve(args []string) error {
 	if v := os.Getenv("PLATFORM_GEO_CITY"); v == "1" || v == "on" || v == "true" {
 		go geo.RunCity(ctx, filepath.Join(o.dataDir, "geo"), nil)
 	}
+	// the company view (see who visits, phase 3): organisation names from iptoasn.com, per site, opt-in
+	orgSvc := &orgs.Service{DB: st.meta.DB(), Events: st.events, File: &orgs.File{Dir: filepath.Join(o.dataDir, "orgs")}}
+	orgSvc.File.Wanted = orgSvc.Wanted
+	go orgSvc.File.Run(ctx)
+	cap.Org = orgSvc.Name
 	mux := http.NewServeMux()
 	cap.Register(mux)
+	orgSvc.Mount(mux, func(need string, h http.HandlerFunc) http.HandlerFunc { return srv.Guard(need, h) })
 	cap.RegisterCompat(mux) // PostHog and Plausible clients, by changing one URL
 	// server logs and traces: Vercel drains and OpenTelemetry (go-to-market PRD 7.2)
 	tel := &telemetry.Service{Events: st.events.DB(), Project: cap.ProjectForKey, Quota: cap.Quota,
@@ -432,7 +459,13 @@ func serve(args []string) error {
 	if o.smtpURL == "" { // the wizard's email settings
 		o.smtpURL, o.smtpFrom = instance.Mail(ctx, st.meta.DB(), sealer)
 	}
-	hub := &notify.Hub{Meta: st.meta, Sealer: sealer, BaseURL: o.baseURL, Mail: notify.SMTP{URL: o.smtpURL, From: o.smtpFrom},
+	// email: the main provider, then an overflow one (SMTP_FALLBACK_URL) once its daily allowance is
+	// used or when it fails; Resend free is 100 a day, Brevo free 300 (34.4.4)
+	mail := notify.SMTP{URL: o.smtpURL, From: o.smtpFrom, PerDay: envInt("SMTP_PER_DAY", 0)}
+	if fb := os.Getenv("SMTP_FALLBACK_URL"); fb != "" {
+		mail.Next = &notify.SMTP{URL: fb, From: envOr("SMTP_FALLBACK_FROM", o.smtpFrom), PerDay: envInt("SMTP_FALLBACK_PER_DAY", 0)}
+	}
+	hub := &notify.Hub{Meta: st.meta, Sealer: sealer, BaseURL: o.baseURL, Mail: mail,
 		Slack: notify.SlackApp{ClientID: os.Getenv("SLACK_CLIENT_ID"), Secret: os.Getenv("SLACK_CLIENT_SECRET")}}
 	// phone push through the web app; a "push" channel reaches the phones of whoever added it
 	ph := &push.Service{DB: st.meta.DB(), Sealer: sealer, BaseURL: o.baseURL, Secure: strings.HasPrefix(o.baseURL, "https://"), Who: server.UserID}
@@ -441,6 +474,149 @@ func serve(args []string) error {
 		return ph.Send(ctx, ids, push.Message{Title: title, Body: body, URL: link, Tag: tag, AckURL: ack, Critical: critical})
 	}
 	hub.Mount(mux, srv.Guard, server.UserID)
+	hub.MountInbox(mux, srv.Person, server.UserID)
+	// /admin, the install owner's private pages (admin spec AD-1): an allowlist in the server's settings,
+	// a fresh passkey sign-in, every request in the audit log, and an email on each new admin session
+	staffGate := staff.FromEnv(st.meta.DB())
+	staffGate.Mail = func(ctx context.Context, to []string, subject, body string) error {
+		if hub.Mail.URL == "" {
+			return nil
+		}
+		html, text := mailtpl.Render(o.baseURL, mailtpl.Email{Label: "Admin", Title: subject, Body: strings.Split(body, "\n\n"), Art: "lock"})
+		_, err := notify.SendMail(ctx, hub.Mail, to, subject, text, html, nil)
+		return err
+	}
+	staffGate.Mount(mux)
+	staffGate.MountStats(mux)
+	staffGate.MountPages(mux)
+	staffGate.MountAlerts(mux)
+	// self-host installs (AD-9): copies run by others send one anonymous heartbeat a day; only the hosted
+	// service receives (and never sends). The owner sees exactly what goes, and can switch it off.
+	staffGate.MountInstalls(mux)
+	staffGate.MountReview(mux)
+	beat := &heartbeat.Sender{DB: st.meta.DB(), Version: version, Hosted: o.shared, BaseURL: o.baseURL, Mail: o.smtpURL != "", Started: time.Now(), URL: os.Getenv("PLATFORM_HEARTBEAT_URL")}
+	if o.shared {
+		mux.HandleFunc("POST /v1/heartbeat", heartbeat.Receive(st.meta.DB(), time.Now))
+	} else if !o.dev {
+		go beat.Run(ctx)
+	}
+	isAdmin := func(r *http.Request) bool { w := server.WhoOf(r); return w != nil && w.Admin }
+	telemetry := func(w http.ResponseWriter, r *http.Request) {
+		why := heartbeat.Off(r.Context(), st.meta.DB(), o.shared)
+		var last string
+		st.meta.DB().QueryRowContext(r.Context(), `SELECT value FROM instance_state WHERE key = 'heartbeat_last'`).Scan(&last)
+		out := map[string]any{"on": why == "", "off_because": why, "last": last}
+		if !o.shared {
+			out["sample"] = beat.Build(r.Context())
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(out)
+	}
+	mux.HandleFunc("GET /api/instance/telemetry", srv.Person(func(w http.ResponseWriter, r *http.Request) {
+		if !isAdmin(r) {
+			w.WriteHeader(403)
+			return
+		}
+		telemetry(w, r)
+	}))
+	mux.HandleFunc("PATCH /api/instance/telemetry", srv.Person(func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			On bool `json:"on"`
+		}
+		if !isAdmin(r) || json.NewDecoder(http.MaxBytesReader(w, r.Body, 256)).Decode(&in) != nil {
+			w.WriteHeader(map[bool]int{true: 400, false: 403}[isAdmin(r)])
+			return
+		}
+		v := map[bool]string{true: "0", false: "1"}[in.On]
+		st.meta.DB().ExecContext(r.Context(), `INSERT INTO instance_state (key, value, updated_at) VALUES ('telemetry_off', ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, v, time.Now().UTC().Format(time.RFC3339Nano))
+		slog.Info("audit", "action", "telemetry_changed", "on", in.On)
+		telemetry(w, r)
+	}))
+	// admin alerts (AD-8): red at once, amber in the 08:00 Lagos digest; only where there is an admin list
+	if len(staffGate.Emails) > 0 {
+		go (&staff.Alerts{Gate: staffGate, Base: o.baseURL}).Run(ctx)
+		// the database watch: kept in memory, so it still mails when meta.db itself is failing (12-17)
+		go (&staff.DBWatch{Alerts: &staff.Alerts{Gate: staffGate, Base: o.baseURL}}).Run(ctx)
+		// the weekly platform watch (Deep Links P10): Apple, Google and Firebase changes that touch
+		// links, posted every Monday; the hosted server only, self-hosters don't need it
+		if o.shared {
+			go (&staff.Watch{Alerts: &staff.Alerts{Gate: staffGate, Base: o.baseURL}}).Run(ctx)
+		}
+	}
+	// the numbers behind /admin (AD-2): daily roll-ups every hour, the server's health every minute
+	machine, proc, meta := adminstats.Machine(mustAbs(o.dataDir), st.queue.Depth), adminstats.NewProcess(), st.meta.DB()
+	var certDays, dataBytes float64
+	var slowAt time.Time
+	go (&adminstats.Service{DB: meta, Events: st.events.DB(), Sample: func() map[string]float64 {
+		out := machine()
+		for k, v := range proc.Sample() {
+			out[k] = v
+		}
+		for k, v := range takeTimings() {
+			out[k] = v
+		}
+		for k, v := range capture.TakeRejections() {
+			out["rejected_"+k] = float64(v)
+		}
+		for k, v := range notify.TakeMailCounts() {
+			out["mail_"+k] = float64(v)
+		}
+		// ingest delay: from arrival to stored, over the latest batches (p50, p95), and what still waits
+		var lags []float64
+		if rows, err := meta.Query(`SELECT received_at, processed_at FROM batch_log_index ORDER BY rowid DESC LIMIT 500`); err == nil {
+			for rows.Next() {
+				var a, b sql.NullString
+				if rows.Scan(&a, &b) == nil && b.Valid {
+					ta, _ := time.Parse(time.RFC3339Nano, a.String)
+					tb, _ := time.Parse(time.RFC3339Nano, b.String)
+					if time.Since(tb) < 10*time.Minute && !ta.IsZero() {
+						lags = append(lags, tb.Sub(ta).Seconds())
+					}
+				}
+			}
+			rows.Close()
+		}
+		if len(lags) > 0 {
+			sort.Float64s(lags)
+			out["ingest_delay_p50_s"] = lags[len(lags)/2]
+			out["ingest_delay_p95_s"] = lags[int(0.95*float64(len(lags)-1))]
+		}
+		var waiting int
+		var oldest sql.NullString
+		meta.QueryRow(`SELECT count(*), min(received_at) FROM batch_log_index WHERE processed_at IS NULL`).Scan(&waiting, &oldest)
+		out["batches_waiting"] = float64(waiting)
+		if t, err := time.Parse(time.RFC3339Nano, oldest.String); err == nil {
+			out["oldest_waiting_s"] = time.Since(t).Seconds()
+		}
+		// slower things, once every 10 minutes: the data folder's size and the certificate's days left
+		if time.Since(slowAt) > 10*time.Minute {
+			slowAt = time.Now()
+			dataBytes = 0
+			filepath.WalkDir(mustAbs(o.dataDir), func(_ string, d fs.DirEntry, err error) error {
+				if err == nil && !d.IsDir() {
+					if fi, err := d.Info(); err == nil {
+						dataBytes += float64(fi.Size())
+					}
+				}
+				return nil
+			})
+			certDays = 0
+			if o.domain != "" {
+				if c, err := tls.DialWithDialer(&net.Dialer{Timeout: 5 * time.Second}, "tcp", "127.0.0.1:443", &tls.Config{ServerName: o.domain}); err == nil {
+					if cs := c.ConnectionState().PeerCertificates; len(cs) > 0 {
+						certDays = time.Until(cs[0].NotAfter).Hours() / 24
+					}
+					c.Close()
+				}
+			}
+		}
+		out["data_bytes"] = dataBytes
+		if certDays > 0 {
+			out["cert_days_left"] = certDays
+		}
+		return out
+	}}).Run(ctx)
+	srv.StaffSees = func(r *http.Request) bool { v, _, _ := staffGate.Check(r); return v != staff.Hidden } // the bell: every alert, in-app, for everyone who can see it
 	hub.MountSlack(mux, srv.Person)
 	// the Vercel integration (go-to-market PRD 8.1): off until the integration's client id and secret are set
 	(&vercel.API{DB: st.meta.DB(), ClientID: os.Getenv("PLATFORM_VERCEL_CLIENT_ID"), ClientSecret: os.Getenv("PLATFORM_VERCEL_CLIENT_SECRET"), BaseURL: o.baseURL,
@@ -548,12 +724,17 @@ func serve(args []string) error {
 
 	maps := &errtrack.Maps{Meta: st.meta, Dir: o.dataDir}
 	errs := &errtrack.Processor{Meta: st.meta, Events: st.events, Maps: maps, Alert: func(ctx context.Context, a errtrack.Alert) {
-		// one alert per new or regressed issue and environment (14.8), through the hub
-		what, sev := "New issue", "warning"
-		if a.Regressed {
+		// one alert per new, regressed or escalating issue and environment (14.8), through the hub;
+		// only the important ones reach email and the other channels, the rest wait in the bell
+		what, sev := "New issue", errtrack.Severity(a)
+		key := "error:" + a.IssueID + ":" + a.Environment + map[bool]string{true: ":regressed:" + a.Release, false: ":new"}[a.Regressed]
+		switch {
+		case a.Regressed:
 			what = "Came back"
+		case a.Escalated > 0:
+			what, key = fmt.Sprintf("Happened %d times", a.Escalated), "error:"+a.IssueID+":"+a.Environment+":escalated"
 		}
-		tell.Gate(ctx, "new_error", notify.Signal{ProjectID: a.ProjectID, Source: "errors", SourceRef: a.IssueID, DedupKey: "error:" + a.IssueID + ":" + a.Environment + map[bool]string{true: ":regressed:" + a.Release, false: ":new"}[a.Regressed],
+		tell.Gate(ctx, "new_error", notify.Signal{ProjectID: a.ProjectID, Source: "errors", SourceRef: a.IssueID, DedupKey: key,
 			Severity: sev, Firing: true, Title: fmt.Sprintf("%s in %s: %s", what, a.Environment, a.Title),
 			Summary: strings.TrimSpace(fmt.Sprintf("%s %s", a.Culprit, map[bool]string{true: "(release " + a.Release + ")", false: ""}[a.Release != ""])),
 			Link:    fmt.Sprintf("/p/%d/errors/%s?env=%s", a.ProjectID, a.IssueID, a.Environment)})
@@ -566,7 +747,26 @@ func serve(args []string) error {
 	errCap.Register(mux)
 	errAPI := &errtrack.API{Meta: st.meta, Events: st.events, BaseURL: o.baseURL, Who: server.UserID, Maps: maps}
 	errAPI.Mount(mux, srv.Guard)
+	// apps (mobile PRD M1): events, crashes and mapping files from the Android and Flutter SDKs
+	apps := &mobile.Handler{DB: st.meta.DB(), Capture: cap, Dir: o.dataDir,
+		Crash: func(ctx context.Context, pid int64, e errtrack.Event) error {
+			return errCap.Ingest(ctx, pid, []errtrack.Event{e})
+		},
+		SaveMap: func(ctx context.Context, pid int64, body []byte, release, bundle string) error {
+			_, _, err := maps.Save(ctx, pid, body, "", release, bundle, bundle+".map")
+			return err
+		}}
+	apps.Register(mux)
+	errs.Native = apps.Native
+	go apps.Run(ctx)
+	(&mobile.API{H: apps, Events: st.events.DB()}).Mount(mux, srv.Guard)
+	// the sample's batches are the server's own work: paced, after people (set once the sample service exists)
+	var sampleFilling atomic.Value
 	w := &ingest.Worker{Meta: st.meta, Events: st.events, Log: st.log, Queue: st.queue,
+		Background: func(pid int64) bool {
+			f, _ := sampleFilling.Load().(func(int64) bool)
+			return f != nil && f(pid)
+		},
 		Blocked: func(ctx context.Context, pid int64, ids []string) map[string]bool {
 			return admin.Blocked(ctx, st.meta.DB(), pid, ids)
 		},
@@ -614,7 +814,6 @@ func serve(args []string) error {
 			return err
 		}}
 	ins.Mount(mux, srv.Guard)
-	ins.Start(ctx)
 	// the weekly check-up and "something big" emails (Databuddy PRD PI-1 to PI-3, PI-6)
 	cu := &checkup.Service{DB: st.meta.DB(), BaseURL: o.baseURL, Run: runQuery}
 	// plain wording from the server's own model, when it has one (no team keys); checked for new numbers
@@ -628,9 +827,22 @@ func serve(args []string) error {
 	cu.Mount(mux, server.UserID, srv.Guard)
 	cu.MountHealth(mux, srv.Guard)
 	cap.Refused = cu.Refused
-	cu.Start(ctx)
 	// AI agents (Databuddy PRD DD-1): crawler reads reported by a site's server, and the page
-	(&aiagents.API{DB: st.meta.DB(), Project: cap.ProjectForKey, Run: runQuery}).Mount(mux, srv.Guard)
+	// visits are checked against the addresses the operators publish (Diagnosis PRD R2.6); no address is kept
+	crawlerIPs := &diagnosis.Ranges{}
+	agentsAPI := &aiagents.API{DB: st.meta.DB(), Project: cap.ProjectForKey, Run: runQuery, Verify: crawlerIPs.Verify}
+	agentsAPI.Mount(mux, srv.Guard)
+	tel.Crawl = crawlFeed(agentsAPI)
+	go func() {
+		for {
+			crawlerIPs.Refresh(ctx)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Hour):
+			}
+		}
+	}()
 	pk := &passkey.Service{DB: st.meta.DB(), BaseURL: o.baseURL, Secure: strings.HasPrefix(o.baseURL, "https://"), Who: server.UserID}
 	srv.Passkeys = pk
 	pk.Mount(mux, srv.Person)
@@ -693,8 +905,9 @@ func serve(args []string) error {
 	(&releases.GitHub{API: releases.API{DB: st.meta.DB()}, BaseURL: o.baseURL, Seal: sealer.Seal, Open: sealer.Open}).Mount(mux, srv.Guard)
 	// revenue by source: payment providers connect by webhook and signing secret, never their API key
 	geo.Places(st.meta.DB(), srv.Guard, mux)
-	(&revenue.API{DB: st.meta.DB(), BaseURL: o.baseURL, Seal: sealer.Seal, Open: sealer.Open, Salt: func(p int64) string { return revenue.ProjectSalt(context.Background(), st.meta.DB(), p) },
-		Visitors: revenueVisitors(duck)}).Mount(mux, revenue.Guard(srv.Guard))
+	revAPI := &revenue.API{DB: st.meta.DB(), BaseURL: o.baseURL, Seal: sealer.Seal, Open: sealer.Open, Salt: func(p int64) string { return revenue.ProjectSalt(context.Background(), st.meta.DB(), p) },
+		Visitors: revenueVisitors(duck)}
+	revAPI.Mount(mux, revenue.Guard(srv.Guard))
 	// a confirmed payment with a visitor is a $payment event, so funnels can end in a payment
 	revenue.OnPaid = func(ctx context.Context, e revenue.PaidEvent) {
 		at := e.PaidAt.UnixMilli()
@@ -722,6 +935,9 @@ func serve(args []string) error {
 	adm := &admin.API{Shared: o.shared, CopyErase: copyErase, Meta: st.meta, Events: st.events, BaseURL: o.baseURL, Mail: hub.Mail, Sealer: sealer, Person: srv.Person, Who: server.WhoOf, DataDir: o.dataDir,
 		AIEnabled: func(context.Context) bool { return aiOn }, DSNKey: errAPI.DSNKey}
 	adm.ReplayDelete = rep.Delete // an erasure removes the person's recordings too
+	// a deleted account's sites leave the event store, the recordings and the source maps too
+	adm.EventsDB, adm.ReplayDir = st.events.DB(), rep.Dir
+	go adm.RunPurge(ctx)
 	// the safety switch ("Your own Cloudflare" PRD 7.5): disk over 80% or ingest queue over half
 	// full for 15 minutes puts new hosted sites on a waitlist
 	siteGate := &shared.SiteGate{DB: st.meta.DB(), Shared: o.shared, DataDir: o.dataDir, Admit: adm.AdmitSite,
@@ -731,6 +947,9 @@ func serve(args []string) error {
 	// the operator's cost page (PRD 7.7), and finished recordings packed into our own R2 bucket,
 	// one object each (PRD 7.6); without PLATFORM_R2_* recordings stay on disk
 	costPage := &costs.Service{Meta: st.meta.DB(), Admin: func(r *http.Request) bool { w := server.WhoOf(r); return w != nil && w.Admin }}
+	// admin's Money and Trust pages (AD-6, AD-7): what the server counted per month for the costs
+	staffGate.MountMoney(mux, staff.MoneyHooks{Counted: func(ctx context.Context) any { return costPage.Report(ctx) }})
+	staffGate.MountTrust(mux)
 	if o.shared {
 		costPage.Gate = func(ctx context.Context) (bool, []string, int) {
 			closed, why := siteGate.Closed()
@@ -744,15 +963,54 @@ func serve(args []string) error {
 	coll.Mount(mux, collector.Guard(srv.Guard))
 	cap.CollectorKey = coll.KeyFor
 	srv.WebRemote = coll.WebQuery
+	var r2 *replay.S3Bucket
 	if ep, bkt := os.Getenv("PLATFORM_R2_ENDPOINT"), os.Getenv("PLATFORM_R2_BUCKET"); ep != "" && bkt != "" && duck != nil {
 		b, err := replay.NewS3Bucket(ep, bkt, os.Getenv("PLATFORM_R2_ACCESS_KEY_ID"), os.Getenv("PLATFORM_R2_SECRET_ACCESS_KEY"))
 		if err != nil {
 			slog.Error("replay bucket", "err", err)
 		} else {
+			r2 = b
 			rep.Archive = &replay.Archive{Bucket: b, Ops: costPage.CountR2}
 			go rep.RunArchive(ctx)
 		}
 	}
+	// share cards: pictures of a site's real numbers to post, and the page where anyone checks one. The
+	// hosted service's pages are on clearlook.dev, which passes /v/ on to here
+	cards := &sharecards.Service{DB: st.meta.DB(), Events: st.events.DB(), Ask: srv.Ask, UserID: server.UserID, BaseURL: o.baseURL, Ops: costPage.CountR2,
+		Person: func(r *http.Request) bool {
+			w := server.WhoOf(r)
+			return w != nil && w.UserID > 0 && (len(w.SessionID) > 0 || w.Via == "node")
+		},
+		Admin: func(r *http.Request) bool {
+			id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+			return err == nil && (server.RoleOf(r) == "admin" || auth.PersonIsAdmin(r.Context(), st.meta.DB(), server.WhoOf(r), id))
+		},
+		Agent: func(r *http.Request) string {
+			// through an app's own sign-in, or a personal key the AI tools were set up with
+			if w := server.WhoOf(r); w == nil || w.Via != "mcp" && (w.Via != "personal" || r.Header.Get("X-Platform-Via") != "mcp") {
+				return ""
+			}
+			return cmp.Or(r.Header.Get("X-Platform-Client"), "An AI app")
+		},
+		Revenue: func(ctx context.Context, project int64, by, currency string, from, to time.Time, tz *time.Location) (revenue.DimReport, error) {
+			// its days end a moment before midnight, as the Web page's do
+			return revenue.BuildByDimension(ctx, revAPI, project, by, revenue.ReportQuery{From: from, To: to.Add(-time.Nanosecond), Net: true, Currency: currency}, tz)
+		}}
+	cards.Uptime, cards.Checks = up.Between, up.Checks
+	if u, err := url.Parse(o.baseURL); o.shared && err == nil && u.Host == "app.clearlook.dev" {
+		cards.Hosted, cards.PublicURL = true, "https://clearlook.dev"
+	} else if o.dev && os.Getenv("PLATFORM_CARDS_HOSTED") == "on" {
+		cards.Hosted = true
+	}
+	if r2 != nil {
+		cards.Bucket = r2
+	}
+	cards.Mount(mux, sharecards.Guard(srv.Guard))
+	adm.ForgetCards = cards.Forget
+	go cards.RunMilestones(ctx)
+	ins.Cards, cu.Cards = cards.Week, cards.Week
+	ins.Start(ctx) // only now: its first look may already send
+	mux.HandleFunc("GET /api/staff/cards", staffGate.Guard("admin_viewed", func(w http.ResponseWriter, r *http.Request, _ *auth.Who) { cards.Report(w, r) }))
 	// "Am I safe?" (PRD 31): passive checks once a day and on demand; a new serious problem alerts
 	sec := &security.Service{DB: st.meta.DB(), Events: st.events.DB(), UserID: server.UserID, Checker: &security.Checker{AllowLocal: o.dev},
 		Changed: func(ctx context.Context, projectID int64, r security.Report, fresh []security.Finding) {
@@ -795,8 +1053,12 @@ func serve(args []string) error {
 	expRef = exp
 	st.events.ReadBack = exp.ReadBack // questions over days moved to a team's own copy read its files
 	go exp.Run(ctx)
+	var diagRef *diagnosis.Service // made below, once Search Console is
 	adm.NewSite = func(ctx context.Context, projectID int64, site string, userID int64) {
 		up.WatchSite(ctx, projectID, site)
+		if diagRef != nil {
+			diagRef.Soon(projectID)
+		}
 		sec.Run1(ctx, projectID, site)
 		var email string
 		if st.meta.DB().QueryRowContext(ctx, `SELECT email FROM users WHERE id = ?`, userID).Scan(&email) == nil {
@@ -805,16 +1067,115 @@ func serve(args []string) error {
 	}
 	adm.Mount(mux, srv.Guard)
 	// sign-up and sign-in by email code, the waitlist and the automatic pause (PRD 34.4, 34.5)
-	signups := &shared.Service{DB: st.meta.DB(), Mail: hub.Mail, BaseURL: o.baseURL, Secure: strings.HasPrefix(o.baseURL, "https://"),
+	signups := &shared.Service{FromCard: cards.SignedUp, DB: st.meta.DB(), Mail: hub.Mail, BaseURL: o.baseURL, Secure: strings.HasPrefix(o.baseURL, "https://"),
 		Shared: o.shared, Dev: o.dev, PerDay: o.emailPerDay, DataDir: o.dataDir,
 		ActiveTenants: func(ctx context.Context) (int, error) { return activeTenants(ctx, st) },
 		Google:        shared.GoogleLogin{ClientID: os.Getenv("PLATFORM_GOOGLE_CLIENT_ID"), ClientSecret: os.Getenv("PLATFORM_GOOGLE_CLIENT_SECRET")}}
+	// pause sign-ups before this server runs out of room: sized from its memory limit unless set
+	signups.RSSBytes, signups.TenantCap = uint64(envInt("PLATFORM_PAUSE_MEMORY_MB", 0))<<20, envInt("PLATFORM_PAUSE_SITES", 0)
+	signups.SizeFor(shared.CgroupLimit())
 	export.SignInCallback = signups.GoogleCallback
 	// Search Console (Databuddy PRD DD-2): read-only, on the same Google client and callback address
 	gscAPI := &gsc.API{DB: st.meta.DB(), Events: duck, BaseURL: o.baseURL, ClientID: os.Getenv("PLATFORM_GOOGLE_CLIENT_ID"), ClientSecret: os.Getenv("PLATFORM_GOOGLE_CLIENT_SECRET"),
 		Seal: sealer.Seal, Open: sealer.Open, UserID: server.UserID}
 	gscAPI.Mount(mux, srv.Guard)
 	export.MoreCallbacks = append(export.MoreCallbacks, gscAPI.Callback)
+	// "Why aren't people coming?" (Diagnosis PRD): the site as bots see it, what visitors did, and what
+	// Google says, in one verdict with the fixes; daily, and at once for a new site
+	// other people's sites (links, comparisons, public sources) are only ever read on the public internet
+	outside := &diagnosis.Fetcher{PublicOnly: true, Slots: 4}
+	askWeb := envOr("PLATFORM_CHECK_WEB", map[bool]string{true: "on", false: "off"}[o.dev]) == "on"
+	// a second reading of the homepage by the instance's own model. It sends the page's opening words to it
+	var secondReading func(context.Context, string, string) (string, error)
+	if envOr("PLATFORM_CHECK_AI", "") == "on" {
+		secondReading = func(ctx context.Context, system, user string) (string, error) {
+			if !askSvc.Config(ctx).Ready() {
+				return "", errors.New("no model is set up")
+			}
+			return askSvc.Words(ctx, system, user)
+		}
+	}
+	// TypeSafe's decision model, on Cloudflare or at TypeSafe: closed questions only. A key alone does
+	// nothing, so it can be tested first (docs/site/diagnosis.md)
+	var jev *diagnosis.Jev
+	if envOr("PLATFORM_CHECK_AI", "") == "on" {
+		jev = &diagnosis.Jev{Account: os.Getenv("PLATFORM_JEV_ACCOUNT"), Token: os.Getenv("PLATFORM_JEV_TOKEN"), Key: os.Getenv("PLATFORM_JEV_KEY"), DB: st.meta.DB()}
+	}
+	diag := &diagnosis.Service{DB: st.meta.DB(), Events: duck, Search: gscAPI, Ranges: crawlerIPs, UserID: server.UserID, PageSpeedKey: os.Getenv("PLATFORM_PAGESPEED_KEY"), PageSpeedURL: os.Getenv("PLATFORM_PAGESPEED_URL"),
+		Out: outside, Walk: 30, AskWeb: askWeb, RankKey: os.Getenv("PLATFORM_OPENPAGERANK_KEY"), Ask: secondReading, Jev: jev,
+		Write: askSvc.Words, WriteReady: func(ctx context.Context) bool { return askSvc.Config(ctx).Ready() },
+		Fetch: &diagnosis.Fetcher{PublicOnly: o.shared}, // a shared server never looks inside its own network for anyone
+		Stuck: func(ctx context.Context, project int64, now time.Time) []diagnosis.Stuck {
+			raw, _ := json.Marshal(map[string]any{"kind": "web_stuck", "range": map[string]string{"from": now.AddDate(0, 0, -28).Format("2006-01-02"), "to": now.Format("2006-01-02")}, "limit": 3})
+			v, err := runQuery(ctx, project, raw)
+			if err != nil {
+				return nil
+			}
+			var out [][]struct {
+				Page, Kind, What string
+				Visitors         int
+			}
+			b, _ := json.Marshal(v)
+			if json.Unmarshal(b, &out) != nil || len(out) == 0 {
+				return nil
+			}
+			var st []diagnosis.Stuck
+			for _, r := range out[0] {
+				if r.Kind != "quick_back" { // going back quickly can be just looking around
+					st = append(st, diagnosis.Stuck{Page: r.Page, What: r.What, Visitors: r.Visitors})
+				}
+			}
+			return st
+		},
+		Tell: func(ctx context.Context, a diagnosis.Alert) {
+			tell.Gate(ctx, "found_blocked", notify.Signal{ProjectID: a.ProjectID, Source: "diagnosis", SourceRef: a.Key, DedupKey: "diagnosis:" + a.Key, Severity: "warning",
+				Firing: a.Firing, Title: a.Title, Summary: a.Summary, Link: fmt.Sprintf("/p/%d/diagnosis", a.ProjectID)})
+		}}
+	diag.Mount(mux, diagnosis.Guard(srv.Guard))
+	// the public check (clearlook.dev/check): off unless asked for, and never open to robots. In
+	// development it runs without Cloudflare's test
+	sites := strings.FieldsFunc(envOr("PLATFORM_CHECK_SITES", "https://clearlook.dev"), func(r rune) bool { return r == ',' || r == ' ' })
+	countryOf := func(r *http.Request) string {
+		// the same answer capture gives: a trusted proxy's header, else the built-in lookup
+		if o.geoHeader != "" && clientip.FromTrustedProxy(r) {
+			if c := strings.ToUpper(strings.TrimSpace(r.Header.Get(o.geoHeader))); len(c) == 2 {
+				return c
+			}
+		}
+		return geo.Default().Country(clientip.Of(r))
+	}
+	check := &diagnosis.Public{DB: st.meta.DB(), SiteKey: os.Getenv("PLATFORM_TURNSTILE_SITE_KEY"), Secret: os.Getenv("PLATFORM_TURNSTILE_SECRET"), Sites: sites, RiskKey: os.Getenv("PLATFORM_WEBRISK_KEY"), BraveKey: os.Getenv("PLATFORM_BRAVE_KEY"), Loose: o.dev,
+		Check:    &diagnosis.Service{DB: st.meta.DB(), Ranges: crawlerIPs, PageSpeedKey: os.Getenv("PLATFORM_PAGESPEED_KEY"), PageSpeedURL: os.Getenv("PLATFORM_PAGESPEED_URL"), Fetch: &diagnosis.Fetcher{PublicOnly: true, Slots: 4}, Out: outside, AskWeb: askWeb, RankKey: os.Getenv("PLATFORM_OPENPAGERANK_KEY"), Ask: secondReading, Jev: jev},
+		Operator: func(r *http.Request) bool { w := server.WhoOf(r); return w != nil && w.Admin }, Country: countryOf}
+	switch want := envOr("PLATFORM_PUBLIC_CHECK", ""); {
+	case o.dev && want != "off":
+		check.On = true
+	case want == "on" && check.Secret != "" && check.SiteKey != "":
+		check.On = true
+	case want == "on":
+		slog.Warn("the public check stays off: it needs PLATFORM_TURNSTILE_SITE_KEY and PLATFORM_TURNSTILE_SECRET")
+	}
+	check.Mount(mux, diagnosis.Guard(srv.Guard), srv.Person)
+	// admin, Website checks: how many, from where, and what came of them
+	mux.HandleFunc("GET /api/staff/checks", staffGate.Guard("admin_viewed", func(w http.ResponseWriter, r *http.Request, _ *auth.Who) { check.UsesAPI(w, r) }))
+	gscAPI.Changed = func(ctx context.Context, project int64, connected bool) {
+		if connected {
+			diag.Soon(project)
+		} else {
+			diag.ForgetGoogle(ctx, project)
+		}
+	}
+	diagRef = diag
+	cu.Diagnosis = func(ctx context.Context, project int64, since time.Time) *checkup.Week {
+		d := diag.Week(ctx, project, since)
+		if d == nil {
+			return nil
+		}
+		return &checkup.Week{Verdict: d.Verdict, Lines: d.Lines, Next: d.Next}
+	}
+	cu.Start(ctx) // only now: its first look may already send
+	go diag.Run(ctx)
+	go diag.RunUpdates(ctx)
 	// the integrations hub (Databuddy PRD DD-6): what is connected, in one read
 	(&integrations.API{DB: st.meta.DB()}).Mount(mux, srv.Guard)
 	// feature flags (feature flags PRD FX-1 to FX-3): stored in SQLite, published in the save, served from memory
@@ -833,15 +1194,11 @@ func serve(args []string) error {
 		return out, rows.Err()
 	}}
 	go flagStore.RunGroups(ctx)
-	(&featureflags.API{Store: flagStore, UserID: server.UserID, Project: cap.ProjectForKey, Country: func(r *http.Request) string {
-		// the same answer capture gives: a trusted proxy's header, else the built-in lookup
-		if o.geoHeader != "" && clientip.FromTrustedProxy(r) {
-			if c := strings.ToUpper(strings.TrimSpace(r.Header.Get(o.geoHeader))); len(c) == 2 {
-				return c
-			}
-		}
-		return geo.Default().Country(clientip.Of(r))
-	}}).Mount(mux, srv.Guard)
+	(&featureflags.API{Store: flagStore, UserID: server.UserID, Project: cap.ProjectForKey, Country: countryOf}).Mount(mux, srv.Guard)
+	// experiments on flags (FX-10, FX-12, FX-13): analysis from DuckDB, refreshed every 6 hours
+	expSvc := &experiments.Service{DB: st.meta.DB(), Events: st.events.DB(), Flags: flagStore, Hosted: o.shared}
+	(&experiments.API{Service: expSvc, UserID: server.UserID}).Mount(mux, experiments.Guard(srv.Guard))
+	go expSvc.Run(ctx)
 	// PostHog SDKs pointed at Clearlook get the real flags from /decide/ and /flags/ (FX-5)
 	cap.Flags = func(ctx context.Context, project int64, ask capture.FlagAsk) []capture.FlagAnswer {
 		pub, err := flagStore.Ruleset(ctx, project)
@@ -868,6 +1225,33 @@ func serve(args []string) error {
 	// the shared instance's per-team limits (PRD 34.4.3); off on a self-hosted install
 	quota.Enabled = o.shared
 	meter := &quota.Meter{DB: st.meta.DB(), Mail: hub.Mail, BaseURL: o.baseURL, AllowMail: signups.AllowAlertEmail}
+	// admin's usage page (AD-5): every site's caps from the meter
+	staffGate.MountUsage(mux, staff.UsageHooks{
+		BadKeys: capture.BadKeyAddresses,
+		Caps: func(ctx context.Context) []staff.Cap {
+			var out []staff.Cap
+			rows, err := st.meta.DB().QueryContext(ctx, `SELECT id FROM organisations`)
+			if err != nil {
+				return nil
+			}
+			var orgs []int64
+			for rows.Next() {
+				var id int64
+				if rows.Scan(&id) == nil {
+					orgs = append(orgs, id)
+				}
+			}
+			rows.Close()
+			for _, oid := range orgs {
+				for _, site := range meter.UsageOf(ctx, oid).Sites {
+					for _, f := range site.Features {
+						out = append(out, staff.Cap{ProjectID: site.ProjectID, Feature: f.Feature, Used: f.Used, Cap: f.Cap, State: f.State})
+					}
+				}
+			}
+			return out
+		},
+	})
 	meter.Mount(mux, srv.Person, server.WhoOf)
 	cap.Quota, errCap.Quota, rep.Quota, tel.Quota = meter, meter, meter, meter
 	go meter.Run(ctx)
@@ -887,23 +1271,115 @@ func serve(args []string) error {
 	}
 	mountBackups(mux, srv, bk)
 	go bk.Run(ctx)
-	sample := &demo.Service{DB: st.meta.DB(), Handler: mux, Events: st.events, BaseURL: o.baseURL, Who: server.WhoOf, Clean: os.Getenv("PLATFORM_SAMPLE_CLEAN") == "1"}
+	// sample projects are off unless PLATFORM_SAMPLE=on; those already made are purged once, paced
+	sampleOn := os.Getenv("PLATFORM_SAMPLE") == "on"
+	sample := &demo.Service{DB: st.meta.DB(), Handler: mux, Events: st.events, BaseURL: o.baseURL, Who: server.WhoOf, Clean: os.Getenv("PLATFORM_SAMPLE_CLEAN") == "1", Off: !sampleOn}
 	sample.Mount(mux, srv.Person)
-	go func() {
-		time.Sleep(5 * time.Second) // let the ingest worker start first
-		sample.Resume(ctx)
-		sample.Run(ctx) // keeps the sample's charts running up to now
-	}()
+	sampleFilling.Store(sample.Filling)
+	demo.QueueDepth = st.queue.Depth
+	if sampleOn {
+		go func() {
+			time.Sleep(5 * time.Second) // let the ingest worker start first
+			sample.Resume(ctx)
+			sample.Run(ctx) // keeps the sample's charts running up to now
+		}()
+	} else {
+		go func() {
+			time.Sleep(2 * time.Minute) // after the catch-up
+			adm.PurgeSamples(ctx)
+		}()
+	}
 	adm.SyncAllAliases(ctx)
 	if err := adm.ReplayLedger(ctx); err != nil {
 		slog.Warn("erasure ledger replay", "err", err)
 	}
 
-	short := &links.Service{Meta: st.meta, Capture: cap, Salts: cap.Salts, BaseURL: o.baseURL, SafeKey: os.Getenv("SAFE_BROWSING_API_KEY")}
+	// free app-link names, yourapp.<domain>: clearlook.link on our hosted server (a domain of its own, so
+	// abuse on free links can't touch clearlook.dev); a self-hosted server sets its own or none
+	appDomain := strings.ToLower(strings.TrimSpace(os.Getenv("PLATFORM_APP_LINK_DOMAIN")))
+	if appDomain == "" && o.shared {
+		appDomain = links.HostedAppDomain
+	}
+	if appDomain == "-" {
+		appDomain = "" // turned off on purpose
+	}
+	short := &links.Service{Meta: st.meta, Capture: cap, Salts: cap.Salts, BaseURL: o.baseURL, RiskKey: os.Getenv("PLATFORM_WEBRISK_KEY"), AppDomain: appDomain,
+		Seal: sealer.Seal, Open: sealer.Open}
 	short.PageFor = pages.PageFor
+	// destination screening (Deep Links DL-41): on by default on the hosted server. Each new site
+	// is read and asked about with the server's own model; uncertain ones wait for an admin
+	if envOr("PLATFORM_LINK_SCREENING", map[bool]string{true: "on", false: "off"}[o.shared]) == "on" {
+		short.Screen = &links.Screening{
+			Classify: func(ctx context.Context, system, user string) (string, error) {
+				if !askSvc.Config(ctx).Ready() {
+					return "", links.ErrNoModel
+				}
+				return askSvc.Words(ctx, system, user)
+			},
+			Alert: func(ctx context.Context, site, sample, why string) {
+				to := staffGate.Recipients()
+				if len(to) == 0 || hub.Mail.URL == "" || !signups.AllowAlertEmail(ctx) {
+					return
+				}
+				subject := "A new link site needs a look: " + site
+				html, text := mailtpl.Render(o.baseURL, mailtpl.Email{Label: "Link safety", Title: subject, Art: "report",
+					Body:     []string{"Links to " + sample + " are held until someone decides.", why},
+					Button:   &mailtpl.Button{Label: "Allow or block it", URL: strings.TrimSuffix(o.baseURL, "/") + "/settings?tab=server"},
+					Footnote: "You get this because you run this server."})
+				if _, err := notify.SendMail(ctx, hub.Mail, to, subject, text, html, nil); err != nil {
+					slog.Warn("link screening email", "err", err)
+				}
+			},
+		}
+	}
+	if o.shared {
+		// hosted fair use (Deep Links PRD): unlimited links; 250,000 taps a month and 50 a second per
+		// project. Links never stop; over the month the owners hear once, with the way to self-host
+		short.FairUse = links.FairUse{MonthTaps: 250_000, PerSecond: 50, Over: func(ctx context.Context, project int64, taps int64) {
+			var org int64
+			var name string
+			if st.meta.DB().QueryRowContext(ctx, `SELECT organisation_id, name FROM projects WHERE id = ?`, project).Scan(&org, &name) != nil || hub.Mail.URL == "" {
+				return
+			}
+			rows, err := st.meta.DB().QueryContext(ctx, `SELECT u.email FROM memberships ms JOIN users u ON u.id = ms.user_id JOIN roles r ON r.id = ms.role_id
+				WHERE ms.organisation_id = ? AND r.name IN ('owner','admin')`, org)
+			if err != nil {
+				return
+			}
+			var to []string
+			for rows.Next() {
+				var e string
+				if rows.Scan(&e) == nil {
+					to = append(to, e)
+				}
+			}
+			rows.Close()
+			if len(to) == 0 || !signups.AllowAlertEmail(ctx) {
+				return
+			}
+			subject := name + "'s links passed 250,000 taps this month"
+			html, text := mailtpl.Render(o.baseURL, mailtpl.Email{Label: "Your links", Title: subject, Art: "activity",
+				Body: []string{fmt.Sprintf("Your links were tapped %s times this month. Thank you for sharing them.", thousands(taps)),
+					"Nothing stops: every link keeps working. Above 50 taps a second, detailed stats count one tap in ten.",
+					"At this size, running Clearlook on your own server gives you every tap in full, with no limits. Your links and domains move over with one export."},
+				Button:   &mailtpl.Button{Label: "Run it on your own server", URL: "https://docs.clearlook.dev/self-hosting"},
+				Footnote: "You get this at most once a month, because you own or run this team."})
+			if _, err := notify.SendMail(ctx, hub.Mail, to, subject, text, html, nil); err != nil {
+				slog.Warn("links fair use email", "err", err)
+			}
+		}}
+	}
+	cap.Stored = short.Observe // link clicks and first opens, for link webhooks (DL-22)
 	short.Start(ctx)
+	go short.RunWebhooks(ctx) // referral.qualified and the other link events (DL-21, DL-22)
 	// the operator's abuse queue (PRD 34.4.7)
-	(&abuse.Service{DB: st.meta.DB(), Mail: hub.Mail, BaseURL: o.baseURL, Who: server.WhoOf,
+	var screens func(context.Context, string) (any, error)
+	var decide func(context.Context, string, string, int64) (int, error)
+	if short.Screen != nil {
+		screens = func(ctx context.Context, state string) (any, error) { return short.ScreenQueue(ctx, state) }
+		decide = short.DecideSite
+	}
+	(&abuse.Service{DB: st.meta.DB(), Mail: hub.Mail, BaseURL: o.baseURL, Who: server.WhoOf, Screens: screens, Decide: decide,
 		LinkChanged: func(context.Context, string) { short.ForgetAll() },
 		PageChanged: func(ctx context.Context, projectID int64) { pages.Rerender(ctx, projectID) },
 		TeamChanged: func(ctx context.Context, orgID int64) {
@@ -924,7 +1400,27 @@ func serve(args []string) error {
 				pages.Rerender(ctx, id)
 			}
 		}}).Mount(mux, srv.Person)
-	(&links.API{S: short, Events: st.events, Who: server.UserID}).Mount(mux, srv.Guard)
+	linksAPI := &links.API{S: short, Events: st.events, Who: server.UserID, KeyProjects: func(r *http.Request) []int64 {
+		// /api/v1/links: a project key names its project, so callers needn't
+		if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+			return nil
+		}
+		w, err := auth.FromRequest(r.Context(), st.meta.DB(), r)
+		if err != nil {
+			return nil
+		}
+		return w.KeyProjects
+	}}
+	// link health (DL-26): once a day, alerts through the project's Places
+	linksAPI.Health = &links.Health{S: short, Emit: hub.Emit}
+	linksAPI.Staff = srv.StaffSees // only whoever runs the server is told to add the Web Risk key
+	go linksAPI.Health.Run(ctx)
+	// DL-43: the watcher, open-rate and tap drops plus the weekly summary, through the same Places
+	linksAPI.Watch = &links.Watch{A: linksAPI, Emit: hub.Emit}
+	go linksAPI.Watch.Run(ctx)
+	linksAPI.Mount(mux, srv.Guard)
+	go linksAPI.RunConversions(ctx) // link.conversion webhooks (DL-22)
+	(&leads.API{DB: st.meta.DB(), Events: st.events}).Mount(mux, func(need string, h http.HandlerFunc) http.HandlerFunc { return srv.Guard(need, h) })
 	// short links answer first (link domains and /l/), then status pages, then the app
 	// a full disk (PRD SH-23): email the install's admins at 80% and 90%, refuse capture at 95%
 	guard := &diskguard.Guard{DataDir: mustAbs(o.dataDir), Meta: st.meta.DB(), Events: st.events.DB(),
@@ -939,6 +1435,38 @@ func serve(args []string) error {
 			return err
 		}}
 	go guard.Run(ctx)
+	// Clearlook on Clearlook (admin spec AD-0): our own funnel to the internal project, only where
+	// PLATFORM_SELF_KEY is set (our hosted server); events go straight into capture, in-process
+	if key := os.Getenv("PLATFORM_SELF_KEY"); key != "" {
+		funnel := &selftrack.Service{DB: st.meta.DB(), Send: func(ctx context.Context, evs []selftrack.Event) error {
+			type ev struct {
+				ID         string         `json:"id"`
+				Event      string         `json:"event"`
+				Timestamp  string         `json:"timestamp"`
+				DeviceID   string         `json:"device_id"`
+				UserID     string         `json:"user_id"`
+				Properties map[string]any `json:"properties"`
+			}
+			b := struct {
+				Events []ev `json:"events"`
+			}{}
+			for _, e := range evs {
+				b.Events = append(b.Events, ev{e.ID, e.Name, e.At.UTC().Format(time.RFC3339Nano), e.Person, e.Person, e.Props})
+			}
+			body, _ := json.Marshal(b)
+			req := httptest.NewRequest("POST", "/v1/b", bytes.NewReader(body)).WithContext(ctx)
+			req.Header.Set("Authorization", "Bearer "+key)
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("User-Agent", "Clearlook-server/1")
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, req)
+			if rec.Code != 200 {
+				return fmt.Errorf("capture said %d: %s", rec.Code, strings.TrimSpace(rec.Body.String()))
+			}
+			return nil
+		}}
+		go funnel.Run(ctx)
+	}
 	mux.HandleFunc("GET /api/instance/limits", srv.Person(func(w http.ResponseWriter, r *http.Request) {
 		if who := server.WhoOf(r); who == nil || !who.Admin {
 			http.Error(w, `{"code":"forbidden","message":"Only the owner of this install can see this."}`, http.StatusForbidden)
@@ -958,13 +1486,13 @@ func serve(args []string) error {
 	mux.HandleFunc("GET /metrics", ops.metrics)
 	mux.HandleFunc("GET /api/instance/doctor", ops.doctorInfo)
 	// a crash in any page shows the Kit error page (an API answer stays JSON)
-	handler := countRequests(server.SafeHeaders(incidents.Middleware(ratelimit.Middleware(errpage.Recover(short.Redirect(pages.Public(guard.Gate(mux))))))))
+	handler := calm.Middleware(countRequests(server.SafeHeaders(noIndex(o.baseURL, incidents.Middleware(ratelimit.Middleware(errpage.Recover(short.Redirect(pages.Public(guard.Gate(mux))))))))))
 	sample.Outer = handler
 	if o.tlsMode != "off" {
 		fmt.Printf("\n  platform %s, tiny mode\n  data     %s\n  open     %s (HTTPS %s, %s)\n", version, mustAbs(o.dataDir), o.baseURL, o.tlsMode, o.httpsAddr)
 		printSetupLink(ctx, srv, o)
 		tm := &tlsauto.Manager{Mode: o.tlsMode, Domain: o.domain, Email: o.acmeEmail, CA: o.acmeCA, CertFile: o.tlsCert, KeyFile: o.tlsKey,
-			HTTPAddr: o.httpAddr, HTTPSAddr: o.httpsAddr, DB: st.meta.DB()}
+			HTTPAddr: o.httpAddr, HTTPSAddr: o.httpsAddr, DB: st.meta.DB(), Also: nonEmpty(short.AppDomain)}
 		err := tm.Serve(ctx, handler)
 		if err == nil || !strings.Contains(err.Error(), "listen on") {
 			return err
@@ -981,6 +1509,8 @@ func serve(args []string) error {
 	hs := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, ErrorLog: quietServerLog()}
 	go func() {
 		<-ctx.Done()
+		// a stop we were asked for (a deploy, systemctl stop): admin alerts don't count it as a restart
+		st.meta.DB().Exec(`INSERT OR REPLACE INTO admin_minute (time, metric, value) VALUES (?, 'clean_stop', 1)`, time.Now().UTC().Truncate(time.Minute).Format(time.RFC3339))
 		sc, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		hs.Shutdown(sc)
@@ -1314,3 +1844,55 @@ func quietServerLog() *log.Logger {
 type writerFunc func([]byte) (int, error)
 
 func (f writerFunc) Write(p []byte) (int, error) { return f(p) }
+
+// noIndex asks search engines to leave the app itself out of results (sign-in, dashboards, shared
+// links): every answer on the app's own address says so. Status pages and short links on other
+// domains are not touched.
+func noIndex(base string, next http.Handler) http.Handler {
+	u, err := url.Parse(base)
+	if err != nil || u.Hostname() == "" || u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" {
+		return next
+	}
+	app := strings.ToLower(u.Hostname())
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host := strings.ToLower(r.Host)
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
+		}
+		if host == app {
+			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// crawlFeed counts the AI crawlers in a Vercel log drain
+func crawlFeed(a *aiagents.API) func(context.Context, int64, []telemetry.Visit) {
+	return func(ctx context.Context, pid int64, hits []telemetry.Visit) {
+		in := make([]aiagents.Hit, 0, len(hits))
+		for _, h := range hits {
+			in = append(in, aiagents.Hit{UA: h.UA, Path: h.Path, IP: h.IP})
+		}
+		a.Record(ctx, pid, in)
+	}
+}
+
+// thousands: 250000 as 250,000, for emails
+func thousands(n int64) string {
+	s := strconv.FormatInt(n, 10)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
+
+// nonEmpty: the names given, without empty ones
+func nonEmpty(names ...string) []string {
+	var out []string
+	for _, n := range names {
+		if n != "" {
+			out = append(out, n)
+		}
+	}
+	return out
+}

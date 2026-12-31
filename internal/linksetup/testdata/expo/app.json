@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Drop",
+    "slug": "drop",
+    "version": "1.0.0",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.drop.app"
+    },
+    "android": {
+      "package": "com.drop.app",
+      "adaptiveIcon": { "backgroundColor": "#ffffff" }
+    },
+    "plugins": ["expo-router"]
+  }
+}

@@ -29,12 +29,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/clearlookhq/clearlook/internal/geo"
 	"github.com/clearlookhq/clearlook/internal/quota"
 	"github.com/clearlookhq/clearlook/internal/shields"
 	"github.com/clearlookhq/clearlook/internal/store"
 	"github.com/clearlookhq/clearlook/internal/ua"
+	"github.com/google/uuid"
 	"github.com/klauspost/compress/zstd"
 )
 
@@ -56,6 +56,12 @@ type Handler struct {
 	CollectorKey func(ctx context.Context, project int64) string
 	// Flags answers PostHog SDKs' /decide/ and /flags/ (feature flags PRD FX-5); nil = no flags
 	Flags func(ctx context.Context, project int64, ask FlagAsk) []FlagAnswer
+	// Org names the organisation behind the visitor's network for a site with the company view on
+	// ("" = none); only the name is kept, as $org, never the IP. nil = no company view
+	Org func(ctx context.Context, project int64, ip, country string) string
+	// Stored hears of every batch once it is safely queued (link webhooks, DL-22); it must return
+	// at once and not keep rows. nil = nobody
+	Stored func(project int64, rows []store.Event)
 
 	keys   sync.Map // key hash → cachedKey
 	enc    *zstd.Encoder
@@ -99,6 +105,7 @@ type batch struct {
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("OPTIONS /v1/", h.preflight)
 	mux.HandleFunc("POST /v1/b", h.batch)
+	mux.HandleFunc("POST /v1/lead", h.lead)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]string{"status": "ok"})
 	})
@@ -123,6 +130,7 @@ func problem(w http.ResponseWriter, status int, code, msg string, retryAfter int
 	if retryAfter > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
 	}
+	countRejected(code, 1)
 	writeJSON(w, status, map[string]any{"status": "error", "code": code, "message": msg})
 }
 
@@ -172,6 +180,7 @@ func (h *Handler) batch(w http.ResponseWriter, r *http.Request) {
 	// 1. key: an unknown key is 401, never a silent 200
 	key := keyFrom(r, b.WriteKey)
 	if key == "" {
+		noteBadKey(clientIP(r))
 		problem(w, 401, "invalid_key", "Send your write key as a Bearer token or ?key=.", 0)
 		return
 	}
@@ -182,6 +191,7 @@ func (h *Handler) batch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if info == nil {
+		noteBadKey(clientIP(r))
 		problem(w, 401, "invalid_key", "This write key is unknown or revoked.", 0)
 		return
 	}
@@ -211,6 +221,10 @@ func (h *Handler) ingest(w http.ResponseWriter, r *http.Request, b batch, info *
 	}
 	agentStr := agentOf(r)
 	agent := ua.Parse(agentStr)
+	org := ""
+	if h.Org != nil && !agent.IsBot {
+		org = h.Org(r.Context(), info.ProjectID, ip, country)
+	}
 	var rejected []rejection
 	excluded := 0
 	staged := make([]store.Event, 0, len(b.Events))
@@ -238,6 +252,11 @@ func (h *Handler) ingest(w http.ResponseWriter, r *http.Request, b batch, info *
 				props[k] = scrub.Filtered
 			}
 		}
+		// the organisation is ours to say, never the sender's
+		delete(props, "$org")
+		if org != "" {
+			props["$org"] = org
+		}
 		pageURL, _ := props["$current_url"].(string)
 		host := ""
 		if u, err := url.Parse(pageURL); err == nil && pageURL != "" {
@@ -249,6 +268,7 @@ func (h *Handler) ingest(w http.ResponseWriter, r *http.Request, b batch, info *
 		// the project's shields: its office, a country, a staging path (WA-14); left out, only tallied
 		if path, _ := props["$pathname"].(string); h.Shields.Match(r.Context(), info.ProjectID, shields.Hit{IP: ip, Country: country, Path: path, Host: host}) != 0 {
 			excluded++
+			countRejected("shielded", 1)
 			continue
 		}
 		refStr, _ := props["$referrer"].(string)
@@ -282,6 +302,9 @@ func (h *Handler) ingest(w http.ResponseWriter, r *http.Request, b batch, info *
 			// their own readers, left out of every count like bots
 			ev.IsBot = true
 		}
+		if agent.IsBot {
+			countRejected("bot", 1) // stored, marked, left out of every count
+		}
 		if e.UserID != nil {
 			ev.UserID = *e.UserID
 		}
@@ -295,6 +318,9 @@ func (h *Handler) ingest(w http.ResponseWriter, r *http.Request, b batch, info *
 			ev.Lib, ev.LibVersion = b.Lib.Name, b.Lib.Version
 		}
 		staged = append(staged, ev)
+	}
+	for _, x := range rejected {
+		countRejected(x.Code, 1)
 	}
 	if len(staged) == 0 && len(rejected) > 0 {
 		writeJSON(w, 400, map[string]any{"status": "error", "code": "all_events_invalid", "rejected": rejected})
@@ -368,7 +394,13 @@ func (h *Handler) store(ctx context.Context, batchID string, projectID int64, ro
 		batchID, projectID, "production", loc, len(rows), at); err != nil {
 		return err
 	}
-	return h.Queue.Push(ctx, store.QueueMessage{BatchID: batchID, ProjectID: projectID, Environment: "production", Kind: "events", Location: loc, Count: len(rows)})
+	if err := h.Queue.Push(ctx, store.QueueMessage{BatchID: batchID, ProjectID: projectID, Environment: "production", Kind: "events", Location: loc, Count: len(rows)}); err != nil {
+		return err
+	}
+	if h.Stored != nil {
+		h.Stored(projectID, rows)
+	}
+	return nil
 }
 
 func (h *Handler) lookup(ctx context.Context, key string) (*keyInfo, error) {

@@ -1,17 +1,22 @@
 import { motion } from 'motion/react'
 import { SendToAgent } from '../components/SendToAgent'
-import { useEffect, useState } from 'react'
-import { Check, Copy, CreditCard, Download } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Banknote, Check, CreditCard, Download, Footprints, HelpCircle, Share, UserRound, Wallet } from 'lucide-react'
 import { Button, buttonClass } from '@platform/ui/components/primitives'
 import { Input, Switch } from '@platform/ui/components/controls'
-import { PillSelect } from '@platform/ui/components/product'
+import { CopyButton, PillSelect } from '@platform/ui/components/product'
 import { IconToggle } from '@platform/ui/components/patterns'
+import { openCard, useCards } from '../components/sharecards/open'
 import { api, ApiError, put, useResource, type Project } from '../lib/api'
 import { navigate, setParams, useLocation } from '../lib/router'
+import { useSetup } from '../lib/setup'
 import { Dialog, Field, RadioCard } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { Loading } from '../components/Loading'
 import { FormError } from '../components/ErrorNote'
+import { DayBars, DayLine, MetricCard, changeOf } from '../components/MetricCards'
+import { Card } from '../components/Card'
+import { rowIcon } from '../components/SourceIcon'
 
 /* ─────────────────────────────────────────────────────────
  * REVENUE (revenue PRD 3)
@@ -28,8 +33,7 @@ import { FormError } from '../components/ErrorNote'
 
 const EASE = [0.32, 0.72, 0, 1] as const
 const COLUMN = 'mx-auto w-full max-w-[1120px] px-4 sm:px-8'
-const PANEL =
-  'bg-panel shadow-[0_0_0_1px_var(--neutral-6),inset_0_1px_0_var(--edge-hi),0_1px_2px_oklch(from_var(--shadow-ink)_l_c_h/0.07),0_2px_6px_-2px_oklch(from_var(--shadow-ink)_l_c_h/0.06)]'
+const PANEL = 'bg-panel shadow-[0_0_0_1px_var(--neutral-6),inset_0_1px_0_var(--edge-hi),0_1px_2px_oklch(from_var(--shadow-ink)_l_c_h/0.07),0_2px_6px_-2px_oklch(from_var(--shadow-ink)_l_c_h/0.06)]'
 
 type Row = {
   source: string
@@ -63,6 +67,8 @@ type Report = {
   connected: boolean
   any_payment: boolean
   answers: number
+  days: { date: string; revenue: number; customers: number; visitors: number }[]
+  prev?: { revenue: number; customers: number; visitors: number; revenue_per_visitor: number | null }
 }
 type Connection = { provider: string; mode: 'test' | 'live'; webhook_url: string; forward_url: string; secret_set: boolean; forward_set: boolean; last_event_at: string }
 
@@ -82,7 +88,6 @@ const fmt = (v: number, cur: string, small = false) => {
     return `${cur} ${Math.round(v).toLocaleString()}`
   }
 }
-const pct = (v: number) => `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%`
 
 export function RevenuePage({ project }: { project: Project }) {
   const { search } = useLocation()
@@ -99,32 +104,50 @@ export function RevenuePage({ project }: { project: Project }) {
   const params = new URLSearchParams({ from: day(from), to: day(to), model, ...(provider ? { provider } : {}), ...(gross ? { gross: '1' } : {}), ...(test ? { mode: 'test' } : {}) })
   const r = useResource<Report>(`/api/projects/${project.id}/revenue/report?${params}`)
   const rep = r.data
+  const site = useSetup(project.id)
   const admin = project.role === 'admin'
+  const cards = useCards(project)
 
   return (
     <div className="pb-24">
-      <header className={`${COLUMN} flex flex-wrap items-end justify-between gap-3 pt-8`}>
+      <header className={`${COLUMN} flex flex-wrap items-end justify-between gap-x-3 gap-y-4 pt-8`}>
         <div>
           <h1 className="text-xl leading-7 font-medium tracking-[-0.01em] text-fg-1">Revenue</h1>
           <p className="mt-0.5 text-md text-fg-3">Which sources and posts bring paying customers.</p>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          <IconToggle
-            value={model}
-            onChange={(v) => setParams({ model: v === 'first' ? null : v })}
-            items={[
-              { id: 'first', label: 'Found you' },
-              { id: 'last', label: 'Closed the sale' },
-            ]}
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          {rep?.any_payment && (
+            <a href={`/api/projects/${project.id}/revenue/payments.csv?${params}`} download className={buttonClass({ variant: 'ghost' })}>
+              <Download className="size-4" aria-hidden /> CSV
+            </a>
+          )}
+          {rep?.any_payment && cards && (
+            <Button variant="ghost" onClick={() => openCard({ type: 'revenue' })}>
+              <Share className="size-4" aria-hidden /> Share
+            </Button>
+          )}
+          {project.role !== 'viewer' && (
+            <Button variant="secondary" onClick={() => setSale(true)}>
+              Add a sale
+            </Button>
+          )}
+          {admin && (
+            <Button variant={rep?.connected ? 'secondary' : 'primary'} onClick={() => setSetup(true)}>
+              <CreditCard className="size-4" aria-hidden /> {rep?.connected ? 'Payment setup' : 'Connect payments'}
+            </Button>
+          )}
         </div>
       </header>
-      <p className={`${COLUMN} pt-2 text-right text-sm text-fg-4`}>{model === 'first' ? 'Credit goes to where each customer first came from.' : 'Credit goes to the last source before each payment.'}</p>
 
-      <div className={`${COLUMN} flex flex-wrap items-center gap-2 pt-4`}>
+      <div className={`${COLUMN} flex flex-wrap items-center gap-2 pt-5`}>
         <PillSelect label="Range" value={range} options={RANGES.map((x) => ({ id: x.id, label: x.label }))} onChange={(v) => setParams({ range: v === '30' ? null : v })} />
         {rep && rep.providers.length > 1 && (
-          <PillSelect label="Paid via" value={provider || 'all'} options={[{ id: 'all', label: 'Every provider' }, ...rep.providers.map((p) => ({ id: p, label: PROVIDER[p] ?? p }))]} onChange={(v) => setParams({ provider: v === 'all' ? null : v })} />
+          <PillSelect
+            label="Paid via"
+            value={provider || 'all'}
+            options={[{ id: 'all', label: 'Every provider' }, ...rep.providers.map((p) => ({ id: p, label: PROVIDER[p] ?? p }))]}
+            onChange={(v) => setParams({ provider: v === 'all' ? null : v })}
+          />
         )}
         <IconToggle
           value={gross ? 'gross' : 'net'}
@@ -134,23 +157,14 @@ export function RevenuePage({ project }: { project: Project }) {
             { id: 'gross', label: 'Before refunds' },
           ]}
         />
-        <IconToggle value={test ? 'test' : 'live'} onChange={(v) => setParams({ mode: v === 'test' ? 'test' : null })} items={[{ id: 'live', label: 'Live' }, { id: 'test', label: 'Test' }]} />
-        <span className="flex-1" />
-        {rep?.any_payment && (
-          <a href={`/api/projects/${project.id}/revenue/payments.csv?${params}`} download className={buttonClass({ variant: 'ghost' })}>
-            <Download className="size-4" aria-hidden /> CSV
-          </a>
-        )}
-        {project.role !== 'viewer' && (
-          <Button variant="ghost" onClick={() => setSale(true)}>
-            Add a sale
-          </Button>
-        )}
-        {admin && (
-          <Button variant="secondary" onClick={() => setSetup(true)}>
-            <CreditCard className="size-4" aria-hidden /> {rep?.connected ? 'Payment setup' : 'Connect payments'}
-          </Button>
-        )}
+        <IconToggle
+          value={test ? 'test' : 'live'}
+          onChange={(v) => setParams({ mode: v === 'test' ? 'test' : null })}
+          items={[
+            { id: 'live', label: 'Live' },
+            { id: 'test', label: 'Test' },
+          ]}
+        />
       </div>
 
       <div className={`${COLUMN} pt-5`}>
@@ -160,8 +174,8 @@ export function RevenuePage({ project }: { project: Project }) {
           </EmptyState>
         )}
         {r.loading && !rep && !r.error && <Loading label="Loading revenue" />}
-        {rep && !rep.any_payment && <FirstSteps connected={rep.connected} onSetup={admin ? () => setSetup(true) : undefined} agent={project.role !== 'viewer' ? project.id : undefined} />}
-        {rep && rep.any_payment && <Body rep={rep} provider={provider} projectId={project.id} query={params.toString()} admin={admin} />}
+        {rep && !rep.any_payment && <FirstSteps connected={rep.connected} seen={!!site?.recent_data} onSetup={admin ? () => setSetup(true) : undefined} agent={project.role !== 'viewer' ? project.id : undefined} />}
+        {rep && rep.any_payment && <Body rep={rep} provider={provider} projectId={project.id} query={params.toString()} admin={admin} model={model} rangeLabel={RANGES.find((x) => x.id === range)!.label} />}
       </div>
       {setup && <Setup project={project} onClose={() => (setSetup(false), r.reload())} />}
       {sale && <AddSale project={project} currency={rep?.currency ?? 'NGN'} onClose={() => (setSale(false), r.reload())} />}
@@ -169,27 +183,64 @@ export function RevenuePage({ project }: { project: Project }) {
   )
 }
 
-function Tiles({ rep }: { rep: Report }) {
+/** four small cards, each a number, its change and a chart of the range */
+function Metrics({ rep }: { rep: Report }) {
   const cur = rep.currency
-  const tiles = [
-    { label: 'Revenue', value: fmt(rep.revenue, cur) },
-    { label: 'Customers', value: rep.customers.toLocaleString() },
-    { label: 'Revenue per visitor', value: rep.revenue_per_visitor == null ? 'None yet' : fmt(rep.revenue_per_visitor, cur, true) },
+  const days = rep.days ?? []
+  const short = (v: number) => {
+    try {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, currencyDisplay: 'narrowSymbol', notation: 'compact', maximumFractionDigits: 1 }).format(v)
+    } catch {
+      return `${Math.round(v)}`
+    }
+  }
+  const vs = (before: number | null | undefined, f: (v: number) => string) => (before ? `${f(before)} the period before` : undefined)
+  const cards = [
+    <MetricCard
+      key="r"
+      icon={<Banknote />}
+      label="Revenue"
+      value={fmt(rep.revenue, cur)}
+      change={changeOf(rep.revenue, rep.prev?.revenue)}
+      vs={vs(rep.prev?.revenue, (v) => fmt(v, cur))}
+      chart={<DayBars label="Revenue" days={days.map((d) => ({ date: d.date, value: d.revenue }))} format={short} />}
+    />,
+    <MetricCard
+      key="c"
+      icon={<UserRound />}
+      label="Customers"
+      value={rep.customers.toLocaleString()}
+      change={changeOf(rep.customers, rep.prev?.customers)}
+      vs={vs(rep.prev?.customers, (v) => v.toLocaleString())}
+      chart={<DayLine label="Customers" running days={days.map((d) => ({ date: d.date, value: d.customers }))} />}
+    />,
+    <MetricCard
+      key="p"
+      icon={<Wallet />}
+      label="Revenue per visitor"
+      value={rep.revenue_per_visitor == null ? 'None yet' : fmt(rep.revenue_per_visitor, cur, true)}
+      change={changeOf(rep.revenue_per_visitor, rep.prev?.revenue_per_visitor)}
+      vs={vs(rep.prev?.revenue_per_visitor, (v) => fmt(v, cur, true))}
+      chart={<DayLine label="Revenue per visitor" days={days.map((d) => ({ date: d.date, value: d.visitors ? d.revenue / d.visitors : 0 }))} format={short} />}
+    />,
+    <MetricCard
+      key="v"
+      icon={<Footprints />}
+      label="Visitors"
+      value={rep.visitors.toLocaleString()}
+      change={changeOf(rep.visitors, rep.prev?.visitors)}
+      vs={vs(rep.prev?.visitors, (v) => v.toLocaleString())}
+      chart={<DayBars label="Visitors" days={days.map((d) => ({ date: d.date, value: d.visitors }))} />}
+    />,
   ]
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      {tiles.map((t, i) => (
-        <motion.div key={t.label} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE, delay: i * 0.05 }} className={`rounded-[12px] px-4 py-3.5 ${PANEL}`}>
-          <p className="text-sm text-fg-3">{t.label}</p>
-          <p className="tabular mt-1 text-2xl leading-8 font-medium tracking-[-0.01em] text-fg-1">{t.value}</p>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {cards.map((c, i) => (
+        <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE, delay: i * 0.05 }}>
+          {c}
         </motion.div>
       ))}
-      <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE, delay: 0.15 }} className="rounded-[12px] bg-pressed px-4 py-3.5">
-        <p className="text-sm text-fg-4">Seen on page, not yet confirmed</p>
-        <p className="tabular mt-1 text-lg leading-8 text-fg-3">
-          {fmt(rep.seen, cur)} <span className="text-sm text-fg-4">· {rep.seen_count}</span>
-        </p>
-      </motion.div>
+      {rep.seen_count > 0 && <p className="px-1 text-sm text-fg-4 sm:col-span-2 lg:col-span-4">{fmt(rep.seen, cur)} more seen on your pages, not yet confirmed by the payment provider.</p>}
     </div>
   )
 }
@@ -248,104 +299,144 @@ function AskSwitch({ projectId, admin }: { projectId: number; admin: boolean }) 
   )
 }
 
-function Body({ rep, provider, projectId, query, admin }: { rep: Report; provider: string; projectId: number; query: string; admin: boolean }) {
-  const [open, setOpen] = useState<string | null>(null)
-  const cur = rep.currency
-  const unknown = rep.sources.find((s) => s.source === 'Unknown')?.revenue ?? 0
-  const grid = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 px-4 md:grid-cols-[minmax(0,1.4fr)_80px_120px_110px_90px_minmax(0,1.1fr)_minmax(0,1fr)]'
+/** the Web page's Sources rows: a soft bar behind each row for its share, the numbers on the right */
+function ShareRow({ name, share, onClick, cells }: { name: string; share: number; onClick?: () => void; cells: ReactNode }) {
+  const icon = name === 'Unknown' ? <HelpCircle className="size-4 text-fg-4" strokeWidth={1.75} /> : rowIcon('source', name)
+  const Tag = onClick ? 'button' : 'div'
   return (
-    <>
-      <Tiles rep={rep} />
-      <div className="mt-3">
-        <AskSwitch projectId={projectId} admin={admin} />
-      </div>
-      {rep.currencies.length > 1 && <p className="mt-2 text-sm text-fg-4">Other currencies are shown in {cur} at each payment's day's rate.</p>}
-      <div className={`mt-6 overflow-hidden rounded-[12px] ${PANEL}`}>
-        <div className={`${grid} border-b border-[var(--neutral-5)] py-2.5 text-xs font-medium text-fg-4`}>
-          <span>Source</span>
-          <span className="hidden text-right md:block">Customers</span>
-          <span className="text-right">Revenue</span>
-          <span className="hidden text-right md:block">Per visitor</span>
-          <span className="hidden text-right md:block">Conversion</span>
-          <span className="hidden md:block">Paid via</span>
-          <span className="hidden md:block">Top campaign or page</span>
-        </div>
-        {!rep.sources.length && <p className="px-4 py-6 text-md text-fg-3">No confirmed payments in this range{provider ? ` through ${PROVIDER[provider] ?? provider}` : ''}.</p>}
-        {rep.sources.map((s, i) => (
-          <motion.div key={s.source} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE, delay: Math.min(i, 12) * 0.04 }} className="border-b border-[var(--neutral-5)] py-3 last:border-b-0">
-            <div className={`${grid} cursor-pointer`} role="button" tabIndex={0} onClick={() => setOpen(s.source)} onKeyDown={(e) => e.key === 'Enter' && setOpen(s.source)}>
-              <span className="min-w-0">
-                <span className="block truncate text-md text-fg-1">{s.source}</span>
-                <span className="block truncate text-sm text-fg-4 md:hidden">
-                  {s.customers} {s.customers === 1 ? 'customer' : 'customers'}
-                </span>
-              </span>
-              <span className="tabular hidden text-right text-md text-fg-2 md:block">{s.customers}</span>
-              <span className="tabular text-right text-md text-fg-1">
-                {fmt(s.revenue, cur)}
-                {s.renewals > 0 && <span className="block text-xs text-fg-4">{fmt(s.renewals, cur)} kept paying</span>}
-                {s.churned > 0 && (
-                  <span className="block text-xs text-fg-4">
-                    {s.churned} stopped paying
-                  </span>
-                )}
-              </span>
-              <span className="tabular hidden text-right text-md text-fg-2 md:block">{s.revenue_per_visitor != null ? fmt(s.revenue_per_visitor, cur, true) : ''}</span>
-              <span className="tabular hidden text-right text-md text-fg-2 md:block">{s.conversion != null ? pct(s.conversion) : ''}</span>
-              <span className="hidden flex-wrap gap-1 md:flex">
-                {Object.entries(s.paid_via).map(([p, n]) => (
-                  <button key={p} onClick={(e) => (e.stopPropagation(), setParams({ provider: provider === p ? null : p }))} className="rounded-full bg-pressed px-2 py-0.5 text-xs text-fg-2 transition-colors duration-150 hover-fine:bg-hover">
-                    {PROVIDER[p] ?? p} {n}
-                  </button>
-                ))}
-              </span>
-              <span className="hidden truncate text-sm text-fg-3 md:block">{s.top_campaign || s.top_page}</span>
-            </div>
-            {s.source === 'Unknown' && (
-              <p className="px-4 pt-1.5 text-sm text-pretty text-fg-4">These sales had no source. They often come from WhatsApp, DMs or a friend. Share a Clearlook link there to see them.</p>
-            )}
-            {Object.keys(s.said ?? {}).length > 0 && (
-              <p className="px-4 pt-1 text-sm text-fg-3">
-                Customers said:{' '}
-                {Object.entries(s.said)
-                  .sort((a, b) => b[1] - a[1])
-                  .slice(0, 3)
-                  .map(([k, n]) => `${k}${n > 1 ? ` ×${n}` : ''}`)
-                  .join(', ')}
-              </p>
-            )}
-          </motion.div>
-        ))}
-      </div>
-      {rep.revenue > 0 && unknown / rep.revenue > 0.3 && (
-        <p className="mt-3 text-sm text-pretty text-fg-3">
-          {Math.round((unknown / rep.revenue) * 100)}% of revenue has no source.{' '}
-          <button onClick={() => navigate(`/p/${projectId}/links?tab=templates`)} className="text-fg-1 underline decoration-[var(--neutral-7)] underline-offset-2 hover-fine:decoration-current">
-            Share Clearlook links on WhatsApp and Instagram
-          </button>{' '}
-          to see which post sold.
-        </p>
-      )}
-      {open && <SourceDrill projectId={projectId} source={open} query={query} currency={cur} onClose={() => setOpen(null)} />}
-      {rep.no_sales.length > 0 && (
-        <div className="mt-6">
-          <p className="px-1 text-sm font-medium text-fg-3">Sent visitors, no sales yet</p>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {rep.no_sales.map((s) => (
-              <li key={s.source} className="rounded-full bg-pressed px-3 py-1 text-sm text-fg-2">
-                {s.source} <span className="tabular text-fg-4">{s.visitors.toLocaleString()}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </>
+    <li className="border-b border-[var(--neutral-5)] last:border-0">
+      <Tag onClick={onClick} className={`group relative isolate flex h-[44px] w-full items-center gap-3 px-3.5 text-left ${onClick ? 'transition-colors duration-150 hover-fine:bg-surface' : ''}`}>
+        <span aria-hidden className="pointer-events-none absolute inset-[5px] -z-10">
+          <motion.span className="block h-full rounded-[5px] bg-[var(--neutral-3)]" initial={{ width: '0%' }} animate={{ width: `${Math.max(share * 100, 0.5)}%` }} transition={{ duration: 0.5, ease: EASE }} />
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-2.5 text-md text-fg-2 group-hover:text-fg-1">
+          {icon}
+          <span className="truncate">{name}</span>
+        </span>
+        {cells}
+      </Tag>
+    </li>
   )
 }
 
-function FirstSteps({ connected, onSetup, agent }: { connected: boolean; onSetup?: () => void; agent?: number }) {
+const Pill = ({ v }: { v: number }) => (
+  <span className="flex w-[58px] shrink-0 justify-end">
+    <span className="tabular rounded-full bg-raised px-2 py-0.5 text-xs text-fg-2 shadow-[inset_0_0_0_1px_var(--neutral-5)]">{(v * 100).toFixed(1)}%</span>
+  </span>
+)
+
+function Body({ rep, provider, projectId, query, admin, model }: { rep: Report; provider: string; projectId: number; query: string; admin: boolean; model: 'first' | 'last'; rangeLabel: string }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const cur = rep.currency
+  const unknown = rep.sources.find((s) => s.source === 'Unknown')?.revenue ?? 0
+  const top = Math.max(1, ...rep.sources.map((s) => s.revenue))
+  const total = rep.revenue || 1
+  const topV = Math.max(1, ...rep.no_sales.map((s) => s.visitors))
+  const allV = rep.no_sales.reduce((a, s) => a + s.visitors, 0) || 1
+  const head = 'flex h-[32px] items-center gap-3 border-b border-[var(--neutral-5)] px-3.5 text-xs text-fg-4'
+  return (
+    <div className="flex flex-col gap-3">
+      <Metrics rep={rep} />
+      {rep.currencies.length > 1 && <p className="px-1 text-sm text-fg-4">Other currencies are shown in {cur} at each payment's day's rate.</p>}
+
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <Card
+          label="Where the money came from"
+          title="Where the money came from"
+          action={
+            <span role="radiogroup" aria-label="Credit" className="flex items-center gap-3 text-md">
+              {(
+                [
+                  ['first', 'Found you', 'Credit goes to where each customer first came from.'],
+                  ['last', 'Closed the sale', 'Credit goes to the last source before each payment.'],
+                ] as const
+              ).map(([id, label, help]) => (
+                <button
+                  key={id}
+                  role="radio"
+                  aria-checked={model === id}
+                  title={help}
+                  onClick={() => setParams({ model: id === 'first' ? null : id })}
+                  className={`transition-colors duration-150 ${model === id ? 'text-fg-1' : 'text-fg-4 hover-fine:text-fg-2'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </span>
+          }
+        >
+          <div className={head}>
+            <span className="min-w-0 flex-1">Source</span>
+            <span className="hidden w-[72px] text-right sm:block">Customers</span>
+            <span className="w-[96px] text-right">Revenue</span>
+            <span className="w-[58px] text-right">Share</span>
+          </div>
+          {!rep.sources.length && <p className="px-3.5 py-4 text-sm text-fg-3">No confirmed payments in this range{provider ? ` through ${PROVIDER[provider] ?? provider}` : ''}.</p>}
+          <ul>
+            {rep.sources.map((s) => (
+              <ShareRow
+                key={s.source}
+                name={s.source}
+                share={s.revenue / top}
+                onClick={() => setOpen(s.source)}
+                cells={
+                  <>
+                    <span className="tabular hidden w-[72px] shrink-0 text-right text-md text-fg-3 sm:block">{s.customers.toLocaleString()}</span>
+                    <span className="tabular w-[96px] shrink-0 text-right text-md text-fg-1">{fmt(s.revenue, cur)}</span>
+                    <Pill v={s.revenue / total} />
+                  </>
+                }
+              />
+            ))}
+          </ul>
+          {rep.revenue > 0 && unknown / rep.revenue > 0.3 && (
+            <div className="mt-auto flex items-center gap-3 border-t border-[var(--neutral-5)] px-3.5 py-2.5">
+              <p className="min-w-0 flex-1 text-sm text-pretty text-fg-3">
+                <span className="tabular text-fg-1">{Math.round((unknown / rep.revenue) * 100)}%</span> has no source. It often comes from WhatsApp or DMs.
+              </p>
+              <Button size="sm" variant="secondary" onClick={() => navigate(`/p/${projectId}/links?tab=templates`)}>
+                Make a link
+              </Button>
+            </div>
+          )}
+        </Card>
+
+        <Card label="Sent visitors, no sales yet" title="Sent visitors, no sales yet">
+          <div className={head}>
+            <span className="min-w-0 flex-1">Source</span>
+            <span className="w-[64px] text-right">Visitors</span>
+            <span className="w-[58px] text-right">Share</span>
+          </div>
+          {!rep.no_sales.length && <p className="px-3.5 py-4 text-sm text-fg-3">Every source that sent visitors has made a sale.</p>}
+          <ul>
+            {rep.no_sales.map((s) => (
+              <ShareRow
+                key={s.source}
+                name={s.source}
+                share={s.visitors / topV}
+                cells={
+                  <>
+                    <span className="tabular w-[64px] shrink-0 text-right text-md text-fg-2">{s.visitors.toLocaleString()}</span>
+                    <Pill v={s.visitors / allV} />
+                  </>
+                }
+              />
+            ))}
+          </ul>
+        </Card>
+      </div>
+      {open && <SourceDrill projectId={projectId} source={open} query={query} currency={cur} onClose={() => setOpen(null)} />}
+
+      <AskSwitch projectId={projectId} admin={admin} />
+    </div>
+  )
+}
+
+function FirstSteps({ connected, seen, onSetup, agent }: { connected: boolean; /** visits arrived in the last 7 days */ seen: boolean; onSetup?: () => void; agent?: number }) {
   const steps = [
-    { title: 'Clearlook is installed', done: true, body: 'The script already notices Paystack payments on your pages.' },
+    seen
+      ? { title: 'Clearlook is installed', done: true, body: 'The script already notices Paystack payments on your pages.' }
+      : { title: 'Not seeing visits lately', done: false, body: 'Nothing has arrived from your site in 7 days. Check the script is still on your pages.' },
     { title: 'Connect Paystack or Stripe', done: connected, body: 'So refunds, renewals and the exact amounts count.' },
     { title: 'Waiting for the first payment', done: false, body: 'A test mode payment works too.' },
   ]
@@ -355,7 +446,9 @@ function FirstSteps({ connected, onSetup, agent }: { connected: boolean; onSetup
       <ol className="mt-4 flex flex-col gap-3">
         {steps.map((s, i) => (
           <li key={s.title} className="flex gap-3">
-            <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs ${s.done ? 'bg-[var(--orange-9,var(--accent-9))] text-white' : 'bg-pressed text-fg-3'}`}>{s.done ? <Check className="size-3.5" aria-hidden /> : i + 1}</span>
+            <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs ${s.done ? 'bg-[var(--orange-9,var(--accent-9))] text-white' : 'bg-pressed text-fg-3'}`}>
+              {s.done ? <Check className="size-3.5" aria-hidden /> : i + 1}
+            </span>
             <span>
               <span className="block text-md text-fg-1">{s.title}</span>
               <span className="block text-sm text-fg-3">{s.body}</span>
@@ -378,22 +471,10 @@ function FirstSteps({ connected, onSetup, agent }: { connected: boolean; onSetup
 }
 
 function CopyLine({ text, label }: { text: string; label: string }) {
-  const [done, setDone] = useState(false)
   return (
     <div className="flex items-center gap-2 rounded-[10px] bg-pressed py-1.5 pr-1.5 pl-3">
       <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-fg-1">{text}</code>
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={`Copy ${label}`}
-        onClick={() => {
-          navigator.clipboard?.writeText(text)
-          setDone(true)
-          setTimeout(() => setDone(false), 1500)
-        }}
-      >
-        {done ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-      </Button>
+      <CopyButton variant="ghost" size="sm" square text={text} label={`Copy ${label}`} />
     </div>
   )
 }
@@ -402,7 +483,18 @@ function CopyLine({ text, label }: { text: string; label: string }) {
 function Setup({ project, onClose }: { project: Project; onClose: () => void }) {
   const [prov, setProv] = useState<Prov>('paystack')
   return (
-    <Dialog open title="Payment setup" help="Clearlook never asks for a secret or API key." onClose={onClose} width={560} footer={<Button variant="secondary" onClick={onClose}>Done</Button>}>
+    <Dialog
+      open
+      title="Payment setup"
+      help="Clearlook never asks for a secret or API key."
+      onClose={onClose}
+      width={560}
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Done
+        </Button>
+      }
+    >
       <div className="mb-5">
         <PillSelect label="Provider" value={prov} onChange={(v) => setProv(v as Prov)} options={PROVIDERS.map((p) => ({ id: p.id, label: p.label }))} />
       </div>
@@ -415,9 +507,29 @@ type Prov = 'paystack' | 'stripe' | 'lemonsqueezy' | 'paddle' | 'polar' | 'flutt
 const PROVIDERS: { id: Prov; label: string; where?: string; events?: string; placeholder?: string; meta?: string }[] = [
   { id: 'paystack', label: 'Paystack' },
   { id: 'stripe', label: 'Stripe' },
-  { id: 'lemonsqueezy', label: 'Lemon Squeezy', where: 'Settings, Webhooks, add a webhook with a signing secret you choose.', events: 'order_created, order_refunded, subscription_payment_success, subscription_cancelled, subscription_payment_failed', meta: 'checkout[custom][clearlook_vid]' },
-  { id: 'paddle', label: 'Paddle', where: 'Developer tools, Notifications, new destination. Copy its secret key (pdl_ntfset_…).', events: 'transaction.completed, adjustment.created, adjustment.updated, subscription.canceled, transaction.payment_failed', placeholder: 'pdl_ntfset_…', meta: 'custom_data.clearlook_vid' },
-  { id: 'polar', label: 'Polar', where: 'Settings, Webhooks, add an endpoint (Raw format). Copy its secret.', events: 'order.paid, order.refunded, subscription.canceled, subscription.past_due', placeholder: 'whsec_…', meta: 'metadata.clearlook_vid' },
+  {
+    id: 'lemonsqueezy',
+    label: 'Lemon Squeezy',
+    where: 'Settings, Webhooks, add a webhook with a signing secret you choose.',
+    events: 'order_created, order_refunded, subscription_payment_success, subscription_cancelled, subscription_payment_failed',
+    meta: 'checkout[custom][clearlook_vid]',
+  },
+  {
+    id: 'paddle',
+    label: 'Paddle',
+    where: 'Developer tools, Notifications, new destination. Copy its secret key (pdl_ntfset_…).',
+    events: 'transaction.completed, adjustment.created, adjustment.updated, subscription.canceled, transaction.payment_failed',
+    placeholder: 'pdl_ntfset_…',
+    meta: 'custom_data.clearlook_vid',
+  },
+  {
+    id: 'polar',
+    label: 'Polar',
+    where: 'Settings, Webhooks, add an endpoint (Raw format). Copy its secret.',
+    events: 'order.paid, order.refunded, subscription.canceled, subscription.past_due',
+    placeholder: 'whsec_…',
+    meta: 'metadata.clearlook_vid',
+  },
   { id: 'flutterwave', label: 'Flutterwave', where: 'Settings, Webhooks: paste the address and set a Secret hash. Paste the same secret hash here.', events: 'charge.completed', meta: 'meta.clearlook_vid' },
 ]
 
@@ -449,7 +561,14 @@ function OtherSetup({ project, prov }: { project: Project; prov: Prov }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <IconToggle value={mode} onChange={(v) => setMode(v)} items={[{ id: 'test', label: 'Test mode' }, { id: 'live', label: 'Live mode' }]} />
+      <IconToggle
+        value={mode}
+        onChange={(v) => setMode(v)}
+        items={[
+          { id: 'test', label: 'Test mode' },
+          { id: 'live', label: 'Live mode' },
+        ]}
+      />
       <Field label={`1. Add this address in ${p.label}`} description={p.where}>
         {hook ? <CopyLine text={hook} label="webhook address" /> : <Loading label="Making the address" />}
       </Field>
@@ -552,21 +671,10 @@ ${PROMPT_HOW[prov]}
 Rules: never block or delay checkout if Clearlook isn't loaded; when the ids are missing, send nothing extra. Don't change prices, products or anything else about the checkout. For plain HTML forms that post to the server, add the attribute data-clearlook-checkout to the <form> and read the hidden clearlook_vid field it gets.`
 
 function AgentPrompt({ prov }: { prov: Prov }) {
-  const [done, setDone] = useState(false)
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-pressed px-3 py-2.5">
-      <span className="min-w-0 flex-1 text-sm text-pretty text-fg-2">Checkout built in your own code? Your coding agent can add the visitor in one step.</span>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => {
-          navigator.clipboard?.writeText(agentPrompt(prov))
-          setDone(true)
-          setTimeout(() => setDone(false), 1500)
-        }}
-      >
-        {done ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} Copy prompt for your coding agent
-      </Button>
+      <span className="min-w-0 flex-[1_1_220px] text-sm text-pretty text-fg-2">Checkout built in your own code? Your coding agent can add the visitor in one step.</span>
+      <CopyButton size="sm" text={() => agentPrompt(prov)} label="Copy prompt for your coding agent" />
     </div>
   )
 }
@@ -603,7 +711,14 @@ function StripeSetup({ project }: { project: Project }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <IconToggle value={mode} onChange={(v) => setMode(v)} items={[{ id: 'test', label: 'Test mode' }, { id: 'live', label: 'Live mode' }]} />
+      <IconToggle
+        value={mode}
+        onChange={(v) => setMode(v)}
+        items={[
+          { id: 'test', label: 'Test mode' },
+          { id: 'live', label: 'Live mode' },
+        ]}
+      />
       {cur?.secret_set && <p className="text-sm text-fg-3">{cur.last_event_at ? `Last heard from Stripe ${new Date(cur.last_event_at).toLocaleString()}.` : 'Set up. Nothing has arrived yet.'}</p>}
       <Field label="1. Add this endpoint in Stripe" description={`Developers, Webhooks, Add endpoint${mode === 'test' ? ' (in test mode)' : ''}.`}>
         {hook ? <CopyLine text={hook} label="webhook address" /> : <Loading label="Making the address" />}
@@ -768,12 +883,8 @@ function PaystackSetup({ project }: { project: Project }) {
                 <CopyLine text={fwd.key} label="key" />
                 <pre className="overflow-x-auto rounded-[10px] bg-pressed p-3 font-mono text-[12px] leading-5 text-fg-1">{snippet}</pre>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(snippet)}>
-                    <Copy className="size-4" aria-hidden /> Copy code
-                  </Button>
-                  <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(prompt)}>
-                    <Copy className="size-4" aria-hidden /> Copy prompt for your coding agent
-                  </Button>
+                  <CopyButton text={snippet} label="Copy code" />
+                  <CopyButton text={prompt} label="Copy prompt for your coding agent" />
                 </div>
               </>
             )}
@@ -824,7 +935,18 @@ function SourceDrill({ projectId, source, query, currency, onClose }: { projectI
   const d = r.data
   const groups = d ? (d.campaigns.length ? { title: 'Campaigns', rows: d.campaigns } : { title: 'Pages they first landed on', rows: d.pages }) : null
   return (
-    <Dialog open title={source} help="Where its money came from, and each customer's path." onClose={onClose} width={600} footer={<Button variant="secondary" onClick={onClose}>Close</Button>}>
+    <Dialog
+      open
+      title={source}
+      help="Where its money came from, and each customer's path."
+      onClose={onClose}
+      width={600}
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
       {r.loading && !d && <Loading label="Loading" />}
       {r.error && !d && <FormError error={r.error} />}
       {d && (

@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -40,6 +41,7 @@ type heatBody struct {
 	DH     int         `json:"dh"`
 	Clicks []heatClick `json:"clicks"`
 	Depth  float64     `json:"depth"`
+	Att    []float64   `json:"att"`    // seconds each twentieth of the page was on screen (script 0.4.1)
 	Layout []heatBox   `json:"layout"` // a wireframe, sent once per page and layout in a visit
 }
 
@@ -137,6 +139,22 @@ func (s *Service) heatIn(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Retry-After", "5")
 			send(w, 503, problem("unavailable", "Try again shortly."))
 			return
+		}
+	}
+	// attention: one row per page view, the twenty numbers kept as text ("3,5,0,...")
+	if len(b.Att) == 20 {
+		parts, any := make([]string, 20), false
+		for i, v := range b.Att {
+			v = max(0, min(v, 3600))
+			parts[i] = strconv.Itoa(int(v))
+			any = any || v > 0
+		}
+		if any {
+			if _, err := tx.ExecContext(r.Context(), ins, pid, now, path, bucket, b.VW, b.DH, "attention", 0, 0, "", "", strings.Join(parts, ","), 0, 0, 0, ""); err != nil {
+				w.Header().Set("Retry-After", "5")
+				send(w, 503, problem("unavailable", "Try again shortly."))
+				return
+			}
 		}
 	}
 	if len(b.Layout) > 0 {
@@ -339,6 +357,34 @@ func (s *Service) heatmap(w http.ResponseWriter, r *http.Request) {
 	out["elements"] = els
 	out["layers"] = layers
 	out["reach"] = reach
+	// attention: the average seconds each twentieth of the page was on screen, over the views that sent it
+	att := make([]float64, 20)
+	var attViews int64
+	if ar, err := s.Events.QueryContext(ctx, `SELECT container FROM heatmap_events WHERE `+base+` AND kind = 'attention' ORDER BY ts DESC LIMIT 20000`, args...); err == nil {
+		for ar.Next() {
+			var c string
+			if ar.Scan(&c) != nil {
+				continue
+			}
+			parts := strings.Split(c, ",")
+			if len(parts) != 20 {
+				continue
+			}
+			attViews++
+			for i, x := range parts {
+				n, _ := strconv.Atoi(x)
+				att[i] += float64(n)
+			}
+		}
+		ar.Close()
+	}
+	if attViews > 0 {
+		for i := range att {
+			att[i] = math.Round(10*att[i]/float64(attViews)) / 10
+		}
+		out["attention"] = att
+		out["attention_views"] = attViews
+	}
 	out["views"] = views
 	out["clicks"] = clicks
 	out["when"] = when

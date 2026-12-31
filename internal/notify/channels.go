@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"github.com/clearlookhq/clearlook/internal/safehttp"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/smtp"
@@ -20,6 +21,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/clearlookhq/clearlook/internal/mailtpl"
@@ -29,7 +31,7 @@ import (
 
 // Message is one notification, in words, before a channel formats it.
 type Message struct {
-	Event     string // alert.triggered | alert.resolved | alert.reminder | test
+	Event     string // alert.triggered | alert.resolved | alert.reminder | digest | test
 	AlertID   string
 	ProjectID int64
 	Severity  string
@@ -85,6 +87,34 @@ type Channel struct {
 type SMTP struct {
 	URL  string // smtp://user:pass@host:587 (STARTTLS) or smtps://user:pass@host:465 (TLS)
 	From string
+	// PerDay: how many this provider takes in a UTC day before mail goes to Next (0 = no cap)
+	PerDay int
+	// Next: the overflow provider (main PRD 34.4.4: Resend's free 100 a day, then Brevo's 300). It
+	// also takes over when this one refuses or fails, so a quota or an outage never stops sign-in codes.
+	Next *SMTP
+}
+
+// sentToday counts each provider's mail in the current UTC day (memory only: a restart may let a
+// provider take a few more than its cap, which its own refusal then sends on to the next)
+var (
+	sentMu    sync.Mutex
+	sentDay   string
+	sentCount = map[string]int{}
+)
+
+func used(url string) int {
+	sentMu.Lock()
+	defer sentMu.Unlock()
+	if d := time.Now().UTC().Format("2006-01-02"); d != sentDay {
+		sentDay, sentCount = d, map[string]int{}
+	}
+	return sentCount[url]
+}
+
+func count(url string) {
+	sentMu.Lock()
+	sentCount[url]++
+	sentMu.Unlock()
 }
 
 // Reply is what the provider said, for the delivery log; Permanent stops retries (e.g. 404, 410).
@@ -296,7 +326,10 @@ func toList(v any) []string {
 func sendMail(ctx context.Context, cfg SMTP, to []string, m Message) (Reply, error) {
 	label := map[string]string{"critical": "Critical alert", "warning": "Alert", "info": "Notice"}[m.Severity]
 	art := "radar"
+	button := "Open the alert"
 	switch m.Event {
+	case "digest":
+		label, art, button = "Summary", "activity", "Open in Clearlook"
 	case "alert.resolved":
 		label, art = "Fixed", "activity"
 	case "test":
@@ -306,7 +339,7 @@ func sendMail(ctx context.Context, cfg SMTP, to []string, m Message) (Reply, err
 		label = "Alert"
 	}
 	e := mailtpl.Email{Preheader: m.Summary, Label: label, Title: m.headline(), Body: []string{m.Summary}, Art: art,
-		Button: &mailtpl.Button{Label: "Open the alert", URL: m.Link}, Footnote: "You get this because this address is an alert channel for the project."}
+		Button: &mailtpl.Button{Label: button, URL: m.Link}, Footnote: "You get this because this address is an alert channel for the project."}
 	if m.AckURL != "" && m.Event != "alert.resolved" {
 		e.Button, e.Second = &mailtpl.Button{Label: "Acknowledge", URL: m.AckURL}, &mailtpl.Button{Label: "Open the alert", URL: m.Link}
 	}
@@ -323,6 +356,66 @@ func sendMail(ctx context.Context, cfg SMTP, to []string, m Message) (Reply, err
 // SendMail sends one email through the instance's SMTP server. The reply carries the server's own
 // words on failure, so a "send test" button can show them (28.4).
 func SendMail(ctx context.Context, cfg SMTP, to []string, subject, text, html string, headers map[string]string) (Reply, error) {
+	if cfg.URL == "" {
+		return Reply{Permanent: true}, errors.New("email is not set up on this server: start it with --smtp-url")
+	}
+	if len(to) == 0 {
+		return Reply{Permanent: true}, errors.New("no email address to send to")
+	}
+	var lastRep Reply
+	var lastErr error
+	nth := 0
+	for p := &cfg; p != nil; p, nth = p.Next, nth+1 {
+		if p.URL == "" || (p.PerDay > 0 && used(p.URL) >= p.PerDay && p.Next != nil) {
+			continue // this one's allowance is spent today: the next provider takes it
+		}
+		one := *p
+		if one.From == "" {
+			one.From = cfg.From
+		}
+		rep, err := sendOne(ctx, one, to, subject, text, html, headers)
+		if err == nil {
+			count(p.URL)
+			mailOutcome(map[bool]string{true: "sent_main", false: "sent_fallback"}[nth == 0])
+			return rep, nil
+		}
+		mailOutcome(map[bool]string{true: "failed_main", false: "failed_fallback"}[nth == 0])
+		lastRep, lastErr = rep, err
+		if p.Next != nil {
+			slog.Warn("email: provider failed, trying the next", "err", err)
+		}
+	}
+	if lastErr == nil {
+		lastErr = errors.New("every email provider has used its allowance for today")
+	}
+	mailOutcome("undelivered")
+	return lastRep, lastErr
+}
+
+// mail outcomes since the last read (admin spec AD-7, email health): sent by the main provider or the
+// fallback, a provider that failed, and messages no provider could send
+var mailCounts = struct {
+	sync.Mutex
+	n map[string]int64
+}{n: map[string]int64{}}
+
+func mailOutcome(k string) {
+	mailCounts.Lock()
+	mailCounts.n[k]++
+	mailCounts.Unlock()
+}
+
+// TakeMailCounts returns the outcomes since the last call, and starts again.
+func TakeMailCounts() map[string]int64 {
+	mailCounts.Lock()
+	out := mailCounts.n
+	mailCounts.n = map[string]int64{}
+	mailCounts.Unlock()
+	return out
+}
+
+// sendOne delivers through one provider
+func sendOne(ctx context.Context, cfg SMTP, to []string, subject, text, html string, headers map[string]string) (Reply, error) {
 	if cfg.URL == "" {
 		return Reply{Permanent: true}, errors.New("email is not set up on this server: start it with --smtp-url")
 	}

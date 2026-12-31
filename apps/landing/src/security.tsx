@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { Footer, Nav } from './Home'
 import './landing.css'
+import './card'
 
 /* clearlook.dev/security: how to report a problem (RFC 9116 points here), and what is true today
  * about how data is kept. Only facts that hold now; the full trust centre comes later. */

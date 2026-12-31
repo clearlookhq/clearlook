@@ -7,6 +7,8 @@ order: 1
 
 # Quickstart
 
+Building a mobile app? Start with [Flutter](/flutter), [Android](/android), [iOS](/ios) or [React Native](/react-native).
+
 ## With your AI coding tool (recommended)
 
 Paste this into Claude Code, Cursor, VS Code, Windsurf or any coding agent:

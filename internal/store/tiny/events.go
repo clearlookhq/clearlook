@@ -16,10 +16,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/duckdb/duckdb-go/v2"
-	"github.com/google/uuid"
 	"github.com/clearlookhq/clearlook/internal/migrate"
 	"github.com/clearlookhq/clearlook/internal/store"
+	"github.com/duckdb/duckdb-go/v2"
+	"github.com/google/uuid"
 )
 
 // Events is the embedded DuckDB EventStore (PRD 32.6.4 option A, chosen by the benchmark in 36).

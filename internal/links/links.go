@@ -28,10 +28,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/clearlookhq/clearlook/internal/capture"
 	"github.com/clearlookhq/clearlook/internal/store"
 	"github.com/clearlookhq/clearlook/internal/ua"
+	"github.com/google/uuid"
 )
 
 type Link struct {
@@ -49,6 +49,7 @@ type Link struct {
 	Status       string            `json:"status"`
 	FlagReason   string            `json:"flag_reason,omitempty"`
 	QRStyle      map[string]any    `json:"qr_style"`
+	App          *LinkApp          `json:"app,omitempty"` // opens an app (deep link); nil for a plain link
 	CreatedAt    string            `json:"created_at"`
 	UpdatedAt    string            `json:"updated_at"`
 }
@@ -58,13 +59,41 @@ type Service struct {
 	Capture *capture.Handler
 	Salts   *capture.Salts
 	BaseURL string // the instance's own address; its links live under /l/
-	SafeKey string // SAFE_BROWSING_API_KEY; scanning is off without it
+	RiskKey string // PLATFORM_WEBRISK_KEY (Google Web Risk); scanning is off without it
+	RiskURL string // tests point Web Risk elsewhere
+	// Screen checks each new destination site before its links open (DL-41); nil = off
+	Screen *Screening
+	// taps: running tests and applied winners, by app, phone and source (DL-44)
+	taps tapRoutes
+	// actions: each app domain's action list for AI assistants, from memory (DL-45)
+	actions actionsCache
 	// PageFor names the status page at an address, so reports about pages land too (PRD 34.4.7)
 	PageFor func(u *url.URL) string
+
+	// AppDomain is the shared parent of free app-link domains (PLATFORM_APP_LINK_DOMAIN, like
+	// "clearlook.link" gives yourapp.clearlook.link); empty means apps use their own domains only
+	AppDomain string
+	// CheckClient fetches for "Test my setup"; nil uses the guarded outbound client
+	CheckClient *http.Client
+	// KeyProject names the project of an SDK key; nil uses Capture.ProjectForKey
+	KeyProject func(r *http.Request, key string) (int64, error)
+	// FairUse: the hosted server's tap budget per project (fairuse.go); zero when self-hosted
+	FairUse FairUse
+	fair    fairState
+	// Seal and Open keep link webhook signing secrets sealed at rest (DL-21); nil keeps them as is
+	Seal func(string) []byte
+	Open func([]byte) (string, error)
+	// HookClient sends link webhooks; nil uses the guarded outbound client
+	HookClient *http.Client
+	hookPoke   chan struct{}
+	subs       hookSubs // which projects want which link events, kept 30 s (DL-22)
+
+	sites sync.Map // link domain → siteEntry, for the not-found page
 
 	mu      sync.RWMutex
 	cache   map[string]*cached // domain + "/" + slug
 	domains map[string]int64   // live hostnames → project
+	apps    *appIndex          // link apps by id and by domain (applinks.go)
 	clicks  chan click
 }
 
@@ -79,6 +108,10 @@ type click struct {
 }
 
 const negativeTTL = 30 * time.Second
+
+// HostedAppDomain: the free app-link domain on Clearlook's hosted server (yourapp.clearlook.link), kept
+// apart from clearlook.dev so spam on free links can't hurt the main site's name
+const HostedAppDomain = "clearlook.link"
 
 func now() time.Time         { return time.Now().UTC() }
 func iso(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
@@ -104,6 +137,10 @@ func (s *Service) Start(ctx context.Context) {
 	s.cache = map[string]*cached{}
 	s.clicks = make(chan click, 2048) // flushed every 2 s; beyond this, clicks are written directly
 	s.reloadDomains(ctx)
+	s.reloadApps(ctx)
+	s.loadBlocked(ctx)
+	s.loadRoutes(ctx) // DL-44: running tests and applied winners
+	s.warm(ctx)
 	go s.flush(ctx)
 	go s.rescans(ctx)
 }
@@ -142,9 +179,9 @@ func (s *Service) forget(domain, slug string) {
 
 func scanLink(sc interface{ Scan(...any) error }) (*Link, error) {
 	var l Link
-	var tags, utm, pass, qr string
+	var tags, utm, pass, qr, app string
 	var flag sql.NullString
-	err := sc.Scan(&l.ID, &l.ProjectID, &l.Domain, &l.Slug, &l.Destination, &l.Title, &tags, &l.Campaign, &utm, &l.RedirectType, &pass, &l.Status, &flag, &qr, &l.CreatedAt, &l.UpdatedAt)
+	err := sc.Scan(&l.ID, &l.ProjectID, &l.Domain, &l.Slug, &l.Destination, &l.Title, &tags, &l.Campaign, &utm, &l.RedirectType, &pass, &l.Status, &flag, &qr, &l.CreatedAt, &l.UpdatedAt, &app)
 	if err != nil {
 		return nil, err
 	}
@@ -152,6 +189,10 @@ func scanLink(sc interface{ Scan(...any) error }) (*Link, error) {
 	json.Unmarshal([]byte(utm), &l.UTM)
 	json.Unmarshal([]byte(pass), &l.Passthrough)
 	json.Unmarshal([]byte(qr), &l.QRStyle)
+	var la LinkApp
+	if json.Unmarshal([]byte(app), &la) == nil && la.AppID != "" {
+		l.App = &la
+	}
 	l.FlagReason = flag.String
 	if l.Tags == nil {
 		l.Tags = []string{}
@@ -165,18 +206,38 @@ func scanLink(sc interface{ Scan(...any) error }) (*Link, error) {
 	return &l, nil
 }
 
-const linkCols = `id, project_id, domain, slug, destination, title, tags, campaign, utm, redirect_type, passthrough, status, flag_reason, qr_style, created_at, updated_at`
+const linkCols = `id, project_id, domain, slug, destination, title, tags, campaign, utm, redirect_type, passthrough, status, flag_reason, qr_style, created_at, updated_at, app`
 
 func (s *Service) lookup(ctx context.Context, domain, slug string) *Link {
+	l, _ := s.lookupOrBusy(ctx, domain, slug)
+	return l
+}
+
+// lookupOrBusy also says when the database couldn't answer (P5): that is never remembered as
+// "no such link", and a link already in memory keeps working however long the database is away.
+func (s *Service) lookupOrBusy(ctx context.Context, domain, slug string) (*Link, bool) {
 	k := domain + "/" + slug
 	s.mu.RLock()
 	c, ok := s.cache[k]
 	s.mu.RUnlock()
 	if ok && (c.link != nil || time.Since(c.at) < negativeTTL) {
-		return c.link
+		return c.link, false
 	}
 	l, err := scanLink(s.db().QueryRowContext(ctx, `SELECT `+linkCols+` FROM links WHERE domain = ? AND slug = ? AND deleted_at IS NULL
 		AND NOT EXISTS (SELECT 1 FROM projects pr JOIN organisations o ON o.id = pr.organisation_id WHERE pr.id = links.project_id AND o.suspended_at IS NOT NULL)`, domain, slug))
+	if err != nil && err != sql.ErrNoRows { // QueryRow hands ErrNoRows back unwrapped
+		slog.Warn("links: lookup failed; not remembered", "domain", domain, "err", err)
+		return nil, true
+	}
+	if err == sql.ErrNoRows {
+		// a renamed link answers on its old names for good
+		l, err = scanLink(s.db().QueryRowContext(ctx, `SELECT `+linkCols+` FROM links WHERE id = (SELECT link_id FROM link_old_names WHERE domain = ? AND slug = ?) AND deleted_at IS NULL
+			AND NOT EXISTS (SELECT 1 FROM projects pr JOIN organisations o ON o.id = pr.organisation_id WHERE pr.id = links.project_id AND o.suspended_at IS NOT NULL)`, domain, slug))
+		if err != nil && err != sql.ErrNoRows {
+			slog.Warn("links: lookup failed; not remembered", "domain", domain, "err", err)
+			return nil, true
+		}
+	}
 	if err != nil {
 		l = nil
 	}
@@ -186,7 +247,7 @@ func (s *Service) lookup(ctx context.Context, domain, slug string) *Link {
 	}
 	s.cache[k] = &cached{link: l, at: time.Now()}
 	s.mu.Unlock()
-	return l
+	return l, false
 }
 
 /* ── the redirect ─────────────────────────────────────── */
@@ -203,6 +264,33 @@ func (s *Service) Redirect(next http.Handler) http.Handler {
 		s.mu.RUnlock()
 		var domain, slug string
 		switch {
+		case s.AppDomain != "" && host == s.AppDomain:
+			// the bare free app domain: who runs it, how to report abuse, security.txt (DL-46)
+			s.suffixHome(w, r)
+			return
+		case strings.HasPrefix(r.URL.Path, "/@") && (isLinkDomain || host == s.instanceHost()):
+			// a bio page and its buttons (link-in-bio): on this server and on the project's own domains
+			s.bio(w, r, host, isLinkDomain)
+			return
+		case isLinkDomain && isAuthPath(r.URL.Path):
+			// Firebase Auth's email links are never proxied (Deep Links PRD: what we must not break)
+			authNotHere(w)
+			return
+		case isLinkDomain && isLongLink(r):
+			// a Firebase long link, ?link=…&apn=… (DL-4)
+			s.mu.RLock()
+			p := s.domains[host]
+			s.mu.RUnlock()
+			s.longLink(w, r, host, p)
+			return
+		case isLinkDomain && isActionsPath(r.URL.Path):
+			// DL-45: the action list for AI assistants, from memory, like the association files
+			s.serveActions(w, r, host)
+			return
+		case isLinkDomain && isWellKnown(r.URL.Path):
+			// the files phones fetch to trust the domain for an app (MP-2): never redirected
+			s.wellKnown(w, r, host)
+			return
 		case isLinkDomain:
 			if strings.HasPrefix(r.URL.Path, "/_pl/") {
 				s.platformPath(w, r, host)
@@ -219,43 +307,87 @@ func (s *Service) Redirect(next http.Handler) http.Handler {
 			return
 		}
 		if slug == "" {
-			notFound(w)
+			notFoundTo(w, s.siteOf(r.Context(), domain))
 			return
 		}
-		l := s.lookup(r.Context(), domain, slug)
-		if l == nil || l.Status == "paused" {
-			notFound(w)
+		l, busy := s.lookupOrBusy(r.Context(), domain, slug)
+		if busy {
+			s.busy(w, domain)
 			return
+		}
+		if l == nil || l.Status == "paused" {
+			notFoundTo(w, s.siteOf(r.Context(), domain))
+			return
+		}
+		if l.App != nil && l.Status != "flagged" {
+			if a := s.apps.get(l.App.AppID); a != nil && a.ProjectID == l.ProjectID {
+				s.openApp(w, r, l, a)
+				return
+			}
+		}
+		if r.URL.Query().Get("d") == "1" && l.Status != "flagged" {
+			s.debugPage(w, r, l, nil, first(domain, s.instanceHost()))
+			return
+		}
+		s.follow(w, r, l)
+	})
+}
+
+// follow sends a visitor on to a link's destination and records the click without waiting. A bio
+// page's contact button also records a $contact with its channel and the page's path, never the
+// number, address or message it opens.
+func (s *Service) follow(w http.ResponseWriter, r *http.Request, l *Link) {
+	if l.Status == "flagged" {
+		// a Web Risk answer counts as unsafe only while it is fresh; an older one is asked again first
+		if isThreat(l.FlagReason) && !s.threatFresh(r.Context(), l.ID) {
+			switch s.recheckThreat(r.Context(), l.ID, l.Destination) {
+			case "clean":
+				l.Status, l.FlagReason = "active", ""
+			case "unknown":
+				beingChecked(w)
+				return
+			}
 		}
 		if l.Status == "flagged" {
 			http.Redirect(w, r, "/_pl/warning/"+l.ID, http.StatusFound)
 			return
 		}
-		dest := finalURL(l, r.URL.Query())
-		agent := ua.Parse(r.UserAgent())
-		preview := isPreview(r.UserAgent())
-		via := "link"
-		if r.URL.Query().Get("qr") == "1" {
-			via = "qr"
-		}
-		// record without waiting; a full buffer never blocks a redirect
-		ev := s.event(r, l, via, agent, preview || r.Method == http.MethodHead, dest)
-		select {
-		case s.clicks <- click{l.ProjectID, ev}:
-		default:
-			slog.Warn("links: click buffer full; writing directly")
-			go s.Capture.Store(context.Background(), l.ProjectID, []store.Event{ev})
-		}
-		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		w.Header().Set("X-Robots-Tag", "noindex")
-		if l.RedirectType == 301 {
-			w.Header().Set("Cache-Control", "public, max-age=3600")
-		} else {
-			w.Header().Set("Cache-Control", "private, no-store")
-		}
-		w.Header().Set("Location", dest)
-		w.WriteHeader(l.RedirectType)
-	})
+	}
+	dest := finalURL(l, r.URL.Query())
+	agent := ua.Parse(r.UserAgent())
+	preview := isPreview(r.UserAgent())
+	via := viaOf(r)
+	bot := preview || r.Method == http.MethodHead
+	ev := s.event(r, l, via, agent, bot, dest)
+	s.record(l.ProjectID, ev)
+	if ch := contactChannel(l); ch != "" && !ev.IsBot {
+		s.record(l.ProjectID, s.contactEvent(r, l, ch, agent, ev))
+	}
+	w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	w.Header().Set("X-Robots-Tag", "noindex")
+	if l.RedirectType == 301 {
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+	} else {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
+	w.Header().Set("Location", dest)
+	w.WriteHeader(l.RedirectType)
+}
+
+// record queues one event for the 2 s flush; a full buffer never blocks a redirect
+func (s *Service) record(pid int64, ev store.Event) {
+	if ev.Properties["$doctor_replay"] == true {
+		return // the link doctor's replay of a tap (doctor.go) is never a tap
+	}
+	if !s.keep(pid, &ev) {
+		return
+	}
+	select {
+	case s.clicks <- click{pid, ev}:
+	default:
+		slog.Warn("links: click buffer full; writing directly")
+		go s.Capture.Store(context.Background(), pid, []store.Event{ev})
+	}
 }
 
 // normalise: strip slashes at the ends, lower-case (printed links typed by hand still work)
@@ -266,6 +398,9 @@ func normalise(p string) string {
 // finalURL: the stored destination, then the link's UTMs (the destination's own win), then
 // allow-listed passthrough keys. Values are encoded; nothing can change scheme, host or path.
 func finalURL(l *Link, q url.Values) string {
+	if contactChannel(l) != "" {
+		return l.Destination // wa.me, tel:, mailto: and the like take no tags
+	}
 	u, err := url.Parse(l.Destination)
 	if err != nil {
 		return l.Destination
@@ -327,18 +462,29 @@ func (s *Service) event(r *http.Request, l *Link, via string, agent ua.Agent, bo
 	if u, err := url.Parse(r.Referer()); err == nil {
 		ref = strings.TrimPrefix(u.Hostname(), "www.")
 	}
-	country := strings.ToUpper(first(r.Header.Get("CF-IPCountry"), r.Header.Get("X-Country")))
-	if len(country) != 2 {
-		country = ""
+	country := countryOf(r)
+	class := visitorClass(r.UserAgent(), agent, r.Method == http.MethodHead)
+	if bot && class == "human" {
+		class = "bot"
 	}
-	return store.Event{
+	ev := store.Event{
 		ID: uuid.Must(uuid.NewV7()).String(), Event: "$link_click", Timestamp: at.UnixMilli(), ClientTimestamp: at.UnixMilli(), ReceivedAt: at.UnixMilli(), TsStatus: "ok",
 		DeviceID: device, TrackingMode: "consent_free", AccountIDs: map[string]string{},
 		Properties: map[string]any{"$link_id": l.ID, "$link_domain": first(l.Domain, s.instanceHost()), "$link_slug": l.Slug, "$link_via": via,
-			"$click_id": strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(b)), "$destination_host": destHost},
+			"$click_id": strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(b)), "$destination_host": destHost, "$visitor_class": class},
 		CountryCode: country, Browser: agent.Browser, BrowserVersion: agent.BrowserVersion, OS: agent.OS, OSVersion: agent.OSVersion, DeviceType: agent.DeviceType,
-		IsBot: bot || agent.IsBot, ReferrerDomain: ref, UTMSource: l.UTM["source"], UTMMedium: l.UTM["medium"], UTMCampaign: l.UTM["campaign"], Lib: "links",
+		IsBot: bot || agent.IsBot || class != "human", ReferrerDomain: ref, UTMSource: l.UTM["source"], UTMMedium: l.UTM["medium"], UTMCampaign: l.UTM["campaign"], Lib: "links",
 	}
+	if replaying(r.Context()) {
+		ev.Properties["$doctor_replay"] = true
+	}
+	// DL-45: a person an AI assistant sent (its referrer, or the utm_source assistants add); still a click
+	if class == "human" {
+		if name := aiReferrer(ref, r.URL.Query().Get("utm_source")); name != "" {
+			ev.Properties["$ai_referrer"] = name
+		}
+	}
+	return ev
 }
 
 // flush writes buffered clicks every 2 s, one batch per project.
@@ -366,18 +512,20 @@ func (s *Service) flush(ctx context.Context) {
 			}
 		case <-t.C:
 			write()
+			s.saveUsage(ctx)
 		}
 	}
 }
 
 /* ── /_pl/: warning, report ── */
 
-var page = template.Must(template.New("p").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Title}}</title>
-<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#fff;color:#111;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-main{width:min(440px,calc(100% - 32px))}h1{font-size:19px;margin:0 0 6px;letter-spacing:-.01em}p{color:#555;margin:0 0 14px}.host{font-family:ui-monospace,Menlo,monospace;color:#111}
-a.btn,button{display:inline-block;border:0;border-radius:9px;background:#2563eb;color:#fff;font:inherit;font-weight:500;padding:9px 14px;text-decoration:none;cursor:pointer}
-a.quiet{color:#555;margin-left:12px}select,input{font:inherit;padding:8px 10px;border:0;border-radius:8px;box-shadow:inset 0 0 0 1px #e5e7eb;width:100%;box-sizing:border-box;margin-bottom:10px}</style></head>
-<body><main>{{.Body}}</main></body></html>`))
+var page = template.Must(template.New("p").Funcs(template.FuncMap{"css": func() template.CSS { return template.CSS(lookCSS) }}).Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>{{.Title}}</title>
+<style>{{css}}
+main .body h1+p{margin-top:6px}main .body p{color:var(--fg3);margin:12px 0 0;text-wrap:pretty}
+main .body a.btn,main .body button{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:16px;border:0;border-radius:13px;background:var(--ink);color:var(--ink-fg);font:inherit;font-weight:550;text-decoration:none;cursor:pointer;transition:scale .15s cubic-bezier(.2,0,0,1)}
+main .body a.btn:active,main .body button:active{scale:.96}main .body a.quiet{display:block;text-align:center;margin-top:12px;color:var(--fg3)}
+main .body .foot{border:0;padding:16px 0 0;margin-top:16px}.host{font-weight:550;color:var(--fg)}</style></head>
+<body><main class="rim"><article class="card"><div class="body">{{.Body}}</div></article></main></body></html>`))
 
 func render(w http.ResponseWriter, status int, title string, body template.HTML) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -386,8 +534,58 @@ func render(w http.ResponseWriter, status int, title string, body template.HTML)
 	page.Execute(w, map[string]any{"Title": title, "Body": body})
 }
 
-func notFound(w http.ResponseWriter) {
-	errpage.Write(w, 404, errpage.Page{Art: errpage.NotFound, Title: "This link does not exist", Body: "It may have been mistyped, or removed by its owner."})
+func notFound(w http.ResponseWriter) { notFoundTo(w, "") }
+
+// notFoundTo: a link that doesn't exist has nothing to report, so reporting is a quiet text line.
+// On a customer's domain the button goes to their website; elsewhere it makes your own link.
+func notFoundTo(w http.ResponseWriter, site string) {
+	const own = "https://clearlook.dev/links"
+	report := `<p style="margin-top:16px;font-size:13px"><a href="/_pl/report" style="color:inherit">Report a problem</a></p>`
+	pg := errpage.Page{Art: errpage.NotFound, Title: "This link does not exist", Body: "It may have been mistyped, or removed by its owner.",
+		Button: &errpage.Button{Label: "Make your own link", Href: own},
+		Extra:  template.HTML(report)}
+	if u, err := url.Parse(site); err == nil && u.Host != "" {
+		pg.Button = &errpage.Button{Label: "Go to " + strings.TrimPrefix(u.Hostname(), "www."), Href: site}
+		pg.Extra = template.HTML(report + `<p style="margin-top:20px;font-size:13px">Make your own link with <a href="` + own + `" style="color:inherit;font-weight:550">Clearlook</a></p>`)
+	}
+	errpage.Write(w, 404, pg)
+}
+
+// siteOf is the website a customer's link domain sends people to: the site most of its live
+// links point at, kept for 10 minutes. "" for the instance's own /l/ links or a domain with none.
+func (s *Service) siteOf(ctx context.Context, domain string) string {
+	if domain == "" {
+		return ""
+	}
+	if v, ok := s.sites.Load(domain); ok {
+		if e := v.(siteEntry); time.Since(e.at) < 10*time.Minute {
+			return e.site
+		}
+	}
+	n := map[string]int{}
+	best := ""
+	if rows, err := s.db().QueryContext(ctx, `SELECT destination FROM links WHERE domain = ? AND status = 'active' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100`, domain); err == nil {
+		for rows.Next() {
+			var d string
+			if rows.Scan(&d) != nil {
+				continue
+			}
+			if u, err := url.Parse(d); err == nil && u.Host != "" && (u.Scheme == "https" || u.Scheme == "http") {
+				o := u.Scheme + "://" + u.Host
+				if n[o]++; n[o] > n[best] {
+					best = o
+				}
+			}
+		}
+		rows.Close()
+	}
+	s.sites.Store(domain, siteEntry{best, time.Now()})
+	return best
+}
+
+type siteEntry struct {
+	site string
+	at   time.Time
 }
 
 func (s *Service) platformPath(w http.ResponseWriter, r *http.Request, host string) {
@@ -405,14 +603,29 @@ func (s *Service) platformPath(w http.ResponseWriter, r *http.Request, host stri
 			render(w, 410, "Taken down", template.HTML(`<h1>This link was taken down</h1><p>It broke the rules of this server.</p><p><a class="btn" href="/">Go back</a></p>`))
 			return
 		}
-		u, _ := url.Parse(dest)
-		why := map[string]string{"phishing": "phishing", "malware": "malware", "unwanted": "unwanted software", "reports": "unsafe by several people"}[reason]
-		if why == "" {
-			why = "unsafe"
+		if reason == "in_review" {
+			// DL-41: a new site is checked before its links open
+			w.Header().Set("Retry-After", "600")
+			render(w, 503, "Being checked", template.HTML(`<h1>This link is being checked</h1><p>It goes to a site this server hasn't seen before, so it is checked before it opens. Try again a little later.</p><p><a class="btn" href="/">Go back</a></p>`))
+			return
 		}
-		body := template.HTML(fmt.Sprintf(`<h1>This link may be unsafe</h1><p>It was reported as %s. It leads to <span class="host">%s</span>.</p>%s<p><a class="btn" href="/">Go back</a><a class="quiet" href="/_pl/report?link=%s">Report a mistake</a></p>`,
-			template.HTMLEscapeString(why), template.HTMLEscapeString(u.Hostname()), map[bool]string{true: `<p style="font-size:13px">Advisory provided by Google.</p>`, false: ""}[reason == "phishing" || reason == "malware" || reason == "unwanted"], template.URLQueryEscaper(id)))
+		if isThreat(reason) && !s.threatFresh(r.Context(), id) {
+			// an old Web Risk answer is never shown as a warning: tap the link again to check now
+			beingChecked(w)
+			return
+		}
+		u, _ := url.Parse(dest)
+		said := map[string]string{"reports": "Several people reported it as possibly unsafe.", "blocked": "This server's owner marked the site as possibly unsafe."}[reason]
+		if isThreat(reason) {
+			said = "Google's Web Risk lists the page as " + threatWords(reason) + ". That is advice, not certain."
+		} else if said == "" {
+			said = "It was reported as possibly unsafe."
+		}
+		body := template.HTML(fmt.Sprintf(`<h1>This link may be unsafe</h1><p>%s It leads to <span class="host">%s</span>.</p>%s<p><a class="btn" href="/">Go back</a><a class="quiet" href="/_pl/report?link=%s">Report a mistake</a></p>`,
+			template.HTMLEscapeString(said), template.HTMLEscapeString(u.Hostname()), map[bool]string{true: `<p style="font-size:13px">Advisory provided by Google.</p>`, false: ""}[isThreat(reason)], template.URLQueryEscaper(id)))
 		render(w, 200, "Warning", body)
+	case strings.HasPrefix(p, "icon/"):
+		s.serveIcon(w, r, strings.TrimPrefix(p, "icon/"))
 	case p == "report":
 		s.report(w, r, host)
 	default:
@@ -476,6 +689,13 @@ func (s *Service) report(w http.ResponseWriter, r *http.Request, host string) {
 	render(w, 200, "Thank you", `<h1>Thank you</h1><p>We will look at it within a day.</p>`)
 }
 
+// beingChecked: the link's safety answer is old and Web Risk didn't answer now, so it neither opens
+// nor calls the page unsafe
+func beingChecked(w http.ResponseWriter) {
+	w.Header().Set("Retry-After", "120")
+	render(w, 503, "Being checked", template.HTML(`<h1>This link is being checked</h1><p>Its safety check is being run again. Try again in a minute or two.</p><p><a class="btn" href="/">Go back</a></p>`))
+}
+
 func (s *Service) setFlag(ctx context.Context, id, reason string) {
 	var domain, slug string
 	s.db().QueryRowContext(ctx, `SELECT domain, slug FROM links WHERE id = ?`, id).Scan(&domain, &slug)
@@ -484,6 +704,14 @@ func (s *Service) setFlag(ctx context.Context, id, reason string) {
 }
 
 /* ── small things ── */
+
+func countryOf(r *http.Request) string {
+	c := strings.ToUpper(first(r.Header.Get("CF-IPCountry"), r.Header.Get("X-Country")))
+	if len(c) != 2 {
+		return ""
+	}
+	return c
+}
 
 // clientIP is the address the request came from; forwarding headers count only from a trusted proxy
 func clientIP(r *http.Request) string { return clientip.Of(r) }

@@ -112,9 +112,7 @@ export function AIAgentsPage({ project }: { project: Project }) {
                   empty=""
                 />
               ) : (
-                <EmptyState size="inline" art="radar" title="No crawler reads yet" body="AI crawlers don't run your site's script, so your server tells Clearlook when one reads a page.">
-                  {canEdit && <SendToAgent projectId={project.id} feature="crawlers" compact />}
-                </EmptyState>
+                <EmptyState size="inline" art="radar" title="No crawler reads yet" body="AI crawlers don't run your site's script, so your server tells Clearlook when one reads a page." footer={canEdit && <SendToAgent projectId={project.id} feature="crawlers" compact />} />
               )}
             </Card>
             {d.pages.length > 0 && (

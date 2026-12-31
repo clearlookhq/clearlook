@@ -64,6 +64,8 @@ func undoOf(project int64, tool, ref string) (method, path string, body any) {
 		return "DELETE", base + "/links/" + e, nil
 	case "create_alert":
 		return "PATCH", base + "/alert-rules/" + e, map[string]any{"enabled": false}
+	case "create_share_card":
+		return "DELETE", base + "/share-cards/" + e, nil
 	case "annotate":
 		return "DELETE", base + "/notes/" + e, nil
 	}

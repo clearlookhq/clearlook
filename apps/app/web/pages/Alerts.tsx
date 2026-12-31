@@ -4,10 +4,10 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowUpRight, BellRing, Check, Plus, Send, Trash2 } from 'lucide-react'
 import { Button, Spinner } from '@platform/ui/components/primitives'
 import { Input, Switch } from '@platform/ui/components/controls'
-import { ActionMenu, PillSelect } from '@platform/ui/components/product'
+import { ActionMenu, PillSelect, TextTabs } from '@platform/ui/components/product'
 import { IconToggle } from '@platform/ui/components/patterns'
 import { api, del, patch, useResource, type ApiError, type Project } from '../lib/api'
-import { navigate } from '../lib/router'
+import { navigate, setParams, useLocation } from '../lib/router'
 import { Callout, Dialog, Field, RadioCard } from '../components/Dialog'
 import { CHANNEL_LOGOS } from '../components/ChannelLogos'
 import { PhonePair } from '../components/PhonePair'
@@ -24,6 +24,9 @@ import { ago } from '../lib/time'
  *   channels  "Where we tell you": Slack, Discord, Teams, Google Chat,
  *             Telegram, ntfy, email and webhooks; each with its state,
  *             last delivery and a Send test that shows the reply
+ *   tabs      Alerts, Rules (Tell me when) and Places (Where we tell
+ *             you), one at a time, kept in ?tab like Uptime's; back
+ *             from Add to Slack lands on Places
  *   motion    rows rise in on a 40 ms stagger; an opened row unfolds
  *             with its height on the iOS curve
  * ───────────────────────────────────────────────────────── */
@@ -43,7 +46,12 @@ const SEV = {
 }
 
 
+type Tab = 'inbox' | 'rules' | 'places'
+
 export function AlertsPage({ project }: { project: Project }) {
+  const { search } = useLocation()
+  const q = new URLSearchParams(search)
+  const tab: Tab = q.get('slack') ? 'places' : q.get('tab') === 'rules' ? 'rules' : q.get('tab') === 'places' ? 'places' : 'inbox'
   const [view, setView] = useState<'open' | 'all'>('open')
   const list = useResource<{ alerts: Alert[] }>(`/api/projects/${project.id}/alerts${view === 'all' ? '?status=all' : ''}`)
   useEffect(() => {
@@ -52,35 +60,53 @@ export function AlertsPage({ project }: { project: Project }) {
   }, [list.reload])
   const rows = list.data?.alerts ?? []
   const open = rows.filter((a) => a.status !== 'resolved').length
+  const can = project.role === 'admin' || project.role === 'editor'
+  const sub = {
+    inbox: list.data ? (open ? `${open} open.` : 'Nothing needs you right now.') : ' ',
+    rules: can ? 'What is worth a message. Switch off anything you do not need.' : 'What is worth a message here. Editors can change these.',
+    places: 'Every alert goes to each place at or above its level.',
+  }[tab]
   return (
     <div className="pb-24">
       <header className={`${COLUMN} flex flex-wrap items-center justify-between gap-3 pt-8`}>
         <div>
           <h1 className="text-xl leading-7 font-medium tracking-[-0.01em] text-fg-1">Alerts</h1>
-          <p className="mt-0.5 text-md text-fg-3">{list.data ? (open ? `${open} open.` : 'Nothing needs you right now.') : ' '}</p>
+          <p className="mt-0.5 text-md text-fg-3">{sub}</p>
         </div>
-        <IconToggle value={view} onChange={(v) => setView(v as 'open' | 'all')} items={[{ id: 'open', label: 'Open', count: view === 'open' && list.data ? open : undefined }, { id: 'all', label: 'All' }]} />
+        <IconToggle
+          value={tab}
+          onChange={(v) => setParams({ tab: v === 'inbox' ? null : v, slack: null })}
+          items={[
+            { id: 'inbox', label: 'Alerts', count: list.data && open ? open : undefined },
+            { id: 'rules', label: 'Rules' },
+            { id: 'places', label: 'Places' },
+          ]}
+        />
       </header>
 
-      <div className={`${COLUMN} pt-6`}>
-        {list.error && !list.data && (
-          <EmptyState art="error500" title="Alerts could not load" body={list.error.message}>
-            <Button onClick={list.reload}>Try again</Button>
-          </EmptyState>
-        )}
-        {list.loading && !list.data && !list.error && <Loading label="Loading alerts" />}
-        {list.data && !rows.length && <EmptyState art="streak" title="All quiet" body="When something breaks, it shows here and in the places below." />}
-        {rows.length > 0 && (
-          <ul className={`overflow-hidden rounded-[12px] ${PANEL}`}>
-            {rows.map((a, i) => (
-              <AlertRow key={a.id} a={a} i={i} project={project} onChanged={list.reload} />
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <TellMeWhen project={project} />
-      <Channels project={project} />
+      {tab === 'inbox' && (
+        <div className={`${COLUMN} pt-6`}>
+          <div className="mb-4">
+            <TextTabs value={view} onChange={(v) => setView(v as 'open' | 'all')} items={[{ id: 'open', label: 'Open' }, { id: 'all', label: 'All' }]} />
+          </div>
+          {list.error && !list.data && (
+            <EmptyState art="error500" title="Alerts could not load" body={list.error.message}>
+              <Button onClick={list.reload}>Try again</Button>
+            </EmptyState>
+          )}
+          {list.loading && !list.data && !list.error && <Loading label="Loading alerts" />}
+          {list.data && !rows.length && <EmptyState art="streak" title="All quiet" body="When something breaks, it shows here and reaches every place under Places." />}
+          {rows.length > 0 && (
+            <ul className={`overflow-hidden rounded-[12px] ${PANEL}`}>
+              {rows.map((a, i) => (
+                <AlertRow key={a.id} a={a} i={i} project={project} onChanged={list.reload} />
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {tab === 'rules' && <TellMeWhen project={project} />}
+      {tab === 'places' && <Channels project={project} />}
     </div>
   )
 }
@@ -125,11 +151,7 @@ function TellMeWhen({ project }: { project: Project }) {
   }
   const rules = r.data?.rules ?? []
   return (
-    <section className={`${COLUMN} pt-12`}>
-      <div className="mb-4">
-        <h2 className="text-lg text-fg-1">Tell me when</h2>
-        <p className="mt-0.5 text-md text-fg-3">{can ? 'What is worth a message. Switch off anything you do not need.' : 'What is worth a message here. Editors can change these.'}</p>
-      </div>
+    <section className={`${COLUMN} pt-6`}>
       {err && (
         <p role="alert" className="mb-3 text-sm text-danger-text">
           {err}
@@ -140,7 +162,7 @@ function TellMeWhen({ project }: { project: Project }) {
         <div className="flex flex-col gap-5">
           {GROUPS.map((g) => (
             <div key={g.id}>
-              <div className="mb-2 px-1 text-sm text-fg-4">{g.label}</div>
+              <div className="mb-2 text-sm text-fg-4">{g.label}</div>
               <ul className={`overflow-hidden rounded-[12px] ${PANEL}`}>
                 {rules
                   .filter((x) => x.group === g.id)
@@ -217,7 +239,7 @@ function AlertRow({ a, i, project, onChanged }: { a: Alert; i: number; project: 
   return (
     <motion.li initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE, delay: Math.min(i, 12) * 0.04 }} className="border-b border-[var(--neutral-5)] last:border-b-0">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors duration-[var(--dur-1)] has-[>button:first-child:hover]:bg-hover">
-        <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 text-left max-sm:basis-full">
           <span className="size-2.5 shrink-0 rounded-full" style={{ background: done ? 'var(--neutral-8)' : SEV[a.severity].color }} aria-label={SEV[a.severity].label} role="img" />
           <span className="min-w-0">
             <span className={`block truncate text-md ${done ? 'text-fg-3' : 'text-fg-1'}`}>{a.title}</span>
@@ -232,7 +254,7 @@ function AlertRow({ a, i, project, onChanged }: { a: Alert; i: number; project: 
           </span>
         </button>
         {canEdit && !done && (
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 max-sm:pl-[22px]">
             {a.status === 'triggered' && (
               <Button size="sm" variant="primary" leading={busy === 'ack' ? <Spinner size={12} /> : <Check />} disabled={!!busy} onClick={() => act('ack')}>
                 Acknowledge
@@ -369,24 +391,28 @@ function Channels({ project }: { project: Project }) {
     r.reload()
   }
   return (
-    <section className={`${COLUMN} pt-12`}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg text-fg-1">Where we tell you</h2>
-          <p className="mt-0.5 text-md text-fg-3">Every alert goes to each place at or above its level.</p>
-        </div>
-        {admin && (
+    <section className={`${COLUMN} pt-6`}>
+      {admin && list.length > 0 && (
+        <div className="mb-4 flex justify-end">
           <Button leading={<Plus />} onClick={() => setAdding(true)}>
             Add a place
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       {slackSaid && (
         <p className={`mb-4 rounded-[10px] px-3.5 py-2.5 text-md ${slackSaid === 'added' ? 'bg-positive-soft text-positive-text' : 'bg-[var(--neutral-2)] text-fg-2'}`}>
           {{ added: 'Slack is added. Alerts now reach that channel.', cancelled: 'Nothing was added to Slack.', expired: 'That took too long. Try Add to Slack again.' }[slackSaid] ?? 'Slack did not connect. Try again, or paste a webhook instead.'}
         </p>
       )}
-      {r.data && !list.length && <EmptyState size="inline" art="envelope" title="Nowhere yet" body="Add Slack, email or your phone so a down site reaches you." />}
+      {r.data && !list.length && (
+        <EmptyState art="envelope" title="Nowhere yet" body="Add Slack, email or your phone so a down site reaches you.">
+          {admin && (
+            <Button leading={<Plus />} onClick={() => setAdding(true)}>
+              Add a place
+            </Button>
+          )}
+        </EmptyState>
+      )}
       {list.length > 0 && (
         <ul className={`overflow-hidden rounded-[12px] ${PANEL}`}>
           {list.map((c) => {

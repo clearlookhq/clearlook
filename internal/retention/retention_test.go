@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/clearlookhq/clearlook/internal/store"
 	"github.com/clearlookhq/clearlook/internal/store/tiny"
+	"github.com/google/uuid"
 )
 
 func setup(t *testing.T) (*Service, context.Context) {

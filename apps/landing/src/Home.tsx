@@ -8,10 +8,10 @@ import { Mark } from '../../app/web/Mark'
 import { EASE, Reveal } from './parts'
 import { Groundwork } from './groundwork'
 import { AISection } from './ai'
-import { Built } from './built'
-import { Everything } from './everything'
-import { siClaude, siNextdotjs, siOpenai, siShopify, siSlack, siWebflow, siWordpress } from 'simple-icons'
-import { CELL, DotField, M, Showcase, Tiles } from './hero'
+import { siAndroid, siApple, siClaude, siFlutter, siNextdotjs, siOpenai, siReact, siShopify, siWordpress } from 'simple-icons'
+import { CELL, DotField, M, Tiles } from './hero'
+import { Later } from './later'
+import { shown } from './pre'
 import { gsap, still } from './smooth'
 
 /* ─────────────────────────────────────────────────────────
@@ -30,6 +30,11 @@ import { gsap, still } from './smooth'
  *             with reduced motion everything shows its end state
  * ───────────────────────────────────────────────────────── */
 
+// the heavy parts load after first paint (later.tsx): the app picture, the built scenes, every tool
+const showcase = () => import('./showcase').then((m) => m.Showcase)
+const built = () => import('./built').then((m) => m.Built)
+const everything = () => import('./everything').then((m) => m.Everything)
+
 const APP = 'https://app.clearlook.dev'
 const SIGNUP = `${APP}/signup`
 
@@ -42,6 +47,7 @@ export function Nav({ light = false }: { light?: boolean } = {}) {
   const [dark, setDark] = useState(!light)
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
+  const top = 0
   useLayoutEffect(() => {
     // paper as soon as the white demo card reaches the nav
     const card = document.getElementById('hero-card')
@@ -63,38 +69,73 @@ export function Nav({ light = false }: { light?: boolean } = {}) {
     ['Product', '/#everything'],
     ['Setup', '/#setup'],
     ['AI', '/#ai'],
-    ['Questions', '/#questions'],
+    ['Docs', 'https://docs.clearlook.dev'],
     ['Pricing', '/pricing'],
   ]
   return (
-    <header className={`fixed inset-x-0 top-0 z-30 transition-[background-color,box-shadow] duration-300 ${open ? 'bg-panel shadow-[0_1px_0_var(--neutral-4)]' : dark ? (scrolled ? 'bg-[oklch(0.17_0.045_258/0.6)] backdrop-blur-[10px]' : 'bg-transparent') : 'bg-[color-mix(in_oklab,var(--panel)_80%,transparent)] shadow-[0_1px_0_var(--neutral-4)] backdrop-blur-[10px]'}`}>
+    <header
+      style={top ? { top } : undefined}
+      className={`fixed inset-x-0 top-0 z-30 transition-[background-color,box-shadow] duration-300 ${open ? 'bg-panel shadow-[0_1px_0_var(--neutral-4)]' : dark ? (scrolled ? 'bg-[oklch(0.17_0.045_258/0.6)] backdrop-blur-[10px]' : 'bg-transparent') : 'bg-[color-mix(in_oklab,var(--panel)_80%,transparent)] shadow-[0_1px_0_var(--neutral-4)] backdrop-blur-[10px]'}`}
+    >
       <div className={`${wrap} flex h-16 items-center gap-6`}>
         <a href="/" className="flex items-center gap-2 rounded-[8px] outline-offset-4" aria-label="Clearlook home">
           <Mark size={24} />
           <span className={`text-[17px] leading-none font-semibold tracking-[-0.03em] transition-colors duration-300 ${dark && !open ? 'text-white' : 'text-fg-1'}`}>Clearlook</span>
+          <span
+            title="Clearlook is in public beta"
+            className={`ml-0.5 inline-flex h-5 items-center rounded-[6px] px-1.5 text-[11px] leading-none font-medium transition-colors duration-300 ${dark && !open ? 'bg-white/12 text-white/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.14)]' : 'bg-accent-soft text-accent-text'}`}
+          >
+            Beta
+          </span>
         </a>
         <nav aria-label="Main" className="ml-auto hidden items-center gap-1 md:flex">
           {links.map(([l, h]) => (
-            <a key={l} href={h} className={`rounded-[8px] px-2.5 py-1.5 text-md transition-colors duration-200 ${dark ? 'text-white/70 hover-fine:text-white' : 'text-fg-2 hover-fine:bg-hover hover-fine:text-fg-1'}`}>{l}</a>
+            <a key={l} href={h} className={`rounded-[8px] px-2.5 py-1.5 text-md transition-colors duration-200 ${dark ? 'text-white/70 hover-fine:text-white' : 'text-fg-2 hover-fine:bg-hover hover-fine:text-fg-1'}`}>
+              {l}
+            </a>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 md:ml-2">
-          <a href={APP} className={`max-sm:!hidden ${dark && !open ? 'rounded-[8px] px-3 py-1.5 text-md text-white hover-fine:bg-white/10' : buttonClass({ variant: 'ghost', size: 'md' })}`}>Sign in</a>
-          <a href={SIGNUP} className={dark && !open ? 'press rounded-[8px] bg-white px-3.5 py-1.5 text-md font-medium text-[oklch(0.25_0.06_255)] shadow-[0_1px_2px_oklch(0_0_0/0.2)] hover-fine:bg-white/90' : buttonClass({ variant: 'primary', size: 'md' })}>Start free</a>
-          <button type="button" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen((o) => !o)}
-            className={`press -mr-2 flex size-10 items-center justify-center rounded-[8px] md:hidden ${dark && !open ? 'text-white hover-fine:bg-white/10' : 'text-fg-1 hover-fine:bg-hover'}`}>
+          <a href={APP} className={`max-sm:!hidden ${dark && !open ? 'rounded-[8px] px-3 py-1.5 text-md text-white hover-fine:bg-white/10' : buttonClass({ variant: 'ghost', size: 'md' })}`}>
+            Sign in
+          </a>
+          <a
+            href={SIGNUP}
+            className={
+              dark && !open ? 'press rounded-[8px] bg-white px-3.5 py-1.5 text-md font-medium text-[oklch(0.25_0.06_255)] shadow-[0_1px_2px_oklch(0_0_0/0.2)] hover-fine:bg-white/90' : buttonClass({ variant: 'primary', size: 'md' })
+            }
+          >
+            Start free
+          </a>
+          <button
+            type="button"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            className={`press -mr-2 flex size-10 items-center justify-center rounded-[8px] md:hidden ${dark && !open ? 'text-white hover-fine:bg-white/10' : 'text-fg-1 hover-fine:bg-hover'}`}
+          >
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>
       </div>
       <AnimatePresence>
         {open && (
-          <motion.nav key="sheet" aria-label="Menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
-            className="h-[calc(100dvh-64px)] overflow-y-auto bg-panel md:hidden">
+          <motion.nav
+            key="sheet"
+            aria-label="Menu"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+            style={{ height: `calc(100dvh - ${64 + top}px)` }}
+            className="overflow-y-auto bg-panel md:hidden"
+          >
             <ul className={`${PAGE} flex flex-col pt-2`}>
               {[...links, ['Sign in', APP]].map(([l, h]) => (
                 <li key={l} className="border-b border-[var(--neutral-4)]">
-                  <a href={h} onClick={() => setOpen(false)} className="flex h-14 items-center text-[17px] text-fg-1">{l}</a>
+                  <a href={h} onClick={() => setOpen(false)} className="flex h-14 items-center text-[17px] text-fg-1">
+                    {l}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -120,8 +161,10 @@ function Hero() {
   useLayoutEffect(() => {
     if (still) return
     const ctx = gsap.context(() => {
-      gsap.from('[data-line]', { opacity: 0, y: 14, filter: 'blur(6px)', duration: 0.8, stagger: 0.1, ease: 'power3.out', delay: 0.1 })
-      gsap.from('[data-cta]', { opacity: 0, y: 8, duration: 0.6, ease: 'power3.out', delay: 0.55 })
+      // already on screen from the HTML: leave the words alone, bring in only what the copy left out
+      if (shown) gsap.from('[data-tiles]', { opacity: 0, duration: 0.6, ease: 'power2.out' })
+      else gsap.from('[data-line]', { opacity: 0, y: 14, filter: 'blur(6px)', duration: 0.8, stagger: 0.1, ease: 'power3.out', delay: 0.1 })
+      if (!shown) gsap.from('[data-cta]', { opacity: 0, y: 8, duration: 0.6, ease: 'power3.out', delay: 0.55 })
       gsap.from('[data-dots]', { opacity: 0, duration: 1.4, delay: 0.4 })
       gsap.from('[data-win="main"]', { opacity: 0, y: 60, duration: 1, ease: 'power3.out', delay: 0.35 })
       gsap.from('[data-win="slack"], [data-win="replay"], [data-win="term"]', { opacity: 0, y: 40, duration: 0.9, stagger: 0.12, ease: 'power3.out', delay: 0.7 })
@@ -135,30 +178,51 @@ function Hero() {
   }, [])
   return (
     <section ref={root} className="relative isolate overflow-hidden">
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,oklch(0.17_0.045_258)_0px,oklch(0.22_0.07_258)_380px,oklch(0.38_0.15_257)_640px,oklch(0.72_0.1_258)_860px,oklch(0.9_0.04_262)_1080px,oklch(0.93_0.03_262)_82%,var(--panel)_100%)]" />
-      <Tiles />
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,oklch(0.17_0.045_258)_0px,oklch(0.22_0.07_258)_380px,oklch(0.38_0.15_257)_640px,oklch(0.72_0.1_258)_860px,oklch(0.9_0.04_262)_1080px,oklch(0.93_0.03_262)_82%,var(--panel)_100%)]"
+      />
+      <div data-pre-drop className="contents">
+        <Tiles />
+      </div>
       <div className="relative mx-auto w-full" style={{ maxWidth: (M.c1 - M.c0 + 1) * CELL }}>
         <div className="flex flex-col justify-center px-10 sm:px-14" style={{ marginTop: M.r0 * CELL, height: (M.r1 - M.r0 + 1) * CELL }}>
           <div>
             <h1 className="text-[36px] leading-[1.04] font-medium tracking-[-0.045em] text-balance sm:text-[48px] lg:text-[56px]">
+              <span data-line className="mb-5 block font-mono text-[13px] leading-none font-normal tracking-[0.06em] text-white/60 uppercase">
+                Clearlook
+              </span>
               {LINES.map((l) => (
-                <span key={l} data-line className="block text-[oklch(0.7_0.04_258/0.55)]">{l}</span>
+                <span key={l} data-line className="block text-[oklch(0.7_0.04_258/0.55)]">
+                  {l}
+                </span>
               ))}
-              <span data-line className="block text-white">See your whole website clearly.</span>
+              <span data-line className="block text-white">
+                See your site and app clearly.
+              </span>
             </h1>
             <div data-cta className="mt-8 flex flex-wrap items-center gap-2">
-              <a href={SIGNUP} className="press inline-flex h-9 items-center rounded-[8px] bg-white px-3.5 text-md font-medium text-[oklch(0.22_0.06_258)] shadow-[0_1px_2px_oklch(0_0_0/0.25)] hover-fine:bg-white/90">Start free</a>
-              <a href="/self-host" className="press inline-flex h-9 items-center rounded-[8px] bg-white/10 px-3.5 text-md font-medium text-white shadow-[inset_0_0_0_1px_oklch(1_0_0/0.12)] hover-fine:bg-white/15">Self-host it</a>
+              <a href={SIGNUP} className="press inline-flex h-9 items-center rounded-[8px] bg-white px-3.5 text-md font-medium text-[oklch(0.22_0.06_258)] shadow-[0_1px_2px_oklch(0_0_0/0.25)] hover-fine:bg-white/90">
+                Start free
+              </a>
+              <a href="/self-host" className="press inline-flex h-9 items-center rounded-[8px] bg-white/10 px-3.5 text-md font-medium text-white shadow-[inset_0_0_0_1px_oklch(1_0_0/0.12)] hover-fine:bg-white/15">
+                Self-host it
+              </a>
               <span className="ml-2 hidden text-sm text-white/50 sm:inline">No card. No usage bills. Open source.</span>
             </div>
           </div>
         </div>
       </div>
-      <div data-dots className="pointer-events-none absolute inset-x-0 [mask-image:linear-gradient(to_bottom,#000_60%,transparent),linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)] [mask-composite:intersect]" style={{ top: (M.r1 + 1) * CELL - 150 }}>
+      <div
+        data-dots
+        data-pre-drop
+        className="pointer-events-none absolute inset-x-0 [mask-image:linear-gradient(to_bottom,#000_60%,transparent),linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)] [mask-composite:intersect]"
+        style={{ top: (M.r1 + 1) * CELL - 150 }}
+      >
         <DotField height={380} />
       </div>
       <div id="hero-card" className={`${wrap} relative mt-[72px] pb-24 sm:mt-[88px]`}>
-        <Showcase />
+        <Later id="showcase" load={showcase} />
       </div>
     </section>
   )
@@ -167,8 +231,8 @@ function Hero() {
 /* ── works with: ClickUp's row. A mono label, then the tools' own marks in one quiet grey,
  *    spread evenly. Simple Icons (CC0) for the marks; no pills, nothing moving. ── */
 
-const STACK = [siWordpress, siShopify, siWebflow, siNextdotjs, siSlack, siClaude, siOpenai]
-const NAMES: Record<string, string> = { OpenAI: 'ChatGPT', 'Next.js': 'Next.js' }
+const STACK = [siWordpress, siShopify, siNextdotjs, siFlutter, siApple, siAndroid, siReact, siClaude, siOpenai]
+const NAMES: Record<string, string> = { OpenAI: 'ChatGPT', 'Next.js': 'Next.js', Apple: 'iOS', React: 'React Native' }
 
 function WorksWith() {
   return (
@@ -197,7 +261,9 @@ function Cta() {
   return (
     <section data-nav-dark className="relative isolate overflow-hidden" style={{ minHeight: 8 * CELL }}>
       <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,var(--panel)_0%,oklch(0.9_0.04_262)_8%,oklch(0.6_0.13_256)_22%,oklch(0.3_0.1_258)_40%,oklch(0.2_0.06_258)_60%,oklch(0.17_0.045_258)_100%)]" />
-      <Tiles fadeTop />
+      <div data-pre-drop className="contents">
+        <Tiles fadeTop />
+      </div>
       <div className="relative mx-auto w-full" style={{ maxWidth: (M.c1 - M.c0 + 1) * CELL }}>
         <Reveal>
           {/* Attio's close: two centred lines and two quiet buttons, on our tiles */}
@@ -209,13 +275,17 @@ function Cta() {
             </h2>
             <p className="mt-4 text-[16px] text-white/55">Free to use. Free to self-host.</p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
-              <a href={SIGNUP} className="press inline-flex h-9 items-center rounded-[8px] bg-white px-3.5 text-md font-medium text-[oklch(0.22_0.06_258)] shadow-[0_1px_2px_oklch(0_0_0/0.25)] hover-fine:bg-white/90">Start free</a>
-              <a href="/self-host" className="press inline-flex h-9 items-center rounded-[8px] bg-white/10 px-3.5 text-md font-medium text-white shadow-[inset_0_0_0_1px_oklch(1_0_0/0.14)] hover-fine:bg-white/15">Self-host it</a>
+              <a href={SIGNUP} className="press inline-flex h-9 items-center rounded-[8px] bg-white px-3.5 text-md font-medium text-[oklch(0.22_0.06_258)] shadow-[0_1px_2px_oklch(0_0_0/0.25)] hover-fine:bg-white/90">
+                Start free
+              </a>
+              <a href="/self-host" className="press inline-flex h-9 items-center rounded-[8px] bg-white/10 px-3.5 text-md font-medium text-white shadow-[inset_0_0_0_1px_oklch(1_0_0/0.14)] hover-fine:bg-white/15">
+                Self-host it
+              </a>
             </div>
           </div>
         </Reveal>
       </div>
-      <div className="pointer-events-none relative -mt-24 [mask-image:linear-gradient(to_bottom,#000_60%,transparent),linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)] [mask-composite:intersect]">
+      <div data-pre-drop className="pointer-events-none relative -mt-24 [mask-image:linear-gradient(to_bottom,#000_60%,transparent),linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)] [mask-composite:intersect]">
         <DotField height={260} />
       </div>
     </section>
@@ -254,7 +324,10 @@ const FAQ: { group: string; items: [string, string][] }[] = [
     group: 'AI',
     items: [
       ['Which AI apps can I connect?', 'Claude, Claude Code, ChatGPT, Cursor, VS Code, Codex, Gemini CLI, and any app that supports MCP.'],
-      ['Can the AI change my settings or data?', 'Only if you allow it. By default it only reads, from the projects you pick. If you tick Make changes when you connect it, each change asks you first and shows what will change, and what it made can be undone for 7 days. You can disconnect it at once.'],
+      [
+        'Can the AI change my settings or data?',
+        'Only if you allow it. By default it only reads, from the projects you pick. If you tick Make changes when you connect it, each change asks you first and shows what will change, and what it made can be undone for 7 days. You can disconnect it at once.',
+      ],
     ],
   },
 ]
@@ -287,11 +360,18 @@ function Questions() {
           <Reveal className="px-6 pt-20 pb-6 sm:px-12 lg:px-[min(7vw,128px)] lg:py-32">
             <h2 className="text-[36px] leading-[1.08] font-medium tracking-[-0.035em] text-balance text-fg-1 sm:text-[48px]">Frequently asked questions</h2>
             <p className="mt-6 max-w-[440px] text-[17px] leading-[1.6] text-pretty text-fg-3">What Clearlook is, what it costs, and what happens to your visitors&rsquo; data.</p>
-            <p className="mt-8 text-[15px] text-fg-3">Something else? <a href="mailto:hello@clearlook.dev" className="text-fg-1 underline decoration-[var(--neutral-6)] underline-offset-[3px] hover-fine:decoration-fg-3">hello@clearlook.dev</a></p>
+            <p className="mt-8 text-[15px] text-fg-3">
+              Something else?{' '}
+              <a href="mailto:hello@clearlook.dev" className="text-fg-1 underline decoration-[var(--neutral-6)] underline-offset-[3px] hover-fine:decoration-fg-3">
+                hello@clearlook.dev
+              </a>
+            </p>
           </Reveal>
           <Reveal className="px-6 pb-20 sm:px-12 lg:px-[min(7vw,128px)] lg:py-[104px]">
             <div className="flex flex-col">
-              {QUESTIONS.map(([q, a], i) => <Question key={q} q={q} a={a} open={open === i} onToggle={() => setOpen(open === i ? -1 : i)} />)}
+              {QUESTIONS.map(([q, a], i) => (
+                <Question key={q} q={q} a={a} open={open === i} onToggle={() => setOpen(open === i ? -1 : i)} />
+              ))}
             </div>
           </Reveal>
         </div>
@@ -304,10 +384,56 @@ function Questions() {
 
 export function Footer() {
   const cols: [string, [string, string][]][] = [
-    ['Product', [['Web analytics', '/#everything'], ['Product analytics', '/#everything'], ['Replays', '/#everything'], ['Errors', '/#everything'], ['Uptime', '/#everything'], ['Security', '/#everything'], ['Links', '/#everything'], ['Alerts', '/#everything']]],
-    ['Get started', [['Start free', SIGNUP], ['Sign in', APP], ['Install guides', '/#setup'], ['AI connection', '/#ai'], ['Self-hosting', '/self-host']]],
-    ['Company', [['Contact', 'mailto:hello@clearlook.dev'], ['Questions', '/#questions'], ['Pricing', '/pricing'], ['Compare', '/compare'], ['Trust', '/trust'], ['Security', '/security']]],
-    ['Legal', [['Privacy', '/privacy'], ['Terms', '/terms'], ['Data processing', '/legal/dpa'], ['Sub-processors', '/legal/subprocessors'], ['Acceptable use', '/legal/acceptable-use']]],
+    [
+      'Product',
+      [
+        ['Free website check', '/check'],
+        ['Web analytics', '/#everything'],
+        ['Product analytics', '/#everything'],
+        ['Replays', '/#everything'],
+        ['Errors', '/#everything'],
+        ['Uptime', '/#everything'],
+        ['Security', '/#everything'],
+        ['Links', '/#everything'],
+        // unpublished until the Deep Links PRD is built (scripts/pages.mjs SHOW_LINK_PAGES)
+        ...(import.meta.env.DEV || import.meta.env.VITE_SHOW_LINK_PAGES === '1' ? ([['Firebase links switch', '/switch/firebase-dynamic-links']] as [string, string][]) : []),
+        ['Alerts', '/#everything'],
+      ],
+    ],
+    [
+      'Get started',
+      [
+        ['Start free', SIGNUP],
+        ['Sign in', APP],
+        ['Docs', 'https://docs.clearlook.dev'],
+        ['Quickstart', 'https://docs.clearlook.dev/quickstart'],
+        ['Install guides', '/#setup'],
+        ['AI connection', '/#ai'],
+        ['Self-hosting', '/self-host'],
+      ],
+    ],
+    [
+      'Company',
+      [
+        ['About', '/about'],
+        ['Contact', 'mailto:hello@clearlook.dev'],
+        ['Questions', '/#questions'],
+        ['Pricing', '/pricing'],
+        ['Compare', '/compare'],
+        ['Trust', '/trust'],
+        ['Security', '/security'],
+      ],
+    ],
+    [
+      'Legal',
+      [
+        ['Privacy', '/privacy'],
+        ['Terms', '/terms'],
+        ['Data processing', '/legal/dpa'],
+        ['Sub-processors', '/legal/subprocessors'],
+        ['Acceptable use', '/legal/acceptable-use'],
+      ],
+    ],
   ]
   return (
     <footer className="bg-[oklch(0.17_0.045_258)] pt-6 pb-10 text-white">
@@ -325,7 +451,11 @@ export function Footer() {
               <h3 className="text-sm text-white/45">{h}</h3>
               <ul className="mt-3 flex flex-col gap-2">
                 {links.map(([l, href]) => (
-                  <li key={l}><a href={href} className="text-md text-white/75 hover-fine:text-white">{l}</a></li>
+                  <li key={l}>
+                    <a href={href} className="text-md text-white/75 hover-fine:text-white">
+                      {l}
+                    </a>
+                  </li>
                 ))}
               </ul>
             </div>
@@ -333,26 +463,53 @@ export function Footer() {
         </div>
       </div>
       <div className={`${wrap} mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-6 text-sm text-white/45`}>
-        <a href="/privacy" className="hover-fine:text-white">Privacy</a>
-        <a href="/terms" className="hover-fine:text-white">Terms</a>
-        <a href="mailto:hello@clearlook.dev?subject=Abuse%20report" className="hover-fine:text-white">Report abuse</a>
+        <a href="/privacy" className="hover-fine:text-white">
+          Privacy
+        </a>
+        <a href="/terms" className="hover-fine:text-white">
+          Terms
+        </a>
+        <a href="mailto:hello@clearlook.dev?subject=Abuse%20report" className="hover-fine:text-white">
+          Report abuse
+        </a>
         <span className="ml-auto">© 2026 Clearlook</span>
       </div>
     </footer>
   )
 }
 
+/** what Clearlook is, in plain words, first in the page's HTML: Google's sign-in review and any
+ *  reader that only looks at the start of the HTML see it before anything else. On screen it is
+ *  moved to the very end (order-last), a quiet line under the footer in the footer's colour. */
+function About() {
+  return (
+    <div id="about" className="order-last -mt-4 bg-[oklch(0.17_0.045_258)] pb-10 text-white/40">
+      <p className={`${wrap} text-sm text-pretty`}>
+        Clearlook is a free, open source app for website and mobile app analytics, error tracking and uptime monitoring. Sign in with Google is used only to create your account. Clearlook uses Google APIs only for sign-in and to save your own data copy to Google Drive. It does not generate images or other AI content from Google data.{' '}
+        <a href="/privacy" className="text-white/80 underline decoration-white/30 underline-offset-[3px] hover-fine:text-white">
+          Privacy
+        </a>
+        {' · '}
+        <a href="/terms" className="text-white/80 underline decoration-white/30 underline-offset-[3px] hover-fine:text-white">
+          Terms
+        </a>
+      </p>
+    </div>
+  )
+}
+
 export function Home() {
   return (
-    <div className="min-h-dvh bg-panel text-fg-1 antialiased">
+    <div className="flex min-h-dvh flex-col bg-panel text-fg-1 antialiased">
+      <About />
       <Nav />
       <main>
         <Hero />
         <WorksWith />
         <Groundwork />
         <AISection />
-        <Built />
-        <Everything />
+        <Later id="built" load={built} />
+        <Later id="everything" load={everything} />
         <Questions />
         <Cta />
       </main>

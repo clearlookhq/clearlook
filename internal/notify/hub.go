@@ -52,6 +52,10 @@ type Signal struct {
 	Title     string
 	Summary   string
 	Link      string // path in the app, e.g. /p/1/uptime/mon_x
+	// Digest is a summary, not a problem (the weekly links summary, Deep Links DL-43): sent once to
+	// the chat and email Places whatever their lowest severity, never to pagers or phones, and kept
+	// closed so it never waits in the bell to be acknowledged. DedupKey keeps it to one per period.
+	Digest bool
 }
 
 type Hub struct {
@@ -119,7 +123,9 @@ func (h *Hub) poke() {
 // Emit takes a signal from a product.
 func (h *Hub) Emit(ctx context.Context, s Signal) {
 	var err error
-	if s.Firing {
+	if s.Digest {
+		err = h.digest(ctx, s)
+	} else if s.Firing {
 		err = h.fire(ctx, s)
 	} else {
 		err = h.resolve(ctx, s.ProjectID, s.DedupKey, "auto", s.Summary)
@@ -157,6 +163,7 @@ func (h *Hub) fire(ctx context.Context, s Signal) error {
 		if reopen {
 			tx.ExecContext(ctx, `UPDATE alerts SET status = 'triggered', count = count + 1, last_at = ?, summary = ?, resolved_at = NULL, resolve_reason = NULL, ack_by = NULL, ack_at = NULL WHERE id = ?`, iso(t), s.Summary, id)
 			h.event(ctx, tx, id, "reopened", "system", "", nil)
+			tx.ExecContext(ctx, `UPDATE inbox_state SET archived_at = NULL WHERE alert_id = ?`, id) // back in the bell
 		} else {
 			id = newID("alt_")
 			if _, err := tx.ExecContext(ctx, `INSERT INTO alerts (id, project_id, source, source_ref, dedup_key, severity, status, title, summary, links_json, first_at, last_at)
@@ -188,6 +195,44 @@ func (h *Hub) fire(ctx context.Context, s Signal) error {
 			tx.ExecContext(ctx, `UPDATE alerts SET next_renotify_at = ?, renotified = 0 WHERE id = ?`, iso(t.Add(renotifyEvery)), id)
 		}
 		return h.queue(ctx, tx, id, s.ProjectID, s.Severity, "alert.triggered", "instant")
+	})
+}
+
+// digest records a summary as a closed alert and sends it once (DedupKey: once per period)
+func (h *Hub) digest(ctx context.Context, s Signal) error {
+	return h.Meta.Tx(ctx, func(tx *sql.Tx) error {
+		var n int
+		tx.QueryRowContext(ctx, `SELECT count(*) FROM alerts WHERE project_id = ? AND dedup_key = ?`, s.ProjectID, s.DedupKey).Scan(&n)
+		if n > 0 {
+			return nil // this period's summary went already
+		}
+		t := iso(now())
+		id := newID("alt_")
+		links, _ := json.Marshal(map[string]string{"source": s.Link})
+		if _, err := tx.ExecContext(ctx, `INSERT INTO alerts (id, project_id, source, source_ref, dedup_key, severity, status, title, summary, links_json, first_at, last_at, resolved_at, resolve_reason)
+			VALUES (?, ?, ?, ?, ?, 'info', 'resolved', ?, ?, ?, ?, ?, ?, 'digest')`, id, s.ProjectID, s.Source, s.SourceRef, s.DedupKey, s.Title, s.Summary, string(links), t, t, t); err != nil {
+			return err
+		}
+		h.event(ctx, tx, id, "digest", "system", "", nil)
+		rows, err := tx.QueryContext(ctx, `SELECT id FROM notify_channels WHERE project_id = ? AND status <> 'disabled' AND kind NOT IN ('pagerduty','push')`, s.ProjectID)
+		if err != nil {
+			return err
+		}
+		var ids []string
+		for rows.Next() {
+			var c string
+			if rows.Scan(&c) == nil {
+				ids = append(ids, c)
+			}
+		}
+		rows.Close()
+		for _, c := range ids {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO notifications (id, alert_id, channel_id, purpose, event, status, next_attempt_at, created_at) VALUES (?, ?, ?, 'update', 'digest', 'queued', ?, ?)`,
+				newID("ntf_"), id, c, t, t); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }
 
@@ -413,6 +458,9 @@ func (h *Hub) message(ctx context.Context, alertID, event string) (Message, stri
 		}
 	}
 	m.InvestigateURL, m.ReplayURL, m.AskURL = followUps(base, m, links)
+	if event == "digest" && m.InvestigateURL != "" {
+		m.Link = m.InvestigateURL // a summary opens on its page, not as an alert
+	}
 	return m, "", nil
 }
 

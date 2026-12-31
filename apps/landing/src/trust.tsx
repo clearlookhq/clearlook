@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { Footer, Nav } from './Home'
 import './landing.css'
+import './card'
 
 /* clearlook.dev/trust (go-to-market PRD 6.5): the questions people ask before they put a script on a
  * live site. Only what is true of the free server today; each row is checked against the code. */
@@ -10,7 +11,7 @@ type Row = [string, string]
 const WHERE: Row[] = [
   ['The app and its data', 'A server in Iowa, United States (Google Cloud, us-central1). Backups are encrypted and kept with Cloudflare.'],
   ['Backups', 'Encrypted on the server before they leave, then kept in Cloudflare R2. The key is not kept with them.'],
-  ['Email', 'Sign-in codes and alerts are sent through Resend, in the United States. Only the address and the message go there.'],
+  ['Email', 'Sign-in codes and alerts are sent through Resend, in the United States, or through Brevo, in France, when Resend is unavailable. Only the address and the message go there.'],
   ['Your own copy', 'If you connect one (Google Drive, Cloudflare R2, Amazon S3, Backblaze B2), a copy of your data is written there too, in your account.'],
 ]
 

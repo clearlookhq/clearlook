@@ -1,0 +1,74 @@
+name: Clearlook release guard
+description: Fails the build when it drops a screen that live Clearlook app links still open, with how many links and taps last week.
+author: Clearlook
+branding:
+  icon: link
+  color: blue
+
+inputs:
+  api-key:
+    description: A Clearlook API key with a :read scope (a :write scope too for save). Put it in the repo's secrets.
+    required: true
+  project:
+    description: The project id, from Settings › Project.
+    required: true
+  host:
+    description: Your Clearlook server, when you run your own.
+    default: app.clearlook.dev
+  app:
+    description: The app's name, id, Android package or iOS bundle ID. Empty reads it from the code.
+    default: ""
+  working-directory:
+    description: The app's folder.
+    default: .
+  allow:
+    description: Screens this release drops on purpose, comma between, like /old/:id.
+    default: ""
+  save:
+    description: When the check passes, save the new screens. Turn it on for the main branch.
+    default: "false"
+  version:
+    description: The platform CLI version, like 0.1.15 or later. Empty takes the latest release.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install the platform CLI
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        REPO: clearlookhq/clearlook
+      run: |
+        set -euo pipefail
+        case "$(uname -m)" in x86_64|amd64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;; *) echo "::error::The release guard runs on amd64 or arm64 runners."; exit 1 ;; esac
+        case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) echo "::error::The release guard runs on Linux or Mac runners (runs-on: ubuntu-latest)."; exit 1 ;; esac
+        if [ -z "$VERSION" ]; then
+          VERSION=$(curl -fsSIL -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" | sed -n 's#.*/releases/tag/v\{0,1\}\([^/]*\)$#\1#p')
+        fi
+        VERSION=${VERSION#v}
+        name="clearlook-cli_${VERSION}_${os}_${arch}.tar.gz"
+        dir="$RUNNER_TEMP/clearlook-cli"
+        mkdir -p "$dir"
+        curl -fsSL "https://github.com/$REPO/releases/download/v$VERSION/$name" -o "$dir/$name"
+        curl -fsSL "https://github.com/$REPO/releases/download/v$VERSION/SHA256SUMS" -o "$dir/SHA256SUMS"
+        (cd "$dir" && grep " $name\$" SHA256SUMS | { if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi; } >/dev/null) || { echo "::error::The download does not match SHA256SUMS."; exit 1; }
+        tar -xzf "$dir/$name" -C "$dir"
+        echo "$dir" >> "$GITHUB_PATH"
+
+    - name: Check this build's screens against live links
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CLEARLOOK_API_KEY: ${{ inputs.api-key }}
+        CLEARLOOK_PROJECT: ${{ inputs.project }}
+        CLEARLOOK_HOST: ${{ inputs.host }}
+        CLEARLOOK_APP: ${{ inputs.app }}
+        ALLOW: ${{ inputs.allow }}
+        SAVE: ${{ inputs.save }}
+      run: |
+        set -euo pipefail
+        args=()
+        [ -n "$ALLOW" ] && args+=(--allow "$ALLOW")
+        [ "$SAVE" = true ] && args+=(--save)
+        platform links guard ${args[@]+"${args[@]}"}

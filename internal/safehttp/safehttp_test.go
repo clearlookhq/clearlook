@@ -32,6 +32,17 @@ func TestAddresses(t *testing.T) {
 		{"192.168.1.1", false, true},
 		{"100.64.0.1", false, true}, // CGNAT
 		{"fd00::1", false, true},
+		{"fec0::1", false, true},
+		{"::7f00:1", false, true},             // an old way to write 127.0.0.1
+		{"64:ff9b::a9fe:a9fe", false, true},   // NAT64 to cloud metadata
+		{"64:ff9b:1::7f00:1", false, true},    // local NAT64
+		{"2002:7f00:1::", false, true},        // 6to4 round 127.0.0.1
+		{"2001:0:a00:1::", false, true},       // Teredo
+		{"::ffff:0:7f00:1", false, true},      // SIIT
+		{"64:ff9b::a9fe:a9fe%1", false, true}, // a zone hides nothing
+		{"fe80::1%en0", false, false},
+		{"::1%lo0", false, true},
+		{"2001:4860:4860::8888", true, true}, // not Teredo
 	}
 	for _, c := range cases {
 		ip := netip.MustParseAddr(c.ip)

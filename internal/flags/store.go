@@ -277,6 +277,12 @@ func (s *Store) Restore(ctx context.Context, project, user int64, id, source str
 	return s.mark(ctx, project, user, id, source, "Restored", "", func(r *Row) { r.ArchivedAt, r.Enabled = "", false })
 }
 
+// Mark changes a flag through a function and saves it as one change (experiments use it to send
+// every exposure while running, and to roll out a winner)
+func (s *Store) Mark(ctx context.Context, project, user int64, id, source, summary string, change func(*Row)) (*Row, error) {
+	return s.mark(ctx, project, user, id, source, summary, "", change)
+}
+
 func (s *Store) mark(ctx context.Context, project, user int64, id, source, summary, comment string, change func(*Row)) (*Row, error) {
 	cur, err := s.Get(ctx, project, id)
 	if err != nil {

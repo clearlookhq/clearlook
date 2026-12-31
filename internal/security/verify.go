@@ -44,8 +44,8 @@ const (
 	oldTxtPrefix     = "platform-verification="
 	oldWellKnownPath = "/.well-known/platform-verification.txt"
 	oldMetaName      = "platform-verification"
-	maxMetaBytes  = 64 << 10
-	maxFileBytes  = 1 << 10
+	maxMetaBytes     = 64 << 10
+	maxFileBytes     = 1 << 10
 )
 
 // LockedChecks are the verified passive checks a site gets once its domain is proven.

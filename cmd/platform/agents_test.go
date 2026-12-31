@@ -1,16 +1,19 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/clearlookhq/clearlook/internal/auth"
@@ -88,6 +91,7 @@ func startAgents(t *testing.T) *agentEnv {
 	port := freePort(t)
 	base := "http://127.0.0.1:" + port
 	t.Setenv("PLATFORM_RATE_LIMITS", "off")
+	t.Setenv("PLATFORM_SAMPLE", "on") // the agents are tested against the sample project
 	t.Setenv("PLATFORM_ANOMALY_EVERY", "3s")
 	meta, _, err := tiny.OpenMeta(ctx, dir)
 	if err != nil {
@@ -159,7 +163,14 @@ func startAgents(t *testing.T) *agentEnv {
 		t.Fatalf("MCP connect: %v", err)
 	}
 	t.Cleanup(func() { cs.Close() })
-	return &agentEnv{base: base, key: key, other: other, project: "demo", shop: shop, write: write, svc: svc, session: cs}
+	return &agentEnv{base: base, key: key, other: other, project: "demo", shop: shop, write: write, svc: svc, session: cs, db: func() *tiny.Meta {
+		m, _, err := tiny.OpenMeta(ctx, dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { m.Close() })
+		return m
+	}}
 }
 
 // call runs one tool and returns its text, failing the test on an error result.
@@ -200,7 +211,7 @@ func TestAgentTools(t *testing.T) {
 		}
 	}
 	for _, want := range []string{"list_projects", "get_overview", "get_timeseries", "compare_periods", "breakdown", "get_funnel", "get_tracking_health",
-		"list_errors", "get_error", "get_error_impact", "list_replays", "get_replay_summary", "get_web_vitals", "list_releases", "list_incidents", "list_links", "query", "list_anomalies", "revenue_by_source", "revenue_by_post"} {
+		"list_errors", "get_error", "get_error_impact", "list_replays", "get_replay_summary", "get_web_vitals", "list_releases", "list_incidents", "list_links", "diagnose_site", "list_issues", "get_issue", "verify_issue", "query", "list_anomalies", "revenue_by_source", "revenue_by_post"} {
 		if have[want] == nil {
 			t.Errorf("missing tool %s", want)
 		}
@@ -278,6 +289,9 @@ func TestAgentTools(t *testing.T) {
 		{"get_web_vitals", map[string]any{"project": p}, "No page speed"},
 		{"list_incidents", map[string]any{"project": p}, ""},
 		{"list_links", map[string]any{"project": p}, ""},
+		{"diagnose_site", map[string]any{"project": p}, "Stages:"},
+		{"list_issues", map[string]any{"project": p}, "- C3: Links to your site show no picture"},
+		{"get_issue", map[string]any{"project": p, "id": "c3"}, "## Check your work"},
 		{"revenue_by_source", map[string]any{"project": p}, "customers in"},
 		{"revenue_by_post", map[string]any{"project": p}, "Revenue by campaign or post"},
 		{"list_replays", map[string]any{"project": p, "errors": true}, "recordings"},
@@ -666,6 +680,54 @@ func TestAgentWrites(t *testing.T) {
 	}
 	if out, _ := e.call(t, "list_projects", nil); !strings.Contains(out, "Blog") {
 		t.Errorf("the new site isn't listed:\n%s", out)
+	}
+	// a share card: preview says what it will show, a yes makes it, the app is named as its maker
+	db := e.db()
+	db.DB().Exec(`INSERT INTO share_milestones (project_id, metric, value, found_at) VALUES (?, 'visitors', 1000, ?)`, shopID, time.Now().UTC().Format(time.RFC3339))
+	if out, _ := e.call(t, "list_milestones", map[string]any{"project": "shop"}); !strings.Contains(out, "You just passed 1,000 visitors") {
+		t.Errorf("list_milestones: %s", out)
+	}
+	// a few days of visits first, or there is nothing to put on it
+	var evs []map[string]any
+	for i := 0; i < 40; i++ {
+		id := uuid.NewString()
+		evs = append(evs, map[string]any{"id": uuid.Must(uuid.NewV7()).String(), "event": "$pageview", "timestamp": time.Now().AddDate(0, 0, -i%5).Add(-time.Duration(i) * time.Minute).UTC().Format(time.RFC3339Nano),
+			"device_id": id, "session_id": id, "properties": map[string]any{"$pathname": "/", "$current_url": "https://shop.test/"}})
+	}
+	eb, _ := json.Marshal(map[string]any{"historical": true, "events": evs, "lib": map[string]string{"name": "web", "version": "0.4.0"}})
+	rq, _ := http.NewRequest("POST", e.base+"/v1/b", bytes.NewReader(eb))
+	rq.Header.Set("Authorization", "Bearer "+e.write)
+	rq.Header.Set("Content-Type", "application/json")
+	rq.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36")
+	if rs, err := http.DefaultClient.Do(rq); err != nil || rs.StatusCode >= 300 {
+		t.Fatalf("visits: %v %v", rs, err)
+	}
+	card := map[string]any{"project": "shop", "type": "single", "period": "30d", "look": "chart", "color": "green", "size": "square"}
+	for i := 0; i < 60; i++ { // until they are counted
+		if r, _ := e.session.CallTool(ctx, &sdk.CallToolParams{Name: "create_share_card", Arguments: card}); r != nil && !r.IsError {
+			break
+		}
+		time.Sleep(time.Second)
+	}
+	said, cr := e.call(t, "create_share_card", card)
+	if !strings.Contains(said, "public share card") || !strings.Contains(said, "isitors") {
+		t.Fatalf("create_share_card preview: %s", said)
+	}
+	cb, _ := json.Marshal(cr.StructuredContent)
+	json.Unmarshal(cb, &pp)
+	card["confirm"], card["confirm_token"] = true, pp.Result.Token
+	said, _ = e.call(t, "create_share_card", card)
+	at := regexp.MustCompile(`Picture: (\S+)`).FindStringSubmatch(said)
+	if at == nil {
+		t.Fatalf("create_share_card: %s", said)
+	}
+	if res, err := http.Get(at[1]); err != nil || res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/png" {
+		t.Errorf("its picture at %s: %v %v", at[1], res, err)
+	}
+	var app string
+	db.DB().QueryRow(`SELECT coalesce(made_by_app, '') FROM share_cards WHERE project_id = ?`, shopID).Scan(&app)
+	if app == "" {
+		t.Error("the card doesn't say an app made it")
 	}
 	// the sample is read-only
 	if out, _ := e.call(t, "create_goal", map[string]any{"project": "demo", "name": "X", "kind": "event", "match": "x"}); !strings.Contains(out, "read-only") {

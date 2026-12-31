@@ -1,0 +1,1 @@
+{"applinks":{"details":[{"appIDs":["A1B2C3D4E5.com.shop.app"],"components":[{"/":"/__/auth/*","exclude":true},{"/":"/_pl/*","exclude":true},{"/":"/@*","exclude":true},{"?":{"cl_to":"*"},"exclude":true},{"/":"*"}]}]}}

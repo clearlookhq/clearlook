@@ -26,6 +26,16 @@ type API struct {
 	S      *Service
 	Events store.EventStore
 	Who    func(*http.Request) int64
+	// KeyProjects lists the projects an API key works on (nil or empty for a person's session)
+	KeyProjects func(*http.Request) []int64
+	// Health is the daily link check (DL-26), shared so "Check now" alerts the same way
+	Health *Health
+	// Watch is the watcher (DL-43): open-rate drops, tap drops and the weekly summary
+	Watch *Watch
+	// Staff says whether a request comes from whoever runs the server (the /admin gate); nil = nobody
+	Staff func(*http.Request) bool
+	// PreviewClient fetches pages to draft previews (DL-37); nil uses the guarded public client
+	PreviewClient *http.Client
 }
 
 func send(w http.ResponseWriter, status int, v any) {
@@ -52,6 +62,7 @@ func (a *API) Mount(mux *http.ServeMux, guard Guard) {
 	p := "/api/projects/{id}/links"
 	mux.HandleFunc("GET "+p, guard("viewer", a.list))
 	mux.HandleFunc("POST "+p, guard("editor", a.create))
+	mux.HandleFunc("POST "+p+"/bulk", guard("editor", a.bulkCreate))
 	mux.HandleFunc("GET "+p+"/templates", guard("viewer", a.templates))
 	mux.HandleFunc("GET "+p+"/{lid}", guard("viewer", a.get))
 	mux.HandleFunc("PATCH "+p+"/{lid}", guard("editor", a.edit))
@@ -59,11 +70,21 @@ func (a *API) Mount(mux *http.ServeMux, guard Guard) {
 	mux.HandleFunc("GET "+p+"/{lid}/qr", guard("viewer", a.qr))
 	mux.HandleFunc("GET "+p+"/{lid}/stats", guard("viewer", a.stats))
 	mux.HandleFunc("GET "+p+"/{lid}/after", guard("viewer", a.after))
+	mux.HandleFunc("GET "+p+"/{lid}/explain", guard("viewer", a.explain))
+	mux.HandleFunc("GET "+p+"/{lid}/outcomes", guard("viewer", a.linkOutcomes))
+	mux.HandleFunc("GET "+p+"/{lid}/platforms", guard("viewer", a.v1Stats))
+	mux.HandleFunc("GET "+p+"/{lid}/health", guard("viewer", a.linkHealth))
+	mux.HandleFunc("GET "+p+"/{lid}/share", guard("viewer", a.share))
+	mux.HandleFunc("POST "+p+"/{lid}/health", guard("viewer", a.checkLinkHealth))
+	a.mountV1(mux, guard)
 	d := "/api/projects/{id}/link-domains"
 	mux.HandleFunc("GET "+d, guard("viewer", a.listDomains))
 	mux.HandleFunc("POST "+d, guard("admin", a.addDomain))
 	mux.HandleFunc("POST "+d+"/{host}/check", guard("admin", a.checkDomain))
 	mux.HandleFunc("DELETE "+d+"/{host}", guard("admin", a.removeDomain))
+	a.mountBio(mux, guard)
+	a.mountWhatsApp(mux, guard)
+	a.mountApps(mux, guard)
 }
 
 func (a *API) db() *sql.DB { return a.S.db() }
@@ -111,19 +132,34 @@ func randomSlug(n int) string {
 }
 
 func (a *API) slugFree(ctx context.Context, domain, slug string) bool {
+	return a.slugFreeIn(ctx, domain, slug, nil)
+}
+
+// slugFreeIn: free here and not already given out in the same batch
+func (a *API) slugFreeIn(ctx context.Context, domain, slug string, taken map[string]bool) bool {
+	if taken[domain+"/"+slug] {
+		return false
+	}
 	var one int
 	if a.db().QueryRowContext(ctx, `SELECT 1 FROM links WHERE domain = ? AND slug = ? AND deleted_at IS NULL`, domain, slug).Scan(&one) == nil {
+		return false
+	}
+	if a.db().QueryRowContext(ctx, `SELECT 1 FROM link_old_names WHERE domain = ? AND slug = ?`, domain, slug).Scan(&one) == nil {
 		return false
 	}
 	return a.db().QueryRowContext(ctx, `SELECT 1 FROM slug_holds WHERE domain = ? AND slug = ? AND until > ?`, domain, slug, iso(now())).Scan(&one) != nil
 }
 
 func (a *API) checkSlug(ctx context.Context, domain, slug string) (string, error) {
+	return a.checkSlugIn(ctx, domain, slug, nil)
+}
+
+func (a *API) checkSlugIn(ctx context.Context, domain, slug string, taken map[string]bool) (string, error) {
 	s := strings.ToLower(strings.Trim(strings.TrimSpace(slug), "/"))
 	if s == "" {
 		for _, n := range []int{7, 7, 7, 7, 7, 9} {
 			c := randomSlug(n)
-			if a.slugFree(ctx, domain, c) {
+			if a.slugFreeIn(ctx, domain, c, taken) {
 				return c, nil
 			}
 		}
@@ -134,6 +170,9 @@ func (a *API) checkSlug(ctx context.Context, domain, slug string) (string, error
 	}
 	if reserved[strings.SplitN(s, "/", 2)[0]] {
 		return "", errors.New("That name is reserved. Pick another.")
+	}
+	if taken[domain+"/"+s] {
+		return "", errors.New("That name is used by another row of this upload.")
 	}
 	if !a.slugFree(ctx, domain, s) {
 		return "", errors.New("That name is taken on this domain, or was used in the last 30 days.")
@@ -189,6 +228,9 @@ type input struct {
 	Template     string            `json:"template"`
 	Status       *string           `json:"status"` // active | paused
 	QRStyle      map[string]any    `json:"qr_style"`
+	App          *LinkApp          `json:"app"` // opens an app; {"app_id": ""} makes it a plain link again
+
+	source string // where an app link came from (api, fdl_import…); never read from the body
 }
 
 var utmKeys = map[string]bool{"source": true, "medium": true, "campaign": true, "term": true, "content": true}
@@ -218,24 +260,112 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) {
 		send(w, 400, problem("invalid_link", "Paste the page you want to share.", "destination"))
 		return
 	}
+	l, status, p := a.makeLink(r, pid(r), in)
+	if l == nil {
+		send(w, status, p)
+		return
+	}
+	send(w, 201, a.out(l))
+}
+
+// makeLink checks and saves one link; on failure it says the status and the problem to send.
+func (a *API) makeLink(r *http.Request, project int64, in input) (*Link, int, map[string]any) {
 	ctx := r.Context()
+	pl, prob := a.prepareLink(ctx, project, in, nil)
+	if prob != nil {
+		return nil, 400, prob
+	}
+	if ok, msg := a.roomToMake(ctx, project); !ok {
+		return nil, 429, problem("rate_limited", msg)
+	}
+	// app links are unlimited on the hosted server too (fair use counts taps, not links)
+	if ok, msg := quota.RoomInProject(ctx, a.db(), project, "links"); !ok && pl.app == nil {
+		return nil, 403, problem("quota_reached", msg)
+	}
+	if err := a.insertLink(ctx, a.db(), project, pl, a.who(r)); err != nil {
+		return nil, 400, problem("invalid_link", "That name was just taken. Try again.", "slug")
+	}
+	a.S.forget(pl.domain, pl.slug) // a cached "not found" must not linger
+	a.S.scanOne(ctx, pl.id, pl.dest)
+	if pl.app != nil {
+		// the platform pages are checked too (S3)
+		for _, f := range pl.pages() {
+			a.S.scanOne(ctx, pl.id, f)
+		}
+	}
+	l, err := scanLink(a.db().QueryRowContext(ctx, `SELECT `+linkCols+` FROM links WHERE id = ?`, pl.id))
+	if err != nil {
+		return nil, 500, problem("internal", "The link was saved but could not be read back. Try listing your links.")
+	}
+	return l, 201, nil
+}
+
+// prepared is a link that passed every check and has its id and name, not yet saved
+type prepared struct {
+	id, domain, slug, dest, title, campaign string
+	tags, utm, pass, appJSON                []byte
+	rt                                      int
+	app                                     *LinkApp
+}
+
+// pages: the app link's platform pages other than the destination, each scanned too (S3)
+func (p *prepared) pages() []string {
+	var out []string
+	if p.app == nil {
+		return out
+	}
+	for _, f := range []string{p.app.Android.Fallback, p.app.IOS.Fallback, p.app.IPadFallback, p.app.DesktopFallback} {
+		if f != "" && f != p.dest {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// prepareLink runs every check a new link needs, without saving it. taken holds the names
+// (domain + "/" + slug) already given out in the same batch; nil for a single link.
+func (a *API) prepareLink(ctx context.Context, project int64, in input, taken map[string]bool) (*prepared, map[string]any) {
+	if in.Destination == nil {
+		return nil, problem("invalid_link", "Paste the page you want to share.", "destination")
+	}
 	dest, err := a.S.checkDestination(*in.Destination)
 	if err != nil {
-		send(w, 400, problem("invalid_link", err.Error(), "destination"))
-		return
+		return nil, problem("invalid_link", err.Error(), "destination")
 	}
 	domain := ""
 	if in.Domain != nil {
 		domain = strings.ToLower(strings.TrimSpace(*in.Domain))
 	}
-	if !a.domainOK(ctx, pid(r), domain) {
-		send(w, 400, problem("invalid_link", "That domain is not live on this project yet.", "domain"))
-		return
-	}
-	slug, err := a.checkSlug(ctx, domain, deref(in.Slug))
+	app, domain, err := a.checkLinkApp(ctx, project, domain, dest, in.App)
 	if err != nil {
-		send(w, 400, problem("invalid_link", err.Error(), "slug"))
-		return
+		return nil, linkProblemOf(err)
+	}
+	// DL-36: a link to a screen the app doesn't have is stopped; imports keep what they bring
+	if app != nil && in.source != "import" && in.source != "fdl_import" && in.source != "fdl_shim" {
+		if x := a.S.appsNow().get(app.AppID); x != nil {
+			if err := a.S.checkRoute(ctx, x, dest); err != nil {
+				return nil, linkProblemOf(err)
+			}
+		}
+	}
+	if !a.domainOK(ctx, project, domain) {
+		return nil, problem("invalid_link", "That domain is not live on this project yet.", "domain")
+	}
+	slug, err := a.checkSlugIn(ctx, domain, deref(in.Slug), taken)
+	if err != nil {
+		return nil, problem("invalid_link", err.Error(), "slug")
+	}
+	if app != nil && strings.TrimSpace(deref(in.Slug)) == "" {
+		// an app link nobody named can't be guessed (S5): 12 characters
+		for i := 0; i < 5; i++ {
+			if c := randomSlug(12); a.slugFreeIn(ctx, domain, c, taken) {
+				slug = c
+				break
+			}
+		}
+	}
+	if taken != nil {
+		taken[domain+"/"+slug] = true
 	}
 	utm := cleanUTM(in.UTM)
 	campaign := deref(in.Campaign)
@@ -253,30 +383,43 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) {
 	if in.RedirectType != nil && (*in.RedirectType == 301 || *in.RedirectType == 307) {
 		rt = *in.RedirectType
 	}
-	tags, _ := json.Marshal(nonNil(in.Tags))
-	u, _ := json.Marshal(utm)
-	pass, _ := json.Marshal(nonNil(in.Passthrough))
-	if ok, msg := quota.RoomInProject(ctx, a.db(), pid(r), "links"); !ok {
-		send(w, 403, problem("quota_reached", msg))
-		return
-	}
-	id := newID("lnk_")
-	title := deref(in.Title)
-	var uid any
-	if a.Who != nil {
-		if v := a.Who(r); v != 0 {
-			uid = v
+	pl := &prepared{id: newID("lnk_"), domain: domain, slug: slug, dest: dest, title: deref(in.Title), campaign: campaign, rt: rt, app: app, appJSON: []byte("{}")}
+	pl.tags, _ = json.Marshal(nonNil(in.Tags))
+	pl.utm, _ = json.Marshal(utm)
+	pl.pass, _ = json.Marshal(nonNil(in.Passthrough))
+	if app != nil {
+		if in.source != "" {
+			app.Source = in.source
 		}
+		pl.appJSON, _ = json.Marshal(app)
 	}
-	if _, err := a.db().ExecContext(ctx, `INSERT INTO links (id, project_id, domain, slug, destination, title, tags, campaign, utm, redirect_type, passthrough, created_by, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, pid(r), domain, slug, dest, title, string(tags), campaign, string(u), rt, string(pass), uid, iso(now()), iso(now())); err != nil {
-		send(w, 400, problem("invalid_link", "That name was just taken. Try again.", "slug"))
-		return
+	return pl, nil
+}
+
+type execer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+// insertLink saves a prepared link
+func (a *API) insertLink(ctx context.Context, db execer, project int64, pl *prepared, uid any) error {
+	t := iso(now())
+	_, err := db.ExecContext(ctx, `INSERT INTO links (id, project_id, domain, slug, destination, title, tags, campaign, utm, redirect_type, passthrough, created_by, created_at, updated_at, app)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, pl.id, project, pl.domain, pl.slug, pl.dest, pl.title, string(pl.tags), pl.campaign, string(pl.utm), pl.rt, string(pl.pass), uid, t, t, string(pl.appJSON))
+	return err
+}
+
+func (a *API) linkProblem(w http.ResponseWriter, err error) { send(w, 400, linkProblemOf(err)) }
+
+func linkProblemOf(err error) map[string]any {
+	var re *routeError
+	if errors.As(err, &re) {
+		return problem("unknown_route", re.msg, "destination")
 	}
-	a.S.forget(domain, slug) // a cached "not found" must not linger
-	a.S.scanOne(ctx, id, dest)
-	l, _ := scanLink(a.db().QueryRowContext(ctx, `SELECT `+linkCols+` FROM links WHERE id = ?`, id))
-	send(w, 201, a.out(l))
+	var fe *fieldError
+	if errors.As(err, &fe) {
+		return problem("invalid_link", fe.msg, fe.field)
+	}
+	return problem("invalid_link", err.Error())
 }
 
 func deref(p *string) string {
@@ -319,21 +462,39 @@ func (a *API) edit(w http.ResponseWriter, r *http.Request) {
 			send(w, 400, problem("invalid_link", err.Error(), "destination"))
 			return
 		}
+		if dest != l.Destination && l.App != nil {
+			if x := a.S.appsNow().get(l.App.AppID); x != nil {
+				if err := a.S.checkRoute(ctx, x, dest); err != nil {
+					a.linkProblem(w, err)
+					return
+				}
+			}
+		}
 		if dest != l.Destination {
 			set("destination", dest)
 			defer a.S.scanOne(context.Background(), l.ID, dest)
 		}
 	}
 	if in.Slug != nil && strings.ToLower(strings.TrimSpace(*in.Slug)) != l.Slug {
+		want := strings.ToLower(strings.TrimSpace(*in.Slug))
+		var mine int
+		back := a.db().QueryRowContext(ctx, `SELECT 1 FROM link_old_names WHERE domain = ? AND slug = ? AND link_id = ?`, l.Domain, want, l.ID).Scan(&mine) == nil
+		if back { // going back to one of its own old names
+			a.db().ExecContext(ctx, `DELETE FROM link_old_names WHERE domain = ? AND slug = ?`, l.Domain, want)
+		}
 		slug, err := a.checkSlug(ctx, l.Domain, *in.Slug)
 		if err != nil {
+			if back {
+				a.db().ExecContext(ctx, `INSERT OR IGNORE INTO link_old_names (domain, slug, link_id, at) VALUES (?, ?, ?, ?)`, l.Domain, want, l.ID, iso(now()))
+			}
 			send(w, 400, problem("invalid_link", err.Error(), "slug"))
 			return
 		}
-		// the old name keeps pointing nowhere for 30 days; printed copies must not jump elsewhere
-		a.db().ExecContext(ctx, `INSERT OR REPLACE INTO slug_holds (domain, slug, until) VALUES (?, ?, ?)`, l.Domain, l.Slug, iso(now().Add(30*24*time.Hour)))
+		// the old name keeps opening this link for good: printed QR codes and posted links never break
+		a.db().ExecContext(ctx, `INSERT OR REPLACE INTO link_old_names (domain, slug, link_id, at) VALUES (?, ?, ?, ?)`, l.Domain, l.Slug, l.ID, iso(now()))
 		set("slug", slug)
 		a.S.forget(l.Domain, slug)
+		a.S.forget(l.Domain, l.Slug)
 	}
 	if in.Title != nil {
 		set("title", deref(in.Title))
@@ -363,6 +524,22 @@ func (a *API) edit(w http.ResponseWriter, r *http.Request) {
 		q, _ := json.Marshal(in.QRStyle)
 		set("qr_style", string(q))
 	}
+	if in.App != nil {
+		dest := l.Destination
+		if in.Destination != nil {
+			dest, _ = a.S.checkDestination(*in.Destination)
+		}
+		app, _, err := a.checkLinkApp(ctx, pid(r), l.Domain, dest, in.App)
+		if err != nil {
+			a.linkProblem(w, err)
+			return
+		}
+		j := []byte("{}")
+		if app != nil {
+			j, _ = json.Marshal(app)
+		}
+		set("app", string(j))
+	}
 	a.S.forget(l.Domain, l.Slug)
 	n, _ := scanLink(a.db().QueryRowContext(ctx, `SELECT `+linkCols+` FROM links WHERE id = ?`, l.ID))
 	send(w, 200, a.out(n))
@@ -377,6 +554,22 @@ func (a *API) remove(w http.ResponseWriter, r *http.Request) {
 	a.db().ExecContext(r.Context(), `UPDATE links SET deleted_at = ? WHERE id = ?`, iso(now()), l.ID)
 	a.db().ExecContext(r.Context(), `INSERT OR REPLACE INTO slug_holds (domain, slug, until) VALUES (?, ?, ?)`, l.Domain, l.Slug, iso(now().Add(30*24*time.Hour)))
 	a.S.forget(l.Domain, l.Slug)
+	// its old names stop with it, and are held like its name
+	if rows, err := a.db().QueryContext(r.Context(), `SELECT slug FROM link_old_names WHERE link_id = ?`, l.ID); err == nil {
+		var old []string
+		for rows.Next() {
+			var s string
+			if rows.Scan(&s) == nil {
+				old = append(old, s)
+			}
+		}
+		rows.Close()
+		for _, s := range old {
+			a.db().ExecContext(r.Context(), `INSERT OR REPLACE INTO slug_holds (domain, slug, until) VALUES (?, ?, ?)`, l.Domain, s, iso(now().Add(30*24*time.Hour)))
+			a.S.forget(l.Domain, s)
+		}
+		a.db().ExecContext(r.Context(), `DELETE FROM link_old_names WHERE link_id = ?`, l.ID)
+	}
 	send(w, 200, map[string]bool{"ok": true})
 }
 
@@ -461,7 +654,8 @@ func num(v any) int64 {
 
 func (a *API) list(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	sqlText := `SELECT ` + linkCols + ` FROM links WHERE project_id = ? AND deleted_at IS NULL`
+	// a bio page's buttons ("@handle/…") are kept on the Bio page tab and WhatsApp codes on theirs, not in this list
+	sqlText := `SELECT ` + linkCols + ` FROM links WHERE project_id = ? AND deleted_at IS NULL AND slug NOT LIKE '@%' AND tags NOT LIKE '%"whatsapp"%'`
 	args := []any{pid(r)}
 	if s := strings.TrimSpace(r.URL.Query().Get("q")); s != "" {
 		sqlText += ` AND (slug LIKE ? OR destination LIKE ? OR title LIKE ? OR campaign LIKE ?)`
@@ -490,13 +684,13 @@ func (a *API) list(w http.ResponseWriter, r *http.Request) {
 	rows.Close()
 	if len(ids) > 0 {
 		start := now().Truncate(24*time.Hour).AddDate(0, 0, -13)
-		for _, row := range a.q(r, `SELECT `+linkIDExpr+` AS id, count(*) AS n FROM events WHERE project_id = ? AND event = '$link_click' AND NOT is_bot AND timestamp >= ? AND list_contains(?, `+linkIDExpr+`) GROUP BY 1`,
+		for _, row := range a.q(r, `SELECT `+linkIDExpr+` AS id, `+tapCount+` AS n FROM events WHERE project_id = ? AND event = '$link_click' AND NOT is_bot AND timestamp >= ? AND list_contains(?, `+linkIDExpr+`) GROUP BY 1`,
 			uint64(pid(r)), now().AddDate(0, 0, -30), ids) {
 			if m := idx[fmt.Sprint(row["id"])]; m != nil {
 				m["clicks_30d"] = num(row["n"])
 			}
 		}
-		for _, row := range a.q(r, `SELECT `+linkIDExpr+` AS id, date_diff('day', CAST(? AS TIMESTAMP), date_trunc('day', timestamp)) AS d, count(*) AS n FROM events
+		for _, row := range a.q(r, `SELECT `+linkIDExpr+` AS id, date_diff('day', CAST(? AS TIMESTAMP), date_trunc('day', timestamp)) AS d, `+tapCount+` AS n FROM events
 			WHERE project_id = ? AND event = '$link_click' AND NOT is_bot AND timestamp >= ? AND list_contains(?, `+linkIDExpr+`) GROUP BY 1, 2`, start, uint64(pid(r)), start, ids) {
 			if m := idx[fmt.Sprint(row["id"])]; m != nil {
 				if d := num(row["d"]); d >= 0 && d < 14 {
@@ -518,7 +712,9 @@ func (a *API) list(w http.ResponseWriter, r *http.Request) {
 		}
 		dr.Close()
 	}
-	send(w, 200, map[string]any{"links": list, "domains": domains, "instance_prefix": strings.TrimSuffix(a.S.BaseURL, "/") + "/l/", "scanning": a.S.SafeKey != ""})
+	send(w, 200, map[string]any{"links": list, "domains": domains, "instance_prefix": strings.TrimSuffix(a.S.BaseURL, "/") + "/l/", "scanning": a.S.RiskKey != "",
+		// the fix is a server setting, so only whoever runs the server is told it
+		"scan_key_missing": a.S.RiskKey == "" && a.Staff != nil && a.Staff(r)})
 }
 
 func (a *API) stats(w http.ResponseWriter, r *http.Request) {
@@ -534,13 +730,14 @@ func (a *API) stats(w http.ResponseWriter, r *http.Request) {
 	base := `FROM events WHERE project_id = ? AND event = '$link_click' AND timestamp >= ? AND ` + linkIDExpr + ` = ?`
 	args := []any{uint64(pid(r)), since, l.ID}
 	out := map[string]any{}
-	if rows := a.q(r, `SELECT count(*) FILTER (WHERE NOT is_bot) AS clicks, count(*) FILTER (WHERE is_bot) AS bots, count(DISTINCT device_id) FILTER (WHERE NOT is_bot) AS visitors,
-		count(*) FILTER (WHERE NOT is_bot AND json_extract_string(properties, '$."$link_via"') = 'qr') AS qr `+base, args...); len(rows) > 0 {
+	if rows := a.q(r, `SELECT `+tapsWhere("NOT is_bot")+` AS clicks, count(*) FILTER (WHERE is_bot) AS bots, count(DISTINCT device_id) FILTER (WHERE NOT is_bot) AS visitors,
+		`+tapsWhere(`NOT is_bot AND json_extract_string(properties, '$."$link_via"') = 'qr'`)+` AS qr,
+		`+tapsWhere(`NOT is_bot AND json_extract_string(properties, '$."$link_via"') = 'whatsapp'`)+` AS whatsapp `+base, args...); len(rows) > 0 {
 		for k, v := range rows[0] {
 			out[k] = num(v)
 		}
 	}
-	series := a.q(r, `SELECT strftime(date_trunc('day', timestamp), '%Y-%m-%dT00:00:00Z') AS t, count(*) AS value `+base+` AND NOT is_bot GROUP BY 1 ORDER BY 1`, args...)
+	series := a.q(r, `SELECT strftime(date_trunc('day', timestamp), '%Y-%m-%dT00:00:00Z') AS t, `+tapCount+` AS value `+base+` AND NOT is_bot GROUP BY 1 ORDER BY 1`, args...)
 	if series == nil {
 		series = []store.Row{}
 	}
@@ -551,7 +748,7 @@ func (a *API) stats(w http.ResponseWriter, r *http.Request) {
 		return "CASE WHEN coalesce(" + col + ", '') = '' THEN 'Unknown' ELSE " + col + " END"
 	}
 	for name, expr := range map[string]string{"countries": unknown("country_code"), "devices": unknown("device_type"), "browsers": unknown("browser"), "referrers": "CASE WHEN referrer_domain = '' THEN '(direct)' ELSE referrer_domain END"} {
-		rows := a.q(r, `SELECT `+expr+` AS key, count(*) AS n `+base+` AND NOT is_bot GROUP BY 1 ORDER BY n DESC LIMIT 8`, args...)
+		rows := a.q(r, `SELECT `+expr+` AS key, `+tapCount+` AS n `+base+` AND NOT is_bot GROUP BY 1 ORDER BY n DESC LIMIT 8`, args...)
 		if rows == nil {
 			rows = []store.Row{}
 		}

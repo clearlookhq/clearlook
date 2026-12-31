@@ -68,6 +68,9 @@ type API struct {
 	// Run asks the event store a question (the app's own query compiler)
 	Run func(ctx context.Context, projectID int64, spec json.RawMessage) (any, error)
 	Now func() time.Time
+	// Verify says whether an address is one the crawler's operator publishes; nil never verifies.
+	// The address is only compared, never kept.
+	Verify func(bot, ip string) bool
 }
 
 func (a *API) now() time.Time {
@@ -90,19 +93,55 @@ func (a *API) Mount(mux *http.ServeMux, guard func(string, http.HandlerFunc) htt
 	mux.HandleFunc("GET /api/projects/{id}/ai", guard("viewer", a.overview))
 }
 
-type hit struct {
+// Hit is one request a site's server or host saw. IP is optional: with it, a visit from the
+// operator's published addresses counts as verified (Diagnosis PRD R2.6).
+type Hit struct {
 	UA   string `json:"ua"`
 	Path string `json:"path"`
 	URL  string `json:"url"`
+	IP   string `json:"ip"`
 }
 
-// crawl takes one request or a batch: {key, ua, path} or {key, hits: [{ua, path}]}. Only AI
+// Record keeps the AI crawlers among the hits, as daily counts; it returns how many it kept
+func (a *API) Record(ctx context.Context, project int64, hits []Hit) int {
+	now := a.now().UTC()
+	kept := 0
+	for _, h := range hits {
+		b := Match(h.UA)
+		if b == nil || strings.Contains(h.UA, "Clearlook-Check") { // our own access test is no visit
+			continue
+		}
+		p := h.Path
+		if p == "" && h.URL != "" {
+			if u, err := url.Parse(h.URL); err == nil {
+				p = u.Path
+			}
+		}
+		if i := strings.IndexAny(p, "?#"); i >= 0 {
+			p = p[:i]
+		}
+		if p == "" || p[0] != '/' || len(p) > 300 {
+			continue
+		}
+		verified := 0
+		if h.IP != "" && a.Verify != nil && a.Verify(b.Name, h.IP) {
+			verified = 1
+		}
+		a.DB.ExecContext(ctx, `INSERT INTO ai_reads (project_id, day, bot, path, reads, last_at, verified) VALUES (?, ?, ?, ?, 1, ?, ?)
+			ON CONFLICT (project_id, day, bot, path) DO UPDATE SET reads = reads + 1, last_at = excluded.last_at, verified = verified + excluded.verified`,
+			project, now.Format("2006-01-02"), b.Name, p, now.Format(time.RFC3339), verified)
+		kept++
+	}
+	return kept
+}
+
+// crawl takes one request or a batch: {key, ua, path, ip} or {key, hits: [{ua, path, ip}]}. Only AI
 // crawlers are kept (anything else is dropped quietly); paths lose their query strings.
 func (a *API) crawl(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Key  string `json:"key"`
-		Hits []hit  `json:"hits"`
-		hit
+		Hits []Hit  `json:"hits"`
+		Hit
 	}
 	if json.NewDecoder(io.LimitReader(r.Body, 256<<10)).Decode(&in) != nil {
 		send(w, 400, map[string]string{"code": "invalid_body", "message": "Send {key, ua, path} or {key, hits: [{ua, path}]}."})
@@ -123,35 +162,12 @@ func (a *API) crawl(w http.ResponseWriter, r *http.Request) {
 	}
 	hits := in.Hits
 	if in.UA != "" {
-		hits = append(hits, in.hit)
+		hits = append(hits, in.Hit)
 	}
 	if len(hits) > 500 {
 		hits = hits[:500]
 	}
-	now := a.now().UTC()
-	kept := 0
-	for _, h := range hits {
-		b := Match(h.UA)
-		if b == nil {
-			continue
-		}
-		p := h.Path
-		if p == "" && h.URL != "" {
-			if u, err := url.Parse(h.URL); err == nil {
-				p = u.Path
-			}
-		}
-		if i := strings.IndexAny(p, "?#"); i >= 0 {
-			p = p[:i]
-		}
-		if p == "" || p[0] != '/' || len(p) > 300 {
-			continue
-		}
-		a.DB.ExecContext(r.Context(), `INSERT INTO ai_reads (project_id, day, bot, path, reads, last_at) VALUES (?, ?, ?, ?, 1, ?)
-			ON CONFLICT (project_id, day, bot, path) DO UPDATE SET reads = reads + 1, last_at = excluded.last_at`,
-			project, now.Format("2006-01-02"), b.Name, p, now.Format(time.RFC3339))
-		kept++
-	}
+	kept := a.Record(r.Context(), project, hits)
 	send(w, 200, map[string]any{"ok": true, "kept": kept})
 }
 
@@ -196,6 +212,10 @@ var assistants = []struct{ name, host string }{
 	{"Gemini", "gemini.google.com"}, {"Copilot", "copilot.microsoft.com"}, {"Copilot", "copilot.com"}, {"Meta AI", "meta.ai"},
 	{"DeepSeek", "deepseek.com"}, {"Grok", "grok.com"}, {"Mistral", "chat.mistral.ai"}, {"Kimi", "kimi.com"}, {"Poe", "poe.com"}, {"You.com", "you.com"},
 }
+
+// AssistantOf names the AI assistant a referrer host or utm_source belongs to, or ""
+// (link taps use it too: Deep Links DL-45)
+func AssistantOf(host string) string { return assistantOf(host) }
 
 func assistantOf(host string) string {
 	h := strings.TrimPrefix(strings.ToLower(host), "www.")

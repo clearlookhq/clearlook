@@ -1228,7 +1228,7 @@ function ChangesBar({ show, saving, onReset, onSave }: { show: boolean; saving: 
           initial={{ opacity: 0, y: 12, scale: 0.98, filter: 'blur(4px)' }}
           animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', transition: { duration: 0.3, ease: EASE } }}
           exit={{ opacity: 0, y: 8, transition: { duration: 0.16 } }}
-          className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-[14px] bg-[oklch(0.2_0.008_255)] py-1.5 pr-1.5 pl-3 text-md text-white shadow-[0_12px_32px_-8px_oklch(0_0_0/0.45),0_0_0_1px_oklch(1_0_0/0.08),inset_0_1px_0_oklch(1_0_0/0.08)]"
+          className="fixed bottom-[calc(var(--dock-lift)+20px)] left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-[14px] bg-[oklch(0.2_0.008_255)] py-1.5 pr-1.5 pl-3 text-md text-white shadow-[0_12px_32px_-8px_oklch(0_0_0/0.45),0_0_0_1px_oklch(1_0_0/0.08),inset_0_1px_0_oklch(1_0_0/0.08)]"
         >
           <Info className="size-4 shrink-0 text-white/60" />
           <span className="mr-2 whitespace-nowrap">Unsaved changes</span>

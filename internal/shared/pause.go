@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
 	"runtime/metrics"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -183,4 +185,33 @@ func orU(v, d uint64) uint64 {
 		return v
 	}
 	return d
+}
+
+// SizeFor sets the memory and active-site triggers from the service's memory limit when they are
+// not set: the PRD's 6 GB and 300 sites were for a 24 GB machine, and a 1 GB server would be
+// killed by its limit long before either fired. limit is the cgroup's memory.max (0 = none found).
+func (s *Service) SizeFor(limit uint64) {
+	if limit == 0 {
+		return
+	}
+	if s.RSSBytes == 0 {
+		s.RSSBytes = limit * 6 / 10
+	}
+	if s.TenantCap == 0 {
+		s.TenantCap = max(20, int(limit/(20<<20)))
+	}
+}
+
+// CgroupLimit reads this process's memory limit (cgroup v2), 0 when there is none
+func CgroupLimit() uint64 {
+	b, err := os.ReadFile("/sys/fs/cgroup/memory.max")
+	if err != nil {
+		return 0
+	}
+	v := strings.TrimSpace(string(b))
+	if v == "max" {
+		return 0
+	}
+	n, _ := strconv.ParseUint(v, 10, 64)
+	return n
 }

@@ -1,0 +1,175 @@
+# The rules behind every Diagnosis verdict. They are public and versioned on purpose: each verdict
+# stores the version it used, so an owner can see why a verdict changed after an update.
+#
+# Changelog
+#   2026-12-15  a published weight for every finding, what matters most by kind of site, and the rest
+#               of the catalogue (W19 to W56)
+#   2026-12-14  does the site do its job: the W checks join the owner's report
+#   2026-12-13  is it you or Google: the rules behind a fall, and how a fix is proven
+#   2026-12-12  first version
+version: "2026-12-15"
+
+# Severity by tier, confidence and effort only ORDER the fixes. They are never shown as a score.
+severity: { A: 10, B: 4, C: 3, D: 1, G: 3, W: 4 }
+confidence: { high: 1, medium: 0.6, low: 0.3 }
+effort: { small: 1, medium: 2, large: 4 }
+
+# How findings about the site's job are ordered. Published, so the same site always gives the same order:
+#   goal (below) x sev (3 blocks the job, 2 hurts it, 1 is a small thing) x sure x reach / days
+# What a kind of site can least do without goes first. A small thing (sev 1) is never the answer.
+# reach: 1 the homepage or every page, 0.7 a key page (contact, prices, work, about), 0.4 one deep page
+goal: { fatal: 3, up: 2, normal: 1, down: 0.5 }
+sure: { high: 1, medium: 0.8, low: 0.5 }
+days: { small: 1, medium: 2, large: 3 }
+sev_of: { C1_description: 1, W20_button: 3, W29_result: 1 }
+playbooks:
+  portfolio: { fatal: [W1], up: [W2, W16, W19, W29, W34, W53] }
+  software: { fatal: [W16, W4], up: [W3, W5, W35, W36, W37] }
+  store: { fatal: [W6], up: [W13, W21, W31, W44, W54, B1, B2] }
+  local: { fatal: [W7], up: [W2, W8, W26, W27, W44, W54] }
+  studio: { fatal: [W1, W29], up: [W2, W5, W16, W19] }
+  blog: { fatal: [W9], up: [W10, W30, W44, C1, B1], down: [W2] }
+  app: { fatal: [W12, W28], up: [W5, W16, C3] }
+  nonprofit: { fatal: [W11], up: [W5, W30, W31] }
+  event: { fatal: [W55], up: [W44] }
+  prelaunch: { fatal: [W56], up: [W16] }
+
+minimums:
+  page_share: 0.10          # a failing check counts for its stage on pages carrying this share of visits
+  clicked_impressions: 200  # impressions on the pages in question
+  stayed_visits: 100        # real visits per device type in 28 days
+  converted_visits: 100
+  found_days: 7             # days Search Console has been connected
+  history_days: 7           # days of visits before any verdict about visitors
+  new_site_days: 90
+  new_site_impressions: 1000
+  not_indexed_patience_days: 28
+  drop_visitors: 100        # visitors a week before a fall can be called a fall
+
+# a fall is called one only with this much to go by: more than chance (95%), at least 15%, and
+fall:
+  clicks: 100               # clicks in the four weeks before, or
+  shown: 1000               # times shown in the four weeks before
+  least: 20                 # fewer a week than this many is too small to call
+  failing: 0.02             # the share of checks failing in a day that counts as an outage
+
+# a fix is proven only against pages nobody touched, over whole weeks
+proof:
+  sample: 100               # visits before and after, on the pages that were fixed
+  weeks: 2                  # whole weeks after the fix before any result
+  give_up_days: 56          # no difference by then: "No change yet" is the answer
+
+empty_to_bots:
+  words: 50                 # fewer visible words than this in the page as sent
+
+speed:                      # 75th percentile, Google's bands
+  lcp_ms: { good: 2500, poor: 4000 }
+  inp_ms: { good: 200, poor: 500 }
+  cls: { good: 0.1, poor: 0.25 }
+page_weight_bytes: 1500000
+preview_image: { max_bytes: 600000, min_width: 300, max_ratio: 4 }
+leave_seconds: 10
+leave_share: 0.6            # share of phone visits leaving that quickly before a heavy page is blamed
+
+# blocking: failing on pages that carry page_share of visits marks the stage Blocked.
+# The rest of tier A are problems worth fixing that do not, on their own, hide a site.
+checks:
+  - { id: A1, area: reach, sev: 3, tier: A, stage: found, blocking: true, effort: small, title: Search engines allowed by robots.txt }
+  - { id: A2, area: reach, sev: 3, tier: A, stage: found, blocking: true, effort: small, title: No noindex on your pages }
+  - { id: A3, area: reach, sev: 2, tier: A, stage: found, blocking: true, effort: medium, title: Pages answer without errors }
+  - { id: A4, area: reach, sev: 3, tier: A, stage: found, blocking: true, effort: small, title: Each page is its own main version }
+  - { id: A5, area: reach, sev: 1, tier: A, stage: found, effort: small, title: One main address }
+  - { id: A6, area: reach, sev: 3, tier: A, stage: found, blocking: true, effort: large, title: Pages arrive with their words in them }
+  - { id: A7, area: ai, sev: 2, tier: A, stage: found, effort: small, title: AI assistants can reach you }
+  - { id: A8, area: reach, sev: 3, tier: A, stage: found, blocking: true, effort: medium, title: Your site is up }
+  - { id: A9, area: find, sev: 1, tier: A, stage: found, effort: small, title: Important pages are listed and linked }
+  - { id: A10, area: reach, sev: 1, tier: A, stage: found, setup: true, effort: small, title: Search Console connected }
+  - { id: B1, area: speed, sev: 2, tier: B, stage: stayed, effort: large, title: Fast for real visitors }
+  - { id: B2, area: speed, sev: 2, tier: B, stage: stayed, effort: medium, title: Light enough for phones }
+  - { id: C1, area: find, sev: 2, tier: C, stage: clicked, effort: small, title: Titles and descriptions }
+  - { id: C2, area: find, sev: 1, tier: C, stage: clicked, effort: small, title: Structured data can be read }
+  - { id: C3, area: find, sev: 2, tier: C, stage: clicked, effort: small, title: Link previews }
+  - { id: C4, area: finish, sev: 1, tier: C, stage: clicked, effort: small, title: Site icon }
+  - { id: C5, area: find, sev: 2, tier: C, stage: clicked, effort: medium, title: People click when they see you }
+  - { id: C6, area: find, sev: 2, tier: C, stage: found, effort: medium, title: Pages with something of their own }
+  - { id: C7, area: proof, sev: 2, tier: C, stage: converted, effort: medium, title: Signs that you are a real place }
+  - { id: D1, area: outside, sev: 1, tier: D, stage: stayed, effort: medium, title: Secure connection }
+  - { id: D2, area: speed, sev: 2, tier: D, stage: stayed, effort: small, title: Fits a phone screen }
+  - { id: G1, area: act, sev: 2, tier: G, stage: stayed, effort: medium, title: Nobody gets stuck }
+  - { id: G2, area: act, sev: 2, tier: G, stage: stayed, effort: medium, title: No errors where people land }
+  - { id: G3, area: act, sev: 1, tier: G, stage: converted, setup: true, effort: small, title: A goal is set up }
+  - { id: G4, area: find, sev: 1, tier: G, stage: converted, effort: small, title: Local business details }
+  # W: does the site do its job for the person who lands on it (goal.go)
+  - { id: W1, area: proof, sev: 3, tier: W, stage: stayed, effort: medium, title: The work is there to see }
+  - { id: W2, area: act, sev: 3, tier: W, stage: converted, effort: small, title: There is a way to reach you }
+  - { id: W3, area: first, sev: 2, tier: W, stage: converted, effort: small, title: The homepage has a next step }
+  - { id: W4, area: act, sev: 2, tier: W, stage: converted, effort: medium, title: People can find the price }
+  - { id: W5, area: proof, sev: 2, tier: W, stage: stayed, effort: medium, title: Someone vouches for you }
+  - { id: W6, area: act, sev: 2, tier: W, stage: converted, effort: medium, title: Delivery and returns are explained }
+  - { id: W7, area: act, sev: 2, tier: W, stage: stayed, effort: small, title: "Address, hours and phone number" }
+  - { id: W8, area: act, sev: 2, tier: W, stage: converted, effort: medium, title: The menu is a page }
+  - { id: W9, area: finish, sev: 2, tier: W, stage: stayed, effort: medium, title: Something new to read }
+  - { id: W10, area: act, sev: 2, tier: W, stage: converted, effort: small, title: Readers can follow you }
+  - { id: W11, area: act, sev: 3, tier: W, stage: converted, effort: small, title: There is a way to give }
+  - { id: W12, area: act, sev: 3, tier: W, stage: converted, effort: small, title: The app can be downloaded }
+  - { id: W13, area: finish, sev: 2, tier: W, stage: stayed, effort: small, title: No text left from a template }
+  - { id: W14, area: finish, sev: 2, tier: W, stage: stayed, effort: small, title: Every link has an address }
+  - { id: W15, area: finish, sev: 1, tier: W, stage: stayed, effort: small, title: The footer is up to date }
+  - { id: W16, area: first, sev: 2, tier: W, stage: stayed, effort: small, title: The first words say what this is }
+  - { id: W17, area: finish, sev: 2, tier: W, stage: stayed, effort: small, title: Links to other sites open }
+  - { id: W18, area: finish, sev: 1, tier: W, stage: stayed, effort: small, title: Social links open your profiles }
+  - { id: W19, area: act, sev: 2, tier: W, stage: converted, effort: small, title: "Easy to reach from the homepage" }
+  - { id: W20, area: act, sev: 2, tier: W, stage: converted, effort: small, title: "The form is short and works" }
+  - { id: W21, area: finish, sev: 2, tier: W, stage: stayed, effort: small, title: "Pictures load" }
+  - { id: W22, area: finish, sev: 2, tier: W, stage: stayed, effort: small, title: "Links on your homepage open" }
+  - { id: W23, area: finish, sev: 1, tier: W, stage: stayed, effort: small, title: "Your own icon in the tab" }
+  - { id: W24, area: finish, sev: 2, tier: W, stage: stayed, effort: small, title: "Headings and buttons are spelled right" }
+  - { id: W25, area: finish, sev: 1, tier: W, stage: stayed, effort: medium, title: "The homepage has changed lately" }
+  - { id: W26, area: act, sev: 1, tier: W, stage: converted, effort: medium, title: "Booking stays with you" }
+  - { id: W27, area: act, sev: 1, tier: W, stage: converted, effort: small, title: "People can message you" }
+  - { id: W28, area: act, sev: 3, tier: W, stage: converted, effort: small, title: "Store buttons open your app" }
+  - { id: W29, area: proof, sev: 2, tier: W, stage: stayed, effort: medium, title: "Case studies say what you did" }
+  - { id: W30, area: proof, sev: 1, tier: W, stage: stayed, effort: medium, title: "People can see who runs it" }
+  - { id: W31, area: proof, sev: 1, tier: W, stage: converted, effort: medium, title: "Privacy and terms are there" }
+  - { id: W32, area: proof, sev: 1, tier: W, stage: stayed, effort: medium, title: "The first picture is your own" }
+  - { id: W33, area: first, sev: 2, tier: W, stage: stayed, effort: small, title: "The headline says something" }
+  - { id: W34, area: first, sev: 1, tier: W, stage: stayed, effort: small, title: "One clear line about what you do" }
+  - { id: W35, area: first, sev: 1, tier: W, stage: converted, effort: small, title: "One main button" }
+  - { id: W36, area: first, sev: 1, tier: W, stage: converted, effort: small, title: "The main button says what happens" }
+  - { id: W37, area: first, sev: 1, tier: W, stage: stayed, effort: small, title: "Plain words at the top" }
+  - { id: W38, area: finish, sev: 1, tier: W, stage: stayed, effort: small, title: "Each item has its own picture" }
+  - { id: W39, area: finish, sev: 2, tier: W, stage: stayed, effort: small, title: "No numbered stand-ins" }
+  - { id: W40, area: finish, sev: 1, tier: W, stage: stayed, effort: small, title: "Few things still coming soon" }
+  - { id: W41, area: find, sev: 1, tier: W, stage: found, effort: medium, title: "Enough to be found by" }
+  - { id: W42, area: find, sev: 1, tier: W, stage: found, effort: medium, title: "Each page says something new" }
+  - { id: W43, area: find, sev: 1, tier: W, stage: found, effort: small, title: "Each page has a main heading" }
+  - { id: W44, area: find, sev: 1, tier: W, stage: clicked, effort: small, title: "Details Google can read for your kind of site" }
+  - { id: W45, area: find, sev: 1, tier: W, stage: found, effort: medium, title: "Pictures are described" }
+  - { id: W46, area: find, sev: 1, tier: W, stage: found, effort: small, title: "The page names its own language" }
+  - { id: W47, area: reach, sev: 1, tier: W, stage: found, effort: small, title: "Links go straight to the page" }
+  - { id: W49, area: reach, sev: 2, tier: W, stage: found, effort: small, title: "Missing pages say so" }
+  - { id: W50, area: reach, sev: 3, tier: W, stage: found, effort: small, title: "The security certificate has time left" }
+  - { id: W51, area: outside, sev: 2, tier: W, stage: found, effort: small, title: "The domain has time left" }
+  - { id: W52, area: outside, sev: 1, tier: W, stage: converted, effort: small, title: "Your emails can be trusted" }
+  - { id: W53, area: outside, sev: 1, tier: W, stage: found, effort: small, title: "GitHub leads back to you" }
+  - { id: W54, area: speed, sev: 2, tier: W, stage: stayed, effort: medium, title: "No file is too heavy" }
+  - { id: W55, area: finish, sev: 3, tier: W, stage: converted, effort: small, title: "The date is still ahead" }
+  - { id: W56, area: act, sev: 3, tier: W, stage: converted, effort: small, title: "People can ask to hear when it opens" }
+  - { id: O1, area: ai, sev: 1, tier: O, stage: found, effort: small, title: llms.txt }
+
+# Blocking a search assistant hides the site from its answers. Blocking training is a legitimate
+# choice and is never called a problem. published: the operator's list of addresses.
+agents:
+  - { name: OAI-SearchBot, label: ChatGPT search, operator: OpenAI, purpose: search, published: "https://openai.com/searchbot.json", ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot)" }
+  - { name: ChatGPT-User, label: ChatGPT opening a page, operator: OpenAI, purpose: fetch, published: "https://openai.com/chatgpt-user.json", ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ChatGPT-User/1.0; +https://openai.com/bot)" }
+  - { name: GPTBot, label: OpenAI training, operator: OpenAI, purpose: training, published: "https://openai.com/gptbot.json", ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)" }
+  - { name: Claude-SearchBot, label: Claude search, operator: Anthropic, purpose: search, published: "https://claude.com/crawling/bots.json", ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-SearchBot/1.0; +https://www.anthropic.com)" }
+  - { name: Claude-User, label: Claude opening a page, operator: Anthropic, purpose: fetch, published: "https://claude.com/crawling/bots.json", ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)" }
+  - { name: ClaudeBot, label: Anthropic training, operator: Anthropic, purpose: training, published: "https://claude.com/crawling/bots.json", ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)" }
+  - { name: PerplexityBot, label: Perplexity search, operator: Perplexity, purpose: search, published: "https://www.perplexity.com/perplexitybot.json", ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)" }
+  - { name: Perplexity-User, label: Perplexity opening a page, operator: Perplexity, purpose: fetch, published: "https://www.perplexity.com/perplexity-user.json", ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)" }
+  - { name: Googlebot, label: Google Search, operator: Google, purpose: engine, published: "https://developers.google.com/static/search/apis/ipranges/googlebot.json", ua: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" }
+  - { name: Bingbot, label: Bing and Copilot, operator: Microsoft, purpose: engine, published: "https://www.bing.com/toolbox/bingbot.json", ua: "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)" }
+  - { name: Applebot, label: Siri and Spotlight, operator: Apple, purpose: engine, published: "https://search.developer.apple.com/applebot.json", ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.1 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)" }
+  - { name: Google-Extended, label: Gemini training, operator: Google, purpose: training, robots_only: true }
+  - { name: Applebot-Extended, label: Apple training, operator: Apple, purpose: training, robots_only: true }

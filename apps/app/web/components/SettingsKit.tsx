@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { type ReactNode } from 'react'
 import { cn } from '@platform/ui/components/cn'
+import { CopyMark, useCopy } from '@platform/ui/components/product'
 
 /* ─────────────────────────────────────────────────────────
  * SETTINGS: one quiet shape for every settings page
@@ -117,7 +117,7 @@ export function ChoiceCard({ icon, title, detail, aside, picked = false, disable
   )
 }
 
-const TONE = { ok: 'bg-[color-mix(in_oklab,var(--positive)_12%,transparent)] text-positive-text', busy: 'bg-[var(--neutral-3)] text-fg-2', warn: 'bg-[color-mix(in_oklab,var(--warning)_14%,transparent)] text-fg-1', bad: 'bg-[color-mix(in_oklab,var(--negative)_12%,transparent)] text-negative-text' } as const
+const TONE = { ok: 'bg-[color-mix(in_oklab,var(--positive)_12%,transparent)] text-positive-text', busy: 'bg-[var(--neutral-3)] text-fg-2', warn: 'bg-[color-mix(in_oklab,var(--warning)_14%,transparent)] text-fg-1', bad: 'bg-[color-mix(in_oklab,var(--danger)_12%,transparent)] text-danger-text' } as const
 
 export function Pill({ tone = 'busy', children }: { tone?: keyof typeof TONE; children: ReactNode }) {
   return <span className={cn('inline-flex h-5 items-center gap-1 rounded-[6px] px-1.5 text-sm whitespace-nowrap', TONE[tone])}>{children}</span>
@@ -145,14 +145,14 @@ export function Connection({ logo, name, status, meta, menu, children }: { logo:
 
 /** a value in mono with a quiet copy button */
 export function Mono({ value, copy = true, className }: { value: string; copy?: boolean; className?: string }) {
-  const [done, setDone] = useState(false)
+  const { done, copy: copyValue } = useCopy()
   return (
     <span className={cn('inline-flex max-w-full items-center gap-1.5 rounded-[7px] bg-[var(--neutral-2)] py-1 pr-1 pl-2 shadow-[inset_0_0_0_1px_var(--neutral-5)]', className)}>
       <code className="truncate font-mono text-[12px] text-fg-1" title={value}>{value}</code>
       {copy && (
-        <button type="button" aria-label="Copy" onClick={() => (navigator.clipboard?.writeText(value).catch(() => {}), setDone(true), setTimeout(() => setDone(false), 1500))}
+        <button type="button" aria-label={done ? 'Copied' : 'Copy'} onClick={() => void copyValue(value)}
           className="press flex size-6 shrink-0 items-center justify-center rounded-[5px] text-fg-4 hover-fine:bg-hover hover-fine:text-fg-1">
-          {done ? <Check className="size-3.5 text-positive-text" /> : <Copy className="size-3.5" />}
+          <CopyMark done={done} className="size-3.5" />
         </button>
       )}
     </span>

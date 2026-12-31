@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { Footer, Nav } from './Home'
 import './landing.css'
+import './card'
 
 /* clearlook.dev/pricing and /limits (Databuddy PRD GR-1; per-site caps from "Your own Cloudflare" PRD 7.2): every price, limit and "what happens when" question,
  * answered on the page, with no "contact us". The same facts are in /pricing.json for AI tools.

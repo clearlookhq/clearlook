@@ -2,11 +2,12 @@ import { AnimatePresence, motion } from 'motion/react'
 import { SendToAgent } from '../components/SendToAgent'
 import { Loading } from '../components/Loading'
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, Clock, Copy, Gauge, Pause, Play, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
+import { Activity, Clock, Gauge, Pause, Play, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { Button, Spinner } from '@platform/ui/components/primitives'
 import { Input } from '@platform/ui/components/controls'
-import { ActionMenu } from '@platform/ui/components/product'
+import { ActionMenu, CopyButton } from '@platform/ui/components/product'
 import { api, del, patch, useResource, type ApiError, type Project } from '../lib/api'
+import { checkEvery, useLimits } from '../lib/limits'
 import { navigate, setParams, useLocation } from '../lib/router'
 import { IconToggle } from '@platform/ui/components/patterns'
 import { StatusPageEditor, StatusPagesList } from './StatusPages'
@@ -30,8 +31,7 @@ import { ago as since, span } from '../lib/time'
 
 const EASE = [0.32, 0.72, 0, 1] as const
 const COLUMN = 'mx-auto w-full max-w-[1120px] px-4 sm:px-8'
-const PANEL =
-  'bg-panel shadow-[0_0_0_1px_var(--neutral-6),inset_0_1px_0_var(--edge-hi),0_1px_2px_oklch(from_var(--shadow-ink)_l_c_h/0.07),0_2px_6px_-2px_oklch(from_var(--shadow-ink)_l_c_h/0.06)]'
+const PANEL = 'bg-panel shadow-[0_0_0_1px_var(--neutral-6),inset_0_1px_0_var(--edge-hi),0_1px_2px_oklch(from_var(--shadow-ink)_l_c_h/0.07),0_2px_6px_-2px_oklch(from_var(--shadow-ink)_l_c_h/0.06)]'
 
 type Day = { day: string; status: 'none' | 'up' | 'partial' | 'down'; uptime: number; down_s: number; checks: number }
 type Row = {
@@ -94,6 +94,7 @@ export function UptimePage({ project }: { project: Project }) {
 /* ── home ─────────────────────────────────────────────── */
 
 function UptimeHome({ project, tab }: { project: Project; tab: 'checks' | 'pages' }) {
+  const every = checkEvery(useLimits())
   const list = useResource<{ monitors: Row[] }>(`/api/projects/${project.id}/monitors`)
   // refresh every 20 seconds so dots and times stay true
   useEffect(() => {
@@ -118,7 +119,11 @@ function UptimeHome({ project, tab }: { project: Project; tab: 'checks' | 'pages
                 ? `${down} of ${rows.length} ${rows.length === 1 ? 'check is' : 'checks are'} down.`
                 : watched
                   ? watched === rows.length
-                    ? watched === 1 ? 'The check is fine.' : watched === 2 ? 'Both checks are fine.' : `All ${watched} checks are fine.`
+                    ? watched === 1
+                      ? 'The check is fine.'
+                      : watched === 2
+                        ? 'Both checks are fine.'
+                        : `All ${watched} checks are fine.`
                     : `${watched} of ${rows.length} checks are fine.`
                   : ''}
               {needs > 0 && ` ${needs} ${needs === 1 ? 'needs' : 'need'} a renewal date.`}
@@ -126,7 +131,14 @@ function UptimeHome({ project, tab }: { project: Project; tab: 'checks' | 'pages
             </p>
           )}
         </div>
-        <IconToggle value={tab} onChange={(v) => setParams({ tab: v === 'checks' ? null : v })} items={[{ id: 'checks', label: 'Checks', count: list.data ? rows.length : undefined }, { id: 'pages', label: 'Status pages' }]} />
+        <IconToggle
+          value={tab}
+          onChange={(v) => setParams({ tab: v === 'checks' ? null : v })}
+          items={[
+            { id: 'checks', label: 'Checks', count: list.data ? rows.length : undefined },
+            { id: 'pages', label: 'Status pages' },
+          ]}
+        />
       </header>
 
       {tab === 'pages' && <StatusPagesList project={project} />}
@@ -136,60 +148,55 @@ function UptimeHome({ project, tab }: { project: Project; tab: 'checks' | 'pages
         </div>
       )}
 
-      {tab === 'checks' && <div className={`${COLUMN} pt-6`}>
-        {list.error && !list.data && (
-          <EmptyState art="error500" title="Uptime could not load" body={list.error.message}>
-            <Button onClick={list.reload}>Try again</Button>
-          </EmptyState>
-        )}
-        {list.loading && !list.data && !list.error && <Loading label="Loading monitors" />}
-        {list.data && !rows.length && (
-          <EmptyState art="radar" title="Nothing watched yet" body="Type your website above. We check it every minute and tell you when it goes down.">
-            {project.role !== 'viewer' && <SendToAgent projectId={project.id} feature="uptime" />}
-          </EmptyState>
-        )}
-        {rows.length > 0 && (
-          <ul className={`overflow-hidden rounded-[12px] ${PANEL}`}>
-            {rows.map((r, i) => (
-              <motion.li
-                key={r.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, ease: EASE, delay: Math.min(i, 12) * 0.04 }}
-                className="border-b border-[var(--neutral-5)] last:border-b-0"
-              >
-                <button
-                  onClick={() => navigate(`/p/${project.id}/uptime/${r.id}`)}
-                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-4 py-3.5 text-left transition-colors duration-150 hover-fine:bg-hover md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_88px]"
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <Dot status={r.status} />
-                    <span className="min-w-0">
-                      <span className="block truncate text-md text-fg-1">{r.name}</span>
-                      <span className="block truncate text-sm text-fg-3">
-                        {stateLine(r)}
-                        {r.last_ms != null && r.status !== 'paused' && r.type !== 'heartbeat' && r.type !== 'ssl' && r.type !== 'domain' && ` · ${ms(r.last_ms)}`}
-                        {r.type !== 'http' && ` · ${KIND[r.type] ?? r.type}`}
+      {tab === 'checks' && (
+        <div className={`${COLUMN} pt-6`}>
+          {list.error && !list.data && (
+            <EmptyState art="error500" title="Uptime could not load" body={list.error.message}>
+              <Button onClick={list.reload}>Try again</Button>
+            </EmptyState>
+          )}
+          {list.loading && !list.data && !list.error && <Loading label="Loading monitors" />}
+          {list.data && !rows.length && (
+            <EmptyState art="radar" title="Nothing watched yet" body={`Type your website above. We check it ${every} and tell you when it goes down.`} footer={project.role !== 'viewer' && <SendToAgent projectId={project.id} feature="uptime" />} />
+          )}
+          {rows.length > 0 && (
+            <ul className={`overflow-hidden rounded-[12px] ${PANEL}`}>
+              {rows.map((r, i) => (
+                <motion.li key={r.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE, delay: Math.min(i, 12) * 0.04 }} className="border-b border-[var(--neutral-5)] last:border-b-0">
+                  <button
+                    onClick={() => navigate(`/p/${project.id}/uptime/${r.id}`)}
+                    className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-4 py-3.5 text-left transition-colors duration-150 hover-fine:bg-hover md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_88px]"
+                  >
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Dot status={r.status} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-md text-fg-1">{r.name}</span>
+                        <span className="block truncate text-sm text-fg-3">
+                          {stateLine(r)}
+                          {r.last_ms != null && r.status !== 'paused' && r.type !== 'heartbeat' && r.type !== 'ssl' && r.type !== 'domain' && ` · ${ms(r.last_ms)}`}
+                          {r.type !== 'http' && ` · ${KIND[r.type] ?? r.type}`}
+                        </span>
                       </span>
                     </span>
-                  </span>
-                  <Blocks days={r.days} className="col-span-2 md:col-span-1" />
-                  <span className="hidden text-right md:block">
-                    <span className="tabular block text-md text-fg-1">{pct(r.uptime_90d) || '·'}</span>
-                    <span className="block text-xs text-fg-4">90 days</span>
-                  </span>
-                </button>
-              </motion.li>
-            ))}
-          </ul>
-        )}
-      </div>}
+                    <Blocks days={r.days} className="col-span-2 md:col-span-1" />
+                    <span className="hidden text-right md:block">
+                      <span className="tabular block text-md text-fg-1">{pct(r.uptime_90d) || '·'}</span>
+                      <span className="block text-xs text-fg-4">90 days</span>
+                    </span>
+                  </button>
+                </motion.li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
 /** the one field (26.6): it guesses the kind of check from what is typed */
 function Watch({ project, onAdded }: { project: Project; onAdded: () => void }) {
+  const every = checkEvery(useLimits())
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<ApiError | null>(null)
@@ -247,7 +254,7 @@ function Watch({ project, onAdded }: { project: Project; onAdded: () => void }) 
           >
             <Dot status={answer.ok ? 'up' : 'down'} />
             <span className="text-fg-1">{answer.text}</span>
-            <span className="text-fg-3">{answer.server ? 'We ping it every minute.' : 'We check every minute, and its certificate and domain once a day.'}</span>
+            <span className="text-fg-3">{answer.server ? `We ping it ${every}.` : `We check ${every}, and its certificate and domain once a day.`}</span>
             {answer.hint && <span className="basis-full pl-5 text-warning-text">{answer.hint}</span>}
           </motion.p>
         )}
@@ -265,9 +272,7 @@ function Dot({ status }: { status: Status }) {
   const c = (TONE[status] ?? TONE.pending).dot
   return (
     <span aria-label={(TONE[status] ?? TONE.pending).word} role="img" className="relative flex size-2.5 shrink-0">
-      {(status === 'down' || status === 'up') && (
-        <span className="absolute inset-0 animate-[ping_2.4s_cubic-bezier(0,0,0.2,1)_infinite] rounded-full opacity-40 motion-reduce:hidden" style={{ background: c }} />
-      )}
+      {(status === 'down' || status === 'up') && <span className="absolute inset-0 animate-[ping_2.4s_cubic-bezier(0,0,0.2,1)_infinite] rounded-full opacity-40 motion-reduce:hidden" style={{ background: c }} />}
       <span className="relative size-2.5 rounded-full" style={{ background: c }} />
     </span>
   )
@@ -282,12 +287,7 @@ function Blocks({ days, className = '', tall = false }: { days: Day[]; className
     <span className={`relative block ${className}`} onPointerLeave={() => setOn(null)}>
       <span className={`flex items-stretch gap-[2px] ${tall ? 'h-9' : 'h-6'}`} role="img" aria-label={`${days.filter((x) => x.status === 'down' || x.status === 'partial').length} days with downtime in 90 days`}>
         {days.map((x, i) => (
-          <span
-            key={x.day}
-            onPointerEnter={() => setOn(i)}
-            className="min-w-0 flex-1 rounded-[2px] transition-opacity duration-150"
-            style={{ background: color(x), opacity: on != null && on !== i ? 0.45 : x.status === 'up' ? 0.85 : 1 }}
-          />
+          <span key={x.day} onPointerEnter={() => setOn(i)} className="min-w-0 flex-1 rounded-[2px] transition-opacity duration-150" style={{ background: color(x), opacity: on != null && on !== i ? 0.45 : x.status === 'up' ? 0.85 : 1 }} />
         ))}
       </span>
       {d && (
@@ -361,7 +361,16 @@ function MonitorView({ project, id }: { project: Project; id: string }) {
         : `${stateLine({ status: s.status, since: s.since ?? m.created_at, last_check_at: s.last_check_at ?? null, type: m.type })}. Checked ${ago(s.last_check_at ?? null)} from 1 place.`
   const heartbeat = m.type === 'heartbeat'
 
-  const every = m.interval_s >= 86400 ? 'Once a day' : m.interval_s >= 3600 ? `Every ${Math.round(m.interval_s / 3600)} hours` : m.interval_s >= 60 ? (m.interval_s === 60 ? 'Every minute' : `Every ${Math.round(m.interval_s / 60)} minutes`) : `Every ${m.interval_s} seconds`
+  const every =
+    m.interval_s >= 86400
+      ? 'Once a day'
+      : m.interval_s >= 3600
+        ? `Every ${Math.round(m.interval_s / 3600)} hours`
+        : m.interval_s >= 60
+          ? m.interval_s === 60
+            ? 'Every minute'
+            : `Every ${Math.round(m.interval_s / 60)} minutes`
+          : `Every ${m.interval_s} seconds`
   const tone = (TONE[s.status] ?? TONE.pending).dot
 
   return (
@@ -393,7 +402,9 @@ function MonitorView({ project, id }: { project: Project; id: string }) {
           <span>{sentence}</span>
           {!heartbeat && (
             <>
-              <span className="text-fg-4" aria-hidden>·</span>
+              <span className="text-fg-4" aria-hidden>
+                ·
+              </span>
               <span className="font-mono text-base text-fg-4">{m.target}</span>
             </>
           )}
@@ -406,9 +417,7 @@ function MonitorView({ project, id }: { project: Project; id: string }) {
           {s.cert_expires_at && <Chip icon={<ShieldCheck />}>Certificate to {date(s.cert_expires_at, tz)}</Chip>}
         </Chips>
 
-        {s.last_error && (s.status === 'down' || s.status === 'degraded' || s.status === 'suspect') && (
-          <p className="mt-5 rounded-[10px] bg-danger-soft px-3.5 py-2.5 text-md text-danger-text">{s.last_error}</p>
-        )}
+        {s.last_error && (s.status === 'down' || s.status === 'degraded' || s.status === 'suspect') && <p className="mt-5 rounded-[10px] bg-danger-soft px-3.5 py-2.5 text-md text-danger-text">{s.last_error}</p>}
 
         <Section title="Uptime">
           <div className="rounded-[12px] bg-[var(--neutral-3)] p-[3px]">
@@ -485,7 +494,14 @@ function MonitorView({ project, id }: { project: Project; id: string }) {
 
         {heartbeat && (
           <Section title="Ping address">
-            <Heartbeat url={pingUrl} config={m.config} onRotate={async () => setPingUrl((await api<{ ping_url: string }>(`/api/projects/${project.id}/monitors/${id}/rotate-url`, {})).ping_url)} canEdit={canEdit} nextDue={s.next_due_at ?? null} tz={tz} />
+            <Heartbeat
+              url={pingUrl}
+              config={m.config}
+              onRotate={async () => setPingUrl((await api<{ ping_url: string }>(`/api/projects/${project.id}/monitors/${id}/rotate-url`, {})).ping_url)}
+              canEdit={canEdit}
+              nextDue={s.next_due_at ?? null}
+              tz={tz}
+            />
           </Section>
         )}
 
@@ -547,9 +563,7 @@ function Heartbeat({ url, config, onRotate, canEdit, nextDue, tz }: { url: strin
         <div key={s.id} className="rounded-[10px] bg-[var(--neutral-2)] shadow-[inset_0_0_0_1px_var(--neutral-5)]">
           <div className="flex items-center justify-between px-3 pt-2 text-sm text-fg-3">
             {s.label}
-            <button onClick={() => navigator.clipboard?.writeText(s.code)} aria-label={`Copy ${s.label}`} className="press flex size-7 items-center justify-center rounded-[6px] text-fg-3 hover-fine:bg-[var(--neutral-4)] hover-fine:text-fg-1">
-              <Copy className="size-3.5" />
-            </button>
+            <CopyButton square size="sm" variant="ghost" text={s.code} label={`Copy ${s.label}`} />
           </div>
           <pre className="overflow-x-auto px-3 pt-1 pb-3 font-mono text-sm text-fg-1">{s.code}</pre>
         </div>
@@ -557,8 +571,6 @@ function Heartbeat({ url, config, onRotate, canEdit, nextDue, tz }: { url: strin
     </div>
   )
 }
-
-
 
 /** the registry would not say: the person types the date, DD/MM/YYYY as in our calendar */
 function TypedDate({ onSave }: { onSave: (iso: string) => Promise<void> }) {
@@ -592,7 +604,11 @@ function TypedDate({ onSave }: { onSave: (iso: string) => Promise<void> }) {
           Save date
         </Button>
       </form>
-      {err && <p className="mt-2 text-md text-danger-text" role="alert">{err}</p>}
+      {err && (
+        <p className="mt-2 text-md text-danger-text" role="alert">
+          {err}
+        </p>
+      )}
     </div>
   )
 }

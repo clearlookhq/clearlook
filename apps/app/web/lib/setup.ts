@@ -4,7 +4,10 @@ import { api } from './api'
 /** What a project needs to show its pages: the site, the key its snippet uses, and whether any
  *  event has ever arrived. One fetch per project, shared by every page; while nothing has
  *  arrived it looks again every 5 seconds, so a page flips to data on its own. */
-export type Setup = { site_url: string; key: string; currency: string; has_data: boolean }
+export type Setup = { site_url: string; key: string; currency: string; has_data: boolean; /** an event arrived in the last 7 days */ recent_data?: boolean }
+
+/** the site being connected to Cloudflare, so coming back from there opens the right one */
+export const PENDING_KEY = 'cf.pending_project'
 
 const cache = new Map<number, Setup>()
 const listeners = new Map<number, Set<(s: Setup) => void>>()

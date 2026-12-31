@@ -113,8 +113,10 @@ Wants=network-online.target
 [Service]
 User=platform
 Group=platform
-# optional secrets (SLACK_CLIENT_ID, SAFE_BROWSING_API_KEY, ...), one NAME=value a line; root-only
+# settings, one NAME=value a line; secrets (passwords, client secrets, storage keys,
+# PLATFORM_MASTER_KEY_FILE) in secrets.env; both root-only, read by systemd before the service starts
 EnvironmentFile=-/etc/platform/env
+EnvironmentFile=-/etc/platform/secrets.env
 ExecStart=$BIN $ARGS
 Restart=on-failure
 RestartSec=3

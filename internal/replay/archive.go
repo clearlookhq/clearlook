@@ -118,7 +118,9 @@ func decodePack(b []byte) (*pack, error) {
 	return p, nil
 }
 
-func archiveKey(project int64, sid string) string { return fmt.Sprintf("replays/%d/%s.pack", project, sid) }
+func archiveKey(project int64, sid string) string {
+	return fmt.Sprintf("replays/%d/%s.pack", project, sid)
+}
 
 func (a *Archive) count(ctx context.Context, ca, cb int, in int64) {
 	if a.Ops != nil {
@@ -391,4 +393,17 @@ func (b *S3Bucket) Get(ctx context.Context, key string) ([]byte, error) {
 
 func (b *S3Bucket) Delete(ctx context.Context, key string) error {
 	return b.cl.RemoveObject(ctx, b.bucket, key, minio.RemoveObjectOptions{})
+}
+
+// DeletePrefix removes everything under a prefix (a share card's pictures, a removed site's)
+func (b *S3Bucket) DeletePrefix(ctx context.Context, prefix string) error {
+	for o := range b.cl.ListObjects(ctx, b.bucket, minio.ListObjectsOptions{Prefix: prefix, Recursive: true}) {
+		if o.Err != nil {
+			return o.Err
+		}
+		if err := b.Delete(ctx, o.Key); err != nil {
+			return err
+		}
+	}
+	return nil
 }

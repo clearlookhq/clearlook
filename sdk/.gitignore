@@ -1,0 +1,14 @@
+**/build/
+**/.gradle/
+**/local.properties
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/*.iml
+**/.idea/
+**/.build/
+**/.swiftpm/
+**/DerivedData/
+**/xcuserdata/
+flutter/example/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+**/.cxx/

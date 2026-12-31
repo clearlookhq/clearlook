@@ -240,6 +240,16 @@ func TestReport(t *testing.T) {
 	if len(rep.NoSales) != 1 || rep.NoSales[0].Source != "Hacker News" {
 		t.Fatalf("no sales: %+v", rep.NoSales)
 	}
+	// the charts' days: every day of the range, the money and the new customers on the day they paid
+	var dayRev float64
+	var dayCust int
+	for _, d := range rep.Days {
+		dayRev += d.Revenue
+		dayCust += d.Customers
+	}
+	if len(rep.Days) < 31 || dayRev != rep.Revenue || dayCust != rep.Customers || rep.Days[len(rep.Days)-1].Date < paid.UTC().Format("2006-01-02") {
+		t.Fatalf("days: %d days, %v revenue, %d customers", len(rep.Days), dayRev, dayCust)
+	}
 	q.Model, q.Net = LastTouch, false
 	rep, _ = BuildReport(ctx, a, 1, q)
 	if rep.Sources[0].Source != "Instagram" || rep.Sources[0].Revenue != 42000 || rep.Sources[0].TopPage != "/shoes" {

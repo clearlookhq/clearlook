@@ -30,6 +30,7 @@ import (
 	"github.com/clearlookhq/clearlook/internal/mailtpl"
 	"github.com/clearlookhq/clearlook/internal/quota"
 	"github.com/clearlookhq/clearlook/internal/shared"
+	"github.com/clearlookhq/clearlook/internal/store"
 )
 
 type siteCheck struct {
@@ -67,7 +68,23 @@ func (a *API) connectInfo(w http.ResponseWriter, r *http.Request) {
 	if key == "" && auth.ProjectRole(ctx, a.db(), a.who(r), pid) == "admin" {
 		key, _ = a.snippetKey(ctx, pid, a.who(r).UserID)
 	}
-	send(w, 200, map[string]any{"site_url": site, "key": key, "currency": currency, "has_data": a.hasData(ctx, pid), "flags": a.hasFlags(ctx, pid)})
+	send(w, 200, map[string]any{"site_url": site, "key": key, "currency": currency, "has_data": a.hasData(ctx, pid), "recent_data": a.recentData(ctx, pid), "flags": a.hasFlags(ctx, pid)})
+}
+
+// recentData: did any event arrive in the last 7 days? "Installed" ticks use this, so a site
+// whose script was removed (or never really added) stops claiming it is set up.
+func (a *API) recentData(ctx context.Context, pid int64) bool {
+	var cf int
+	if a.db().QueryRowContext(ctx, `SELECT 1 FROM projects p JOIN project_collectors c ON c.project_id = p.id WHERE p.id = ? AND p.data_mode = 'cloudflare'`, pid).Scan(&cf) == nil {
+		return true
+	}
+	d, ok := a.Events.(interface{ DB() *sql.DB })
+	if !ok {
+		return true
+	}
+	var one int
+	since := time.Now().UTC().AddDate(0, 0, -7).Format("2006-01-02 15:04:05")
+	return d.DB().QueryRowContext(ctx, `SELECT 1 FROM events WHERE project_id = ? AND event <> '$verify' AND timestamp >= CAST(? AS TIMESTAMP) LIMIT 1`, uint64(pid), since).Scan(&one) == nil
 }
 
 // snippetKey makes the write key the snippet shows and keeps it on the project.
@@ -245,7 +262,7 @@ func (a *API) newSiteProject(ctx context.Context, oid int64, name string, u *url
 		return 0, err
 	}
 	defer tx.Rollback()
-	res, err := tx.ExecContext(ctx, `INSERT INTO projects (organisation_id, name, timezone, settings) VALUES (?, ?, ?, json_object('site_url', ?))`, oid, name, tz, u.Scheme+"://"+u.Host)
+	res, err := tx.ExecContext(ctx, `INSERT INTO projects (id, organisation_id, name, timezone, settings) VALUES (`+store.NextSite+`, ?, ?, ?, json_object('site_url', ?))`, oid, name, tz, u.Scheme+"://"+u.Host)
 	if err != nil {
 		return 0, err
 	}

@@ -72,4 +72,6 @@ Say exactly this, with the project's link:
 
 > Clearlook is live. Try asking: How many people visited today? Did anything break this week? Why did signups drop?
 
+If the project is a mobile app that shares links (or uses Firebase Dynamic Links), follow {{BASE}}/skills/deep-links/SKILL.md next.
+
 Then offer the two optional steps: custom events for the three or four moments that matter (sign up, start a trial, pay, invite), and `identify` once someone signs in. Details for both are in {{BASE}}/SKILL.md.

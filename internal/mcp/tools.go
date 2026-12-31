@@ -79,7 +79,7 @@ func asTool(err error) error {
 			return fail("forbidden", ae.Message, "Ask a project admin for access.")
 		case ae.Status == 504 || ae.Code == "timeout":
 			return fail("timeout", ae.Message, "Narrow the window or add filters.")
-		case ae.Status == 400:
+		case ae.Status == 400 || ae.Status == 409 || ae.Status == 422: // the same request gets the same answer
 			return fail(orStr(ae.Code, "invalid_request"), ae.Message, "")
 		}
 		return fail("upstream_error", ae.Message, "Try again in a moment.")
@@ -161,6 +161,17 @@ func (s *Service) server(c *caller) *sdk.Server {
 	s.skillsExtension(srv, c)
 	s.tasksExtension(srv, c)
 	s.writes(srv, c)
+	s.diagnosis(srv, c)
+	s.shareCards(srv, c)
+	s.deepLinks(srv, c)
+	s.linkSetup(srv, c)
+	s.linkMigrate(srv, c)
+	s.linkFixes(srv, c) // DL-42
+	s.linkWatch(srv, c) // DL-43
+	s.linkComputers(srv, c)
+	s.linkTests(srv, c)   // DL-44
+	s.linkActions(srv, c) // DL-45
+	s.routeTools(srv, c)
 	s.resources(srv, c)
 	return srv
 }
@@ -1249,6 +1260,7 @@ func (s *Service) tools(srv *sdk.Server, c *caller) {
 		})
 
 	s.revenueTools(srv, c)
+	s.experimentTools(srv, c)
 
 	/* ── query ── */
 	type sqlIn struct {

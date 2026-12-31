@@ -67,9 +67,13 @@ type Props = {
   onCollapse: (v: boolean) => void
   onSignedOut: () => void
   onNavigate?: () => void
+  /** pointed at: its code can come ahead of the click */
+  onAhead?: (id: string) => void
+  /** under the menu, above your account: the phone drawer puts light and dark here */
+  footer?: ReactNode
 }
 
-export function Sidebar({ project, me, items, groups, section, collapsed, onCollapse, onSignedOut, onNavigate }: Props) {
+export function Sidebar({ project, me, items, groups, section, collapsed, onCollapse, onSignedOut, onNavigate, onAhead, footer }: Props) {
   const [folded, setFolded] = useStored<string[]>('nav.folded', [])
   const navRef = useRef<HTMLElement>(null)
   const [edge, setEdge] = useState({ top: false, bottom: false })
@@ -105,7 +109,12 @@ export function Sidebar({ project, me, items, groups, section, collapsed, onColl
         ) : (
           <>
             <ProjectMenu project={project} me={me} />
-            <button onClick={() => onCollapse(true)} aria-label="Collapse the sidebar" title="Collapse the sidebar" className={`press flex size-9 shrink-0 items-center justify-center rounded-[10px] text-fg-4 hover-fine:text-fg-2 ${HOVER} max-md:hidden`}>
+            <button
+              onClick={() => onCollapse(true)}
+              aria-label="Collapse the sidebar"
+              title="Collapse the sidebar"
+              className={`press flex size-9 shrink-0 items-center justify-center rounded-[10px] text-fg-4 hover-fine:text-fg-2 ${HOVER} max-md:hidden`}
+            >
               <PanelLeft className="size-5" strokeWidth={1.5} />
             </button>
           </>
@@ -143,7 +152,7 @@ export function Sidebar({ project, me, items, groups, section, collapsed, onColl
                     >
                       {g.items.map((id) => {
                         const it = byId.get(id)
-                        return it ? <Item key={id} item={it} active={section === id} collapsed={collapsed} onClick={() => go(id)} /> : null
+                        return it ? <Item key={id} item={it} active={section === id} collapsed={collapsed} onClick={() => go(id)} onAhead={() => onAhead?.(id)} /> : null
                       })}
                     </motion.ul>
                   )}
@@ -158,22 +167,32 @@ export function Sidebar({ project, me, items, groups, section, collapsed, onColl
           <div aria-hidden className="h-px" style={DASH} />
         </div>
         <ul className={`flex shrink-0 flex-col gap-0.5 pt-2 pb-2 ${collapsed ? 'px-3' : 'px-4'}`}>
-          <Item item={{ id: 'settings', label: 'Settings', icon: <Settings /> }} active={section === 'settings'} collapsed={collapsed} onClick={() => go('settings')} />
+          <Item item={{ id: 'settings', label: 'Settings', icon: <Settings /> }} active={section === 'settings'} collapsed={collapsed} onClick={() => go('settings')} onAhead={() => onAhead?.('settings')} />
           <Item item={{ id: 'tour', label: 'Take the tour', icon: <Sparkles /> }} active={false} collapsed={collapsed} onClick={() => (dispatchEvent(new Event('app:tour')), onNavigate?.())} />
         </ul>
+        {/* public beta: a quiet tag, and where feedback goes */}
+        {!collapsed && (
+          <p className="flex shrink-0 items-center gap-2 px-7 pb-2 text-[12px] text-fg-4">
+            <span className="inline-flex h-5 items-center rounded-[6px] bg-accent-soft px-1.5 text-[11px] leading-none font-medium text-accent-text">Beta</span>
+            <a href="mailto:hello@clearlook.dev?subject=Clearlook%20beta%20feedback" className="hover-fine:text-fg-2">Send feedback</a>
+          </p>
+        )}
       </LayoutGroup>
-      <div className="shrink-0 border-t border-line px-3 py-2.5">
+      {footer && <div className="shrink-0 px-4 pb-2.5">{footer}</div>}
+      <div className="shrink-0 border-t border-line px-3 py-2.5" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
         <UserMenu me={me} projectId={project.id} onSignedOut={onSignedOut} variant="row" compact={collapsed} />
       </div>
     </div>
   )
 }
 
-function Item({ item, active, collapsed, onClick }: { item: NavItem; active: boolean; collapsed: boolean; onClick: () => void }) {
+function Item({ item, active, collapsed, onClick, onAhead }: { item: NavItem; active: boolean; collapsed: boolean; onClick: () => void; onAhead?: () => void }) {
   return (
     <li>
       <button
         onClick={onClick}
+        onPointerEnter={onAhead}
+        onFocus={onAhead}
         aria-current={active ? 'page' : undefined}
         aria-label={collapsed ? item.label : undefined}
         title={collapsed ? item.label : undefined}

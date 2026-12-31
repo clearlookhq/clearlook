@@ -1,11 +1,13 @@
 import { CohortList, CohortPage } from './Cohorts'
+import { LeadsTab } from './Leads'
+import { CompaniesTab } from './Companies'
 import { useResource } from '../lib/api'
 import type { Cohort } from '../lib/cohorts'
 import { PersonRecordings } from './Replays'
 import { AnimatePresence, motion } from 'motion/react'
 import { Loading } from '../components/Loading'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Layers, Clock, Globe2, Eye, ListFilter, LogIn, LogOut, Zap, ArrowDownRight, ArrowUpRight, Building2, Calendar, ChevronRight, Copy, Download, Link2, Search, Trash2, Unlink, User, UserRound, Repeat, X } from 'lucide-react'
+import { Briefcase, Inbox, Layers, Clock, Globe2, Eye, ListFilter, LogIn, LogOut, Zap, ArrowDownRight, ArrowUpRight, Building2, Calendar, ChevronRight, Copy, Download, Link2, Search, Trash2, Unlink, User, UserRound, Repeat, X } from 'lucide-react'
 import type { AccountSort, Interval, PersonFilter } from '@platform/query'
 import { Avatar, Button } from '@platform/ui/components/primitives'
 import { Input } from '@platform/ui/components/controls'
@@ -48,8 +50,7 @@ import { ChartCard } from '../components/ChartCard'
 
 const EASE = [0.32, 0.72, 0, 1] as const
 /** white card on the grey band: hairline, lit top edge, soft drop */
-const PANEL =
-  'bg-panel shadow-[0_0_0_1px_var(--neutral-6),inset_0_1px_0_var(--edge-hi),0_1px_2px_oklch(from_var(--shadow-ink)_l_c_h/0.07),0_2px_6px_-2px_oklch(from_var(--shadow-ink)_l_c_h/0.06)]'
+const PANEL = 'bg-panel shadow-[0_0_0_1px_var(--neutral-6),inset_0_1px_0_var(--edge-hi),0_1px_2px_oklch(from_var(--shadow-ink)_l_c_h/0.07),0_2px_6px_-2px_oklch(from_var(--shadow-ink)_l_c_h/0.06)]'
 const COLUMN = 'mx-auto w-full max-w-[1120px] px-4 sm:px-8'
 
 const json = (s?: string | null): Record<string, unknown> => {
@@ -84,9 +85,7 @@ function ForDevelopers({ children }: { children: ReactNode }) {
   )
 }
 const dateOf = (iso: string | undefined, tz: string, time = false) =>
-  iso
-    ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', ...(time ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' as const } : {}), timeZone: tz }).format(new Date(iso))
-    : ''
+  iso ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', ...(time ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' as const } : {}), timeZone: tz }).format(new Date(iso)) : ''
 const shortDate = (iso: string | undefined, tz: string) => (iso ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: tz }).format(new Date(iso)) : '')
 const money = (n: unknown) => (typeof n === 'number' ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n) : '')
 const personPath = (pid: number, id: string) => `/p/${pid}/people/person/${encodeURIComponent(id)}`
@@ -98,32 +97,43 @@ const VIEWS = [
   { id: 'accounts', label: 'Accounts', icon: Building2 },
   { id: 'duplicates', label: 'Duplicates', icon: Copy },
   { id: 'cohorts', label: 'Cohorts', icon: Layers },
+  { id: 'leads', label: 'Leads', icon: Inbox },
+  { id: 'organisations', label: 'Organisations', icon: Briefcase },
 ] as const
 
 export function PeoplePage({ project }: { project: Project }) {
   const { path, search } = useLocation()
-  const rest = path.replace(/^\/p\/\d+\/people\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
+  const rest = path
+    .replace(/^\/p\/\d+\/people\/?/, '')
+    .split('/')
+    .filter(Boolean)
+    .map(decodeURIComponent)
   if (rest[0] === 'person' && rest[1]) return <PersonProfile key={rest[1]} project={project} id={rest[1]} />
   if (rest[0] === 'account' && rest[1] && rest[2]) return <AccountProfile key={rest[2]} project={project} type={rest[1]} id={rest[2]} />
   const tab = new URLSearchParams(search).get('tab')
-  const view = tab === 'accounts' || tab === 'duplicates' || tab === 'cohorts' ? tab : 'people'
+  const view = tab === 'accounts' || tab === 'duplicates' || tab === 'cohorts' || tab === 'leads' || tab === 'organisations' ? tab : 'people'
   const cohort = Number(new URLSearchParams(search).get('cohort')) || 0
-  if (view === 'cohorts' && cohort) return <div className={`${COLUMN} pb-20`}><CohortPage key={cohort} project={project} id={cohort} /></div>
+  if (view === 'cohorts' && cohort)
+    return (
+      <div className={`${COLUMN} pb-20`}>
+        <CohortPage key={cohort} project={project} id={cohort} />
+      </div>
+    )
   return (
     <div className="pb-20">
       <header className={`${COLUMN} flex flex-wrap items-center justify-between gap-3 pt-8`}>
         <h1 className="text-xl leading-7 font-medium tracking-[-0.01em] text-fg-1">People</h1>
-        <IconToggle
-          value={view}
-          onChange={(v) => setParams({ tab: v === 'people' ? null : v, q: null, type: null, sort: null, cohort: null })}
-          items={VIEWS.map((v) => ({ id: v.id, label: v.label, icon: <v.icon /> }))}
-        />
+        <div className="-mx-4 max-w-[calc(100%+2rem)] overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:max-w-full sm:px-0">
+          <IconToggle value={view} onChange={(v) => setParams({ tab: v === 'people' ? null : v, q: null, type: null, sort: null, cohort: null })} items={VIEWS.map((v) => ({ id: v.id, label: v.label, icon: <v.icon /> }))} />
+        </div>
       </header>
       <motion.div key={view} className={`${COLUMN} pt-8`} initial={{ opacity: 0, y: 6, filter: 'blur(3px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.3, ease: EASE }}>
         {view === 'people' && <PeopleList project={project} />}
         {view === 'accounts' && <AccountList project={project} />}
         {view === 'duplicates' && <Duplicates project={project} />}
         {view === 'cohorts' && <CohortList project={project} />}
+        {view === 'leads' && <LeadsTab project={project} />}
+        {view === 'organisations' && <CompaniesTab project={project} />}
       </motion.div>
     </div>
   )
@@ -147,9 +157,7 @@ function PeopleOverview({ project }: { project: Project }) {
     <section aria-label="Overview">
       <div className="mb-3 flex h-7 items-center justify-between">
         <h2 className="text-md text-fg-1">Overview</h2>
-        <span className="flex items-center gap-2 text-sm text-fg-3">
-          Last 30 days
-        </span>
+        <span className="flex items-center gap-2 text-sm text-fg-3">Last 30 days</span>
       </div>
       {r.error && <ErrorNote error={r.error} />}
       {/* a failed overview shows its one error, not four empty cards under it */}
@@ -158,11 +166,7 @@ function PeopleOverview({ project }: { project: Project }) {
           <Stat label="People, all time" value={n(a?.total)} note={b ? `${Number(b.active_30d ?? 0).toLocaleString()} active in 30 days` : 'recognised across visits'} spark={running(newDaily)} />
           <Stat label="New this week" value={n(a?.new_7d)} now={Number(a?.new_7d ?? 0)} before={a ? Number(a.new_prev) : undefined} spark={newDaily} />
           <Stat label="Active this week" value={n(b?.active_7d)} now={Number(b?.active_7d ?? 0)} before={b ? Number(b.active_prev) : undefined} spark={(r.data?.[2] ?? []).map((x) => Number(x.value))} />
-          <Stat
-            label="Accounts"
-            value={types.data ? accts.reduce((s, t) => s + Number(t.accounts), 0).toLocaleString() : ''}
-            note={accts.length ? accts.map((t) => plural(Number(t.accounts), t.type)).join(', ') : 'none yet'}
-          />
+          <Stat label="Accounts" value={types.data ? accts.reduce((s, t) => s + Number(t.accounts), 0).toLocaleString() : ''} note={accts.length ? accts.map((t) => plural(Number(t.accounts), t.type)).join(', ') : 'none yet'} />
         </div>
         <div className={`mt-[3px] rounded-[9px] ${PANEL} px-3.5 pt-3 pb-2`}>
           <div className="text-sm text-fg-3">People active each day</div>
@@ -228,7 +232,7 @@ function SmallChart({ rows, interval, tz, range, label, height }: { rows: { t: s
     let best = Infinity
     points.forEach((p, k) => {
       const d = Math.abs(Date.parse(p.t) / 1000 - hover.time)
-      if (d < best) (best = d), (i = k)
+      if (d < best) ((best = d), (i = k))
     })
   }
   const pt = i >= 0 ? points[i] : null
@@ -348,7 +352,18 @@ function PeopleList({ project }: { project: Project }) {
         search={<SearchBox label="Search people" placeholder="Search by id, email, name or any property" />}
         count={total && (q || filter) ? `${total.n.toLocaleString()} ${total.n === 1 ? 'person' : 'people'}` : ''}
         loading={total?.loading}
-        end={<CheckMenu label="Filters" icon={<ListFilter />} placeholder="Search" options={options} value={ticks} onChange={setTicks} openSignal={openSignal} groupIcons={{ 'Last seen': <Clock />, Accounts: <Building2 />, Who: <UserRound />, Visits: <Repeat />, Country: <Globe2 /> }} />}
+        end={
+          <CheckMenu
+            label="Filters"
+            icon={<ListFilter />}
+            placeholder="Search"
+            options={options}
+            value={ticks}
+            onChange={setTicks}
+            openSignal={openSignal}
+            groupIcons={{ 'Last seen': <Clock />, Accounts: <Building2 />, Who: <UserRound />, Visits: <Repeat />, Country: <Globe2 /> }}
+          />
+        }
       />
       {ticks.length > 0 && (
         <div className="-mt-1 mb-3">
@@ -385,7 +400,23 @@ function Toolbar({ search, count, loading, children, first, end }: { search: Rea
   )
 }
 
-function PeoplePage50({ project, q, filter, offset, first, onMore, onTotal }: { project: Project; q: string; filter?: PersonFilter; offset: number; first: boolean; onMore?: () => void; onTotal?: (t: { n: number; loading: boolean }) => void }) {
+function PeoplePage50({
+  project,
+  q,
+  filter,
+  offset,
+  first,
+  onMore,
+  onTotal,
+}: {
+  project: Project
+  q: string
+  filter?: PersonFilter
+  offset: number
+  first: boolean
+  onMore?: () => void
+  onTotal?: (t: { n: number; loading: boolean }) => void
+}) {
   const r = useQuery<[PersonRow[], { total: number }[]]>(project.id, { kind: 'persons', search: q || undefined, filter, offset })
   const rows = (r.data?.[0] ?? []).slice(0, 50)
   const more = (r.data?.[0]?.length ?? 0) > 50
@@ -410,11 +441,18 @@ function PeoplePage50({ project, q, filter, offset, first, onMore, onTotal }: { 
   return (
     <>
       {r.error && <ErrorNote error={r.error} />}
-      {first && r.data && !rows.length && (q || filter ? <EmptyState art="noresults" title="Nobody matches that" body="Try fewer filters, or search by email, name or any property." /> : <EmptyState art="people" title="No people yet" body="People appear here when someone signs in on your site.">
-              <ForDevelopers>
-                After sign in, call <code className="font-mono text-fg-1">identify(userId, &#123; email, name &#125;)</code> with the SDK.
-              </ForDevelopers>
-            </EmptyState>)}
+      {first &&
+        r.data &&
+        !rows.length &&
+        (q || filter ? (
+          <EmptyState art="noresults" title="Nobody matches that" body="Try fewer filters, or search by email, name or any property." />
+        ) : (
+          <EmptyState art="people" title="No people yet" body="People appear here when someone signs in on your site.">
+            <ForDevelopers>
+              After sign in, call <code className="font-mono text-fg-1">identify(userId, &#123; email, name &#125;)</code> with the SDK.
+            </ForDevelopers>
+          </EmptyState>
+        ))}
       {rows.length > 0 && (
         <div className={first ? '' : 'mt-2'}>
           <DataTable
@@ -434,7 +472,9 @@ function PeoplePage50({ project, q, filter, offset, first, onMore, onTotal }: { 
                   return (
                     <span className="flex min-w-0 items-center gap-2.5">
                       <Avatar name={String(pr.name || pr.email || p.id)} size="md" anonymous={!val(pr.name) && !val(pr.email)} />
-                      <span className="min-w-0 truncate text-fg-1" title={p.id}>{val(pr.name) || friendlyName(p.id)}</span>
+                      <span className="min-w-0 truncate text-fg-1" title={p.id}>
+                        {val(pr.name) || friendlyName(p.id)}
+                      </span>
                       {!val(pr.name) && !val(pr.email) && <span className="min-w-0 truncate font-mono text-sm text-fg-4">{shortId(p.id)}</span>}
                       {val(pr.email) && <span className="min-w-0 truncate text-fg-4">{val(pr.email)}</span>}
                     </span>
@@ -445,9 +485,7 @@ function PeoplePage50({ project, q, filter, offset, first, onMore, onTotal }: { 
               { key: 'a', label: 'Accounts', cell: (p) => <span className="text-fg-3">{p.accounts.length ? p.accounts.join(', ') : ''}</span> },
               { key: 's', label: 'Visits', width: '0.6fr', cell: (p) => (p.sessions != null ? Number(p.sessions).toLocaleString() : '') },
               { key: 'e', label: 'Events', width: '0.7fr', cell: (p) => Number(p.events).toLocaleString() },
-              ...(paid
-                ? [{ key: 'v', label: 'Paid', width: '0.8fr', cell: (p: PersonRow) => (ltv!.values[p.id] ? <span className="tabular">{paidIn(ltv!.values[p.id], ltv!.currency)}</span> : '') }]
-                : []),
+              ...(paid ? [{ key: 'v', label: 'Paid', width: '0.8fr', cell: (p: PersonRow) => (ltv!.values[p.id] ? <span className="tabular">{paidIn(ltv!.values[p.id], ltv!.currency)}</span> : '') }] : []),
               { key: 'f', label: 'First seen', cell: (p) => <span className="text-fg-3">{dateOf(p.first_seen, project.timezone)}</span> },
               { key: 'l', label: 'Last seen', cell: (p) => <span className="text-fg-3">{ago(p.last_seen)}</span> },
             ]}
@@ -486,7 +524,7 @@ function AccountList({ project }: { project: Project }) {
   const types = useQuery<{ type: string; accounts: number }[][]>(project.id, { kind: 'account_types' })
   const list = types.data?.[0] ?? []
   const type = params.get('type') ?? list[0]?.type ?? ''
-  const sort = (SORTS.find((s) => s.id === params.get('sort')) ?? SORTS[0])
+  const sort = SORTS.find((s) => s.id === params.get('sort')) ?? SORTS[0]
   const [offset, setOffset] = useState(0)
   useEffect(() => setOffset(0), [q, type, sort.id])
   const r = useQuery<[AccountRow[], { total: number }[]]>(project.id, type ? { kind: 'accounts', type, search: q || undefined, sort: sort.id, desc: sort.desc, offset } : null)
@@ -495,11 +533,7 @@ function AccountList({ project }: { project: Project }) {
   const total = Number(r.data?.[1]?.[0]?.total ?? 0)
   if (types.data && !list.length)
     return (
-      <EmptyState
-        art="org"
-        title="No accounts yet"
-        body="Companies appear here when people who sign in belong to one."
-      >
+      <EmptyState art="org" title="No accounts yet" body="Companies appear here when people who sign in belong to one.">
         <ForDevelopers>
           After sign in, call <code className="font-mono text-fg-1">group('company', id, traits)</code> with the SDK.
         </ForDevelopers>
@@ -581,9 +615,7 @@ function Duplicates({ project }: { project: Project }) {
   const [linking, setLinking] = useState<{ ids: string[]; names: string[] } | null>(null)
   return (
     <div>
-      <p className="mb-4 flex items-center gap-2 text-md text-fg-3">
-        {r.data ? `${groups.length} ${groups.length === 1 ? 'email is' : 'emails are'} shared by more than one person.` : ' '}
-      </p>
+      <p className="mb-4 flex items-center gap-2 text-md text-fg-3">{r.data ? `${groups.length} ${groups.length === 1 ? 'email is' : 'emails are'} shared by more than one person.` : ' '}</p>
       {r.loading && !r.data && <Loading label="Looking for duplicates" />}
       {r.error && <ErrorNote error={r.error} />}
       {r.data && !groups.length && <EmptyState art="duplicate" title="No duplicates" body="No two people share an email." />}
@@ -613,12 +645,7 @@ function Duplicates({ project }: { project: Project }) {
       </div>
       <AnimatePresence>
         {linking && (
-          <LinkDialog
-            project={project}
-            choices={linking.ids.map((id, i) => ({ id, name: linking.names[i] }))}
-            onClose={() => setLinking(null)}
-            onDone={() => (setLinking(null), setTimeout(() => setVersion((v) => v + 1), 6000))}
-          />
+          <LinkDialog project={project} choices={linking.ids.map((id, i) => ({ id, name: linking.names[i] }))} onClose={() => setLinking(null)} onDone={() => (setLinking(null), setTimeout(() => setVersion((v) => v + 1), 6000))} />
         )}
       </AnimatePresence>
     </div>
@@ -693,7 +720,14 @@ function LinkDialog({ project, choices, onClose, onDone }: { project: Project; c
           <div className="flex flex-col gap-3 text-md">
             <label className="flex items-center justify-between gap-3">
               <span className="text-fg-3">Keep</span>
-              <PillSelect size="sm" align="end" label="Person to keep" value={keep} onChange={(v) => (setKeep(v), v === other && setOther(choices.find((c) => c.id !== v)?.id ?? ''))} options={choices.map((c) => ({ id: c.id, label: c.name ? `${c.name} · ${c.id}` : c.id }))} />
+              <PillSelect
+                size="sm"
+                align="end"
+                label="Person to keep"
+                value={keep}
+                onChange={(v) => (setKeep(v), v === other && setOther(choices.find((c) => c.id !== v)?.id ?? ''))}
+                options={choices.map((c) => ({ id: c.id, label: c.name ? `${c.name} · ${c.id}` : c.id }))}
+              />
             </label>
             <label className="flex items-center justify-between gap-3">
               <span className="text-fg-3">Link into it</span>
@@ -728,7 +762,21 @@ function LinkDialog({ project, choices, onClose, onDone }: { project: Project; c
 
 /* ── a person's profile ──────────────────────────────── */
 
-type Summary = { first_seen: string; last_seen: string; events: number; visits: number; uid: string; country: string; city_now: string; device: string; browser_now: string; os_now: string; first_channel: string; referrer: string; first_page: string }
+type Summary = {
+  first_seen: string
+  last_seen: string
+  events: number
+  visits: number
+  uid: string
+  country: string
+  city_now: string
+  device: string
+  browser_now: string
+  os_now: string
+  first_channel: string
+  referrer: string
+  first_page: string
+}
 type Ev = { timestamp: string; event: string; pathname: string; session_id: string; device_id: string; user_id: string; props: string }
 type Prop = { user_id: string; key: string; value: string; set_at: string; source_event: string; mode: string }
 type Device = { device_id: string; linked_user: string; first_linked: string; last_linked: string; users: number; owner: string }
@@ -797,7 +845,11 @@ function PersonProfile({ project, id }: { project: Project; id: string }) {
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-md text-fg-3">
             {/* the email once: not again when it is the title or the id */}
             {email && email !== title && email !== id && <span>{email}</span>}
-            {email && email !== title && email !== id && id !== title && <span className="text-fg-4" aria-hidden>·</span>}
+            {email && email !== title && email !== id && id !== title && (
+              <span className="text-fg-4" aria-hidden>
+                ·
+              </span>
+            )}
             {id !== title && <span className="font-mono text-base text-fg-4">{id}</span>}
           </p>
           <Chips>
@@ -816,7 +868,11 @@ function PersonProfile({ project, id }: { project: Project; id: string }) {
           </Chips>
         </motion.div>
 
-        {r.error && <div className="mt-6"><ErrorNote error={r.error} /></div>}
+        {r.error && (
+          <div className="mt-6">
+            <ErrorNote error={r.error} />
+          </div>
+        )}
 
         <Section title="Overview">
           <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
@@ -871,11 +927,7 @@ function PersonProfile({ project, id }: { project: Project; id: string }) {
         )}
 
         <Section title="Devices" count={devices.length} closed={!shared.length}>
-          {shared.length > 0 && (
-            <p className="mb-3 text-md text-fg-3">
-              {shared.length === 1 ? 'One device is' : `${shared.length} devices are`} shared. Its anonymous events stay with the first person to sign in.
-            </p>
-          )}
+          {shared.length > 0 && <p className="mb-3 text-md text-fg-3">{shared.length === 1 ? 'One device is' : `${shared.length} devices are`} shared. Its anonymous events stay with the first person to sign in.</p>}
           {devices.length ? (
             <List>
               {devices.map((d) => (
@@ -908,12 +960,7 @@ function PersonProfile({ project, id }: { project: Project; id: string }) {
             )
           }
         >
-          <Timeline
-            events={events}
-            tz={tz}
-            more={(r.data?.[1]?.length ?? 0) > 200}
-            onMore={() => (setOlder(events), setOffset(offset + 200))}
-          />
+          <Timeline events={events} tz={tz} more={(r.data?.[1]?.length ?? 0) > 200} onMore={() => (setOlder(events), setOffset(offset + 200))} />
         </Section>
       </div>
       <AnimatePresence>{linking && <LinkSearch project={project} keep={id} keepName={name || email} onClose={() => setLinking(false)} onDone={() => (setLinking(false), setTimeout(() => setRev((v) => v + 1), 6000))} />}</AnimatePresence>
@@ -940,10 +987,7 @@ const kindOf = (e: string) => KINDS[e] ?? (e.startsWith('$') ? { icon: Zap, hue:
 
 function Disc({ hue, children }: { hue: string; children: ReactNode }) {
   return (
-    <span
-      className="relative z-[1] flex size-7 shrink-0 items-center justify-center rounded-full [&_svg]:size-3.5"
-      style={{ background: `var(--${hue}-3)`, color: `var(--${hue}-11)`, boxShadow: `inset 0 0 0 1px var(--${hue}-5)` }}
-    >
+    <span className="relative z-[1] flex size-7 shrink-0 items-center justify-center rounded-full [&_svg]:size-3.5" style={{ background: `var(--${hue}-3)`, color: `var(--${hue}-11)`, boxShadow: `inset 0 0 0 1px var(--${hue}-5)` }}>
       {children}
     </span>
   )
@@ -972,7 +1016,11 @@ function RailRow({ disc, last, children }: { disc: ReactNode; last: boolean; chi
 
 function PageChip({ path }: { path: string }) {
   if (!path) return null
-  return <span className="inline-flex h-6 max-w-[260px] items-center rounded-[6px] bg-raised px-1.5 font-mono text-sm text-fg-2 shadow-[inset_0_0_0_1px_var(--neutral-6)]"><span className="truncate">{path}</span></span>
+  return (
+    <span className="inline-flex h-6 max-w-[260px] items-center rounded-[6px] bg-raised px-1.5 font-mono text-sm text-fg-2 shadow-[inset_0_0_0_1px_var(--neutral-6)]">
+      <span className="truncate">{path}</span>
+    </span>
+  )
 }
 
 type LogItem<E> = { day: string } | { e: E; i: number }
@@ -1004,7 +1052,15 @@ export function Timeline({ events, tz, more, onMore }: { events: Ev[]; tz: strin
             const last = n === items.length - 1
             if ('day' in it)
               return (
-                <RailRow key={`d${n}`} last={last} disc={<Disc hue="neutral"><Calendar /></Disc>}>
+                <RailRow
+                  key={`d${n}`}
+                  last={last}
+                  disc={
+                    <Disc hue="neutral">
+                      <Calendar />
+                    </Disc>
+                  }
+                >
                   <span className="inline-flex h-7 items-center rounded-[8px] bg-raised px-2.5 text-sm text-fg-2 shadow-[inset_0_0_0_1px_var(--neutral-6)]">{it.day}</span>
                 </RailRow>
               )
@@ -1014,7 +1070,15 @@ export function Timeline({ events, tz, more, onMore }: { events: Ev[]; tz: strin
             const on = open === i
             const props = Object.entries(json(e.props))
             return (
-              <RailRow key={i} last={last} disc={<Disc hue={k.hue}><Icon /></Disc>}>
+              <RailRow
+                key={i}
+                last={last}
+                disc={
+                  <Disc hue={k.hue}>
+                    <Icon />
+                  </Disc>
+                }
+              >
                 <button aria-expanded={on} onClick={() => setOpen(on ? null : i)} className="group flex min-h-7 w-full flex-wrap items-center gap-x-1.5 gap-y-1 text-left text-md">
                   <span className={e.event.startsWith('$') ? 'text-fg-2' : 'font-medium text-fg-1'}>{eventLabel(e.event)}</span>
                   {e.pathname && e.event !== '$pageview' && e.event !== '$pageleave' && <span className="text-fg-3">on</span>}
@@ -1090,7 +1154,10 @@ function Properties({ props, id, links, tz, project, onChange }: { props: Prop[]
       {outOf && (
         <p className="rounded-[8px] bg-surface px-3.5 py-3 text-md text-fg-2">
           This id is linked into{' '}
-          <button className="text-fg-1 underline decoration-[var(--neutral-7)] decoration-dotted underline-offset-4 transition-colors duration-[var(--dur-1)] hover-fine:decoration-current" onClick={() => navigate(personPath(project.id, outOf.to_user_id))}>
+          <button
+            className="text-fg-1 underline decoration-[var(--neutral-7)] decoration-dotted underline-offset-4 transition-colors duration-[var(--dur-1)] hover-fine:decoration-current"
+            onClick={() => navigate(personPath(project.id, outOf.to_user_id))}
+          >
             {outOf.to_user_id}
           </button>
           , so its events show on that profile.
@@ -1131,8 +1198,25 @@ function Properties({ props, id, links, tz, project, onChange }: { props: Prop[]
             columns={[
               { key: 'k', label: 'Property', width: '1.3fr', cell: (p) => <span className="font-mono text-base text-fg-2">{p.key}</span> },
               { key: 'v', label: 'Value', width: '1.6fr', cell: (p) => <span className="text-fg-1">{val(json(`{"v":${p.value}}`).v)}</span> },
-              { key: 'w', label: 'Set', cell: (p) => <span className="text-fg-3" title={dateOf(p.set_at, tz, true)}>{dateOf(p.set_at, tz)}</span> },
-              { key: 's', label: 'By', cell: (p) => <span className="text-fg-3">{p.source_event === '$identify' ? 'identify' : p.source_event}{p.mode === 'once' ? ', once' : ''}</span> },
+              {
+                key: 'w',
+                label: 'Set',
+                cell: (p) => (
+                  <span className="text-fg-3" title={dateOf(p.set_at, tz, true)}>
+                    {dateOf(p.set_at, tz)}
+                  </span>
+                ),
+              },
+              {
+                key: 's',
+                label: 'By',
+                cell: (p) => (
+                  <span className="text-fg-3">
+                    {p.source_event === '$identify' ? 'identify' : p.source_event}
+                    {p.mode === 'once' ? ', once' : ''}
+                  </span>
+                ),
+              },
             ]}
           />
         </section>
@@ -1223,20 +1307,39 @@ function AccountProfile({ project, type, id }: { project: Project; type: string;
   const plan = val(pr.plan)
   return (
     <div className="pb-24">
-      <Crumbs project={project} trail={[{ label: 'People', to: `/p/${project.id}/people` }, { label: 'Accounts', to: `/p/${project.id}/people?tab=accounts` }]} here={title} avatar={<Avatar name={title} size="xs" square />} loading={r.loading} />
+      <Crumbs
+        project={project}
+        trail={[
+          { label: 'People', to: `/p/${project.id}/people` },
+          { label: 'Accounts', to: `/p/${project.id}/people?tab=accounts` },
+        ]}
+        here={title}
+        avatar={<Avatar name={title} size="xs" square />}
+        loading={r.loading}
+      />
       <div className={`${READING} pt-12`}>
         <motion.div initial={{ opacity: 0, y: 6, filter: 'blur(3px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.34, ease: EASE }}>
           <Avatar name={title} size="xl" square />
           <h1 className="mt-4 text-2xl leading-8 font-medium tracking-[-0.015em] text-balance text-fg-1">{title}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-md text-fg-3">
             <span className="capitalize">{type}</span>
-            <span className="text-fg-4" aria-hidden>·</span>
+            <span className="text-fg-4" aria-hidden>
+              ·
+            </span>
             <span className="font-mono text-base text-fg-4">{id}</span>
           </p>
           {h && (
             <Chips>
-              {plan && <Chip icon={<span className="size-2 rounded-full bg-accent" />}><span className="capitalize">{plan}</span></Chip>}
-              {money(pr.mrr) && <Chip icon={<span className="text-xs text-fg-3">$</span>}>{money(pr.mrr)} <span className="text-fg-4">a month</span></Chip>}
+              {plan && (
+                <Chip icon={<span className="size-2 rounded-full bg-accent" />}>
+                  <span className="capitalize">{plan}</span>
+                </Chip>
+              )}
+              {money(pr.mrr) && (
+                <Chip icon={<span className="text-xs text-fg-3">$</span>}>
+                  {money(pr.mrr)} <span className="text-fg-4">a month</span>
+                </Chip>
+              )}
               <Chip icon={<User />}>
                 {Number(h.members).toLocaleString()} {Number(h.members) === 1 ? 'member' : 'members'}
                 {val(pr.seats) && <span className="text-fg-4"> of {val(pr.seats)} seats</span>}
@@ -1247,12 +1350,20 @@ function AccountProfile({ project, type, id }: { project: Project; type: string;
             </Chips>
           )}
         </motion.div>
-        {r.error && <div className="mt-6"><ErrorNote error={r.error} /></div>}
+        {r.error && (
+          <div className="mt-6">
+            <ErrorNote error={r.error} />
+          </div>
+        )}
 
         <Section title="Activity">
           <div className={`rounded-[10px] ${PANEL} px-3.5 pt-3 pb-2`}>
             <div className="text-sm text-fg-3">Members active each week, last 12 weeks</div>
-            {weeks.length ? <SmallChart rows={weeks} interval="week" tz={tz} range={range} label="Active members" height={200} /> : <EmptyState size="inline" art="linechart" title="Quiet for 12 weeks" body="Nobody here did anything in the last 12 weeks." />}
+            {weeks.length ? (
+              <SmallChart rows={weeks} interval="week" tz={tz} range={range} label="Active members" height={200} />
+            ) : (
+              <EmptyState size="inline" art="linechart" title="Quiet for 12 weeks" body="Nobody here did anything in the last 12 weeks." />
+            )}
           </div>
         </Section>
 
@@ -1321,7 +1432,15 @@ function AccountEvents({ events, tz, nameOf, project }: { events: AcctEv[]; tz: 
           const last = n === items.length - 1
           if ('day' in it)
             return (
-              <RailRow key={`d${n}`} last={last} disc={<Disc hue="neutral"><Calendar /></Disc>}>
+              <RailRow
+                key={`d${n}`}
+                last={last}
+                disc={
+                  <Disc hue="neutral">
+                    <Calendar />
+                  </Disc>
+                }
+              >
                 <span className="inline-flex h-7 items-center rounded-[8px] bg-raised px-2.5 text-sm text-fg-2 shadow-[inset_0_0_0_1px_var(--neutral-6)]">{it.day}</span>
               </RailRow>
             )
@@ -1330,7 +1449,15 @@ function AccountEvents({ events, tz, nameOf, project }: { events: AcctEv[]; tz: 
           const Icon = k.icon
           const who = nameOf(e.person)
           return (
-            <RailRow key={i} last={last} disc={<Disc hue={k.hue}><Icon /></Disc>}>
+            <RailRow
+              key={i}
+              last={last}
+              disc={
+                <Disc hue={k.hue}>
+                  <Icon />
+                </Disc>
+              }
+            >
               <div className="flex min-h-7 flex-wrap items-center gap-x-1.5 gap-y-1 text-md">
                 <button className="flex items-center gap-1.5 text-fg-1 hover-fine:underline hover-fine:decoration-dotted hover-fine:underline-offset-4" onClick={() => navigate(personPath(project.id, e.person))}>
                   <Avatar name={who} size="sm" />
@@ -1399,7 +1526,12 @@ function PersonCohorts({ project, person }: { project: Project; person: string }
     <Section title="Cohorts" count={list.length}>
       <div className="flex flex-wrap gap-1.5">
         {list.map((c) => (
-          <button key={c.id} type="button" onClick={() => navigate(`/p/${project.id}/people?tab=cohorts&cohort=${c.id}`)} className="press flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-md text-fg-1 shadow-[inset_0_0_0_1px_var(--neutral-6)] hover-fine:bg-pressed">
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => navigate(`/p/${project.id}/people?tab=cohorts&cohort=${c.id}`)}
+            className="press flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-md text-fg-1 shadow-[inset_0_0_0_1px_var(--neutral-6)] hover-fine:bg-pressed"
+          >
             <Layers className="size-3.5 text-fg-3" />
             {c.name}
           </button>

@@ -3,8 +3,14 @@ name: ci
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "sdk = only the Android and iOS SDK jobs (saves minutes)"
+        required: false
+        default: ""
 jobs:
   go:
+    if: ${{ inputs.only != 'sdk' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -13,9 +19,32 @@ jobs:
       - run: mkdir -p web/dist && touch web/dist/.keep
       - run: go vet ./...
       - run: go test ./internal/...
-      # the cross-tenant suite (security PRD 4.4): a real server, two teams, every route
-      - run: go test -timeout 15m ./cmd/...
+  # the whole-server tests (cmd/platform), each starting a real server, in three groups at once. Every
+  # test lands in one group by its place in the list, so a new test can't be left out. They include the
+  # cross-tenant suite (security PRD 4.4): two teams, every route
+  server:
+    if: ${{ inputs.only != 'sdk' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: { group: [0, 1, 2] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: mkdir -p web/dist && touch web/dist/.keep
+      - name: go test ./cmd/... (group ${{ matrix.group }})
+        shell: bash
+        run: |
+          go test -list . ./cmd/... > all.txt
+          grep -E '^(Test|Example|Fuzz)' all.txt | awk -v g=${{ matrix.group }} 'NR % 3 == g' > mine.txt
+          test -s mine.txt
+          cat mine.txt
+          go test -v -timeout 40m -run "^($(paste -sd'|' mine.txt))\$" ./cmd/... > out.txt 2>&1 || { tail -c 200000 out.txt; exit 1; }
+          grep -E '^--- ' out.txt
+          while read -r t; do grep -q "^--- PASS: $t " out.txt || { echo "$t did not run to a pass"; exit 1; }; done < mine.txt
   web:
+    if: ${{ inputs.only != 'sdk' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -26,3 +55,23 @@ jobs:
           printf '{ "extends": "./tsconfig.json", "include": ["apps/app/web", "packages/*/src", "apps/app/src"] }' > tsconfig.webcheck.json
           npx tsc -p tsconfig.webcheck.json
       - run: mkdir -p web && npm run build:web
+  # the Android SDK core (DL-21): compiled and unit tested here, since it ships from this repo
+  android-sdk:
+    runs-on: ubuntu-24.04
+    defaults:
+      run: { working-directory: sdk/android }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.0.12077973" "ndk;27.2.12479018" "cmake;3.22.1" > /dev/null
+      - run: ./gradlew --no-daemon :clearlook:testDebugUnitTest :clearlook:assembleRelease
+  # the iOS SDK (DL-45 and before): its unit tests need XCTest, which only a Mac runner has. It is
+  # macOS-compatible (Package.swift lists .macOS(.v12)), so plain swift test runs them
+  ios-sdk:
+    runs-on: macos-15
+    defaults:
+      run: { working-directory: sdk/ios }
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test

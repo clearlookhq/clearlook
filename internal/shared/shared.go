@@ -52,6 +52,8 @@ type Service struct {
 	RSSBytes           uint64
 	// Google: "Continue with Google" (the instance's Google client); empty turns the button off
 	Google GoogleLogin
+	// FromCard hears which share card brought a new account; nil counts nothing
+	FromCard func(ctx context.Context, code string)
 
 	mu      sync.Mutex
 	since   map[string]time.Time // trigger → when it started holding
@@ -256,6 +258,7 @@ func (s *Service) verify(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		Email string `json:"email"`
 		Code  string `json:"code"`
+		Card  string `json:"card"` // the share card whose page sent them here, if one did
 	}
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&b) != nil {
 		send(w, 400, bad("invalid_body", "The form could not be read."))
@@ -319,6 +322,7 @@ func (s *Service) verify(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		created = true
+		s.fromCard(ctx, b.Card)
 	} else {
 		var sso sql.NullInt64
 		s.DB.QueryRowContext(ctx, `SELECT max(o.enforce_sso) FROM memberships m JOIN organisations o ON o.id = m.organisation_id WHERE m.user_id = ?`, uid).Scan(&sso)
@@ -344,6 +348,13 @@ func (s *Service) verify(w http.ResponseWriter, r *http.Request) {
 	}
 	slog.Info("audit", "action", map[bool]string{true: "signup", false: "signin_code"}[created], "user_id", uid)
 	send(w, 200, map[string]any{"ok": true, "created": created})
+}
+
+// fromCard counts a new account for the share card that brought it: the card, never the person
+func (s *Service) fromCard(ctx context.Context, card string) {
+	if s.FromCard != nil && card != "" {
+		s.FromCard(ctx, clip(card, 40))
+	}
 }
 
 // makeAccount makes the person and their own organisation, with them as owner.

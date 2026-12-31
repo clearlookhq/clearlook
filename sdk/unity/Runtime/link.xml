@@ -1,0 +1,4 @@
+<!-- Keeps the methods the Android bridge calls by name (AndroidJavaProxy) when code stripping is on. -->
+<linker>
+  <assembly fullname="Clearlook.Links" preserve="all" />
+</linker>

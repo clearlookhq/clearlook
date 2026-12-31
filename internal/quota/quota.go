@@ -16,7 +16,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-
 )
 
 // Enabled is set at start on the shared instance (--shared-instance).

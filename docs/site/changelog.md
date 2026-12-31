@@ -1,0 +1,27 @@
+---
+title: What's new
+description: Every change to Clearlook, newest first.
+icon: list
+order: 90
+---
+
+# What's new
+
+## December 2026
+
+- **The command line on Mac, Windows and Linux.** One line installs `platform`, about 4 MB, with no administrator rights. `platform links migrate` moves an app off Firebase from your own computer. [Install it](/cli)
+- **AI assistants can send people to the right screen.** Your link domain now lists your app's screens for ChatGPT, Gemini, Claude and Perplexity (llms.txt and a JSON file with a link for each), and you name or hide them under Links › App links › AI agents. People those assistants send are counted as people, by assistant, and the SDKs record opens from Siri, App Intents and Android assistants. [Read more](/deep-links#11-links-for-ai-agents)
+- **Suggestions that are tested, not guessed.** When the numbers show another way may get more installs from one place (the landing page first for Chrome, or straight to the store from TikTok), Clearlook suggests a test. Start it and half of those taps go the new way on Android, with stop rules that end it at a clear winner or after 4 weeks. You apply the winner, and can undo it. [Read more](/deep-links#7-daily-checks)
+- **Clearlook watches your links for you.** When taps from one place stop opening the app (an app's in-app browser after an update, say), your Places hear what fell, since when and the likely cause, and again when it recovers. Every Monday a short summary of the week goes to your chat and email Places; Links › App links › This week shows it any day. [Read more](/deep-links#7-daily-checks)
+- **Broken links come with a fix.** When the daily check finds a page gone, a certificate expired, a screen removed from the app or the app missing from a store, it finds the cause and proposes one fix under Links › App links › Fixes: send taps to a page that works, open the nearest screen, or give links a web fallback. You apply it, and can undo it. [Read more](/deep-links#7-daily-checks)
+- **New link sites are checked before their links open.** Each new site is read once, checked for warning signs and by the server's own model. Sites it isn't sure about wait for an admin under Settings › Server › Link sites to check; known phishing is refused. [Read more](/deep-links#safety)
+- **Switch from Firebase, Branch or AppsFlyer with one command.** `platform links migrate` imports your links with their short names, rewrites the app's code on a new branch, runs the app's checks and opens a pull request. It never merges. Flutter code moves by changing one import, `package:clearlook/firebase.dart`; Branch listeners get the same data from `branchSession()` and `branchSubscribe()`. Under Links › App links › Switch, Branch and OneLink links import like Firebase's. Coding agents use `plan_link_migration`. [Read more](/deep-links#coming-from-branch-or-appsflyer)
+- **Old Firebase links keep working on your domain.** Long links (`?link=…&apn=…`) are read exactly as Firebase read them, the Flutter SDK has `ClearlookLinks.instance.getInitialLink()`, `onLink` and `createLink()`, and `?d=1` shows where any link goes. New safety rules: a list of places your links may go, no different site per phone, and Report this link on every page. [Read more](/deep-links)
+- **iPhone installs can open the right screen, if you choose.** Turn on one tap that copies the link on its iPhone page; the app reads it once on its first launch. Off by default, and nothing about the phone is matched. [Read more](/deep-links)
+- **Leave Firebase Dynamic Links in an afternoon.** Code that made links with Firebase works by changing only its host: the same `shortLinks` call, Google's fields and answers. Google's export imports one for one, and `page.link` links move to your app's domain with the same short names. Your own export now uses Google's 29 columns, then Clearlook's. [Read more](/deep-links#coming-from-firebase)
+- **What each link led to.** Every link's page shows the people it reached, who signed in after it and what they paid, joined on real sign-ins and payments. AI assistants and link previews are now named apart and never counted as clicks. [Read more](/deep-links)
+- **Test my setup tries a real phone.** Make a test link, tap it, and each phone shows whether the app opened it. Certificate problems now name the exact name on the certificate. Coding agents get the same checks and can make, explain and export links through MCP. [Read more](/deep-links)
+- **A links API, and your links in one file.** Make, list and read links and their stats from your code with `/api/v1/links`, and export everything as JSON or CSV. The same file imports into any Clearlook, so you can move whenever you like. [Read more](/deep-links)
+- **Links in native Android, iOS and React Native apps.** `getInitialLink`, `onLink` and `createLink` now work the same in every Clearlook SDK. [Read more](/deep-links)
+
+- **App links.** Links that open the right screen in your iOS or Android app, or the store when it isn't installed, with every click, install and sign-up counted. Add your app under Links › App links; Clearlook serves the files phones need and **Test my setup** names the exact fix for each problem. The Android and Flutter SDKs hand you the link with `Clearlook.onLink`, including on the first launch after an install from Google Play. A free swap for Firebase Dynamic Links, which stop on 11 January 2027. [How to set it up](/deep-links)

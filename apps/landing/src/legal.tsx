@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { LegalPage, LEGAL_DOCS } from '../../app/web/pages/Legal'
 import { Footer, Nav } from './Home'
 import './landing.css'
+import './card'
 
 /* clearlook.dev/privacy, /terms and /legal/{doc}: Linear's legal pages in our nav and footer.
  * One wide reading column, a big title, the effective date in mono, then the other documents. */

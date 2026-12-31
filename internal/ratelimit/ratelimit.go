@@ -5,6 +5,7 @@
 //	ingest   page views and heatmap clicks   600 a minute per address
 //	replay   recording chunks                600 a minute per address
 //	errors   error reports                   300 a minute per address
+//	lead     form answers sent as leads   20 a minute per address
 //	sign in  passwords, passkeys, codes      20 a minute per address
 //	api      everything else under /api/     1,200 a minute per address
 //
@@ -61,6 +62,8 @@ func classify(r *http.Request) (rule, bool) {
 	switch {
 	case r.Method == http.MethodPost && (p == "/v1/b" || p == "/v1/h"):
 		return rule{"ingest", 600}, true
+	case r.Method == http.MethodPost && p == "/v1/lead":
+		return rule{"lead", 20}, true
 	case r.Method == http.MethodPost && p == "/v1/r":
 		return rule{"replay", 600}, true
 	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/") && (strings.HasSuffix(p, "/envelope/") || strings.HasSuffix(p, "/store/")):

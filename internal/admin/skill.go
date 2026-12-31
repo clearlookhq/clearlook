@@ -37,6 +37,7 @@ var skillNames = []struct{ Name, Says string }{
 	{"errors-sourcemaps", "Error tracking with any Sentry SDK, and source map upload"},
 	{"uptime-and-status", "Monitors, cron heartbeats and status pages"},
 	{"short-links", "Short links with click counts"},
+	{"deep-links", "Links that open a mobile app at the right screen (Firebase Dynamic Links swap)"},
 	{"query-and-briefs", "Asking questions from an AI app over MCP"},
 	{"tracking-plan", "Keeping tracking in sync with the code: clearlook.plan.json and platform scan"},
 }

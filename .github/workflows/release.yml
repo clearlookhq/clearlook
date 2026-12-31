@@ -1,6 +1,7 @@
 # One tag releases everything (PRD 32.11.2): linux amd64 and arm64 binaries, SHA256SUMS, and a
 # multi-architecture image on GHCR. Both architectures build on one amd64 runner: arm64 is
 # cross-compiled with a C cross compiler (the event store needs cgo), not emulated.
+# The command line on its own (cmd/clearlook-cli) is built for Mac, Windows and Linux in the same release.
 # Run it by hand (Actions › release › Run workflow) to build and smoke-test without publishing.
 name: release
 
@@ -19,24 +20,31 @@ permissions:
 
 env:
   VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.version }}
+  BUILD_TAG: build-${{ github.run_id }}
 
+# The jobs hand files to each other through a pre-release (build-<run id>), not Actions artifacts:
+# release files don't count against the account's artifact storage, which filled up and stopped
+# every build (Dec 2026). Pre-releases older than 3 days are removed at the start of each run;
+# rollbacks use the copy kept on the server.
 jobs:
-  ui:
+  prepare:
     runs-on: ubuntu-24.04
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: mkdir -p web && npm run build:web
-      - uses: actions/upload-artifact@v4
-        with: { name: web-dist, path: web/dist, include-hidden-files: true }
+      - name: Remove build pre-releases older than 3 days
+        run: |
+          cutoff=$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh release list -R "$GITHUB_REPOSITORY" --limit 200 --json tagName,createdAt,isPrerelease \
+            -q ".[] | select(.isPrerelease and (.tagName | startswith(\"build-\")) and .createdAt < \"$cutoff\") | .tagName" |
+            while read -r t; do gh release delete "$t" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag || true; done
+      - name: This run's pre-release
+        run: gh release create "$BUILD_TAG" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Build $VERSION (${GITHUB_SHA::7})" --notes "Build files for run $GITHUB_RUN_ID. Removed after 3 days."
 
   # Built in manylinux_2_28 (glibc 2.28, a modern GCC toolset) on native runners, so the binary
   # runs on any Linux from 2018 on. DuckDB's prebuilt library needs GCC 13's C++ runtime; the
   # toolset links those parts in statically and the rest comes from the system's libstdc++.
   binaries:
-    needs: ui
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -53,8 +61,10 @@ jobs:
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-go@v5
         with: { go-version-file: go.mod, cache: false }
-      - uses: actions/download-artifact@v4
-        with: { name: web-dist, path: web/dist }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Web app
+        run: npm ci --ignore-scripts --no-audit --no-fund && mkdir -p web && npm run build:web
       - name: Build
         run: |
           V="${VERSION#v}"
@@ -89,8 +99,53 @@ jobs:
           cp README.md dist/ 2>/dev/null || true
           cp LICENSE dist/ 2>/dev/null || echo "no LICENSE file yet"
           tar -C dist -czf "platform_${V}_linux_${{ matrix.arch }}.tar.gz" .
-      - uses: actions/upload-artifact@v4
-        with: { name: "bin-${{ matrix.arch }}", path: "platform_*.tar.gz" }
+      - uses: softprops/action-gh-release@v2
+        with: { tag_name: "${{ env.BUILD_TAG }}", prerelease: true, files: "platform_*.tar.gz", fail_on_unmatched_files: true }
+
+  # The command line on its own: pure Go, so one machine builds it for every computer.
+  cli:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod, cache: false }
+      - run: COMMIT="${GITHUB_SHA::7}" sh scripts/build-cli.sh dist-cli
+      - uses: softprops/action-gh-release@v2
+        with: { tag_name: "${{ env.BUILD_TAG }}", prerelease: true, files: "dist-cli/clearlook-cli_*", fail_on_unmatched_files: true }
+
+  # The installers on real computers. Mac and Windows runners cost money on a private repo, so
+  # there it is Linux only; the public repo, which is what people install from, runs all three.
+  cli-test:
+    needs: cli
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event.repository.private && '["ubuntu-24.04"]' || '["ubuntu-24.04","macos-15","windows-2025"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: The files and their checksums
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download "$BUILD_TAG" -R "$GITHUB_REPOSITORY" -p 'clearlook-cli_*' -D pkg
+          cd pkg && if command -v sha256sum >/dev/null; then sha256sum clearlook-cli_* ; else shasum -a 256 clearlook-cli_*; fi | sed 's/ \*/  /' > SHA256SUMS && cat SHA256SUMS
+      - name: Install and run (Mac, Linux)
+        if: runner.os != 'Windows'
+        run: |
+          CLEARLOOK_VERSION="$VERSION" CLEARLOOK_FROM="file://$PWD/pkg" CLEARLOOK_BIN="$RUNNER_TEMP/bin" sh deploy/install-cli.sh
+          "$RUNNER_TEMP/bin/platform" version | grep -F "${VERSION#v}"
+          "$RUNNER_TEMP/bin/platform" help | grep 'links migrate'
+      - name: Install and run (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:CLEARLOOK_VERSION = $env:VERSION; $env:CLEARLOOK_FROM = "$PWD\pkg"; $env:CLEARLOOK_BIN = "$env:RUNNER_TEMP\bin"
+          Get-Content -Raw deploy/install-cli.ps1 | Invoke-Expression
+          if (-not ((platform version) -match [regex]::Escape($env:VERSION.TrimStart('v')))) { throw 'wrong version' }
+          if (-not ((platform help) -match 'links migrate')) { throw 'no links migrate' }
 
   # Clean install (PRD 19.1, release check): the installer on a fresh systemd machine, an upgrade
   # over it that keeps the data, and the binary on the distributions people run, since a cgo
@@ -100,8 +155,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: bin-amd64, path: pkg }
+      - run: gh release download "$BUILD_TAG" -R "$GITHUB_REPOSITORY" -p 'platform_*_linux_amd64.tar.gz' -D pkg
+        env: { GH_TOKEN: "${{ github.token }}" }
       - run: mkdir bin && tar -xzf pkg/platform_*_linux_amd64.tar.gz -C bin && ./bin/platform version
       - name: Fresh install with the installer
         run: |
@@ -142,8 +197,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { pattern: "bin-*", merge-multiple: true, path: pkg }
+      - run: gh release download "$BUILD_TAG" -R "$GITHUB_REPOSITORY" -p 'platform_*.tar.gz' -D pkg
+        env: { GH_TOKEN: "${{ github.token }}" }
       - name: Unpack the binaries
         run: |
           for a in amd64 arm64; do mkdir -p dist/linux_$a && tar -xzf pkg/platform_*_linux_$a.tar.gz -C dist/linux_$a; done
@@ -161,20 +216,21 @@ jobs:
           [ -n "$u" ] && [ "$u" != root ] && [ "$u" != 0 ]  # distroless nonroot is 65532
 
   publish:
-    needs: [binaries, install-test]
+    needs: [binaries, install-test, cli-test]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { pattern: "bin-*", merge-multiple: true, path: out }
-      - run: cd out && sha256sum platform_*.tar.gz > SHA256SUMS && cat SHA256SUMS
+      - run: gh release download "$BUILD_TAG" -R "$GITHUB_REPOSITORY" -p 'platform_*.tar.gz' -p 'clearlook-cli_*' -D out
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - run: cd out && sha256sum platform_*.tar.gz clearlook-cli_* > SHA256SUMS && cat SHA256SUMS
       - name: GitHub release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" out/* deploy/install.sh deploy/compose.yaml deploy/fly/fly.toml deploy/cloud-init.yaml --title "$GITHUB_REF_NAME" --generate-notes
-      - uses: actions/upload-artifact@v4
+        run: gh release create "$GITHUB_REF_NAME" out/* deploy/install.sh deploy/install-cli.sh deploy/install-cli.ps1 deploy/compose.yaml deploy/fly/fly.toml deploy/cloud-init.yaml --title "$GITHUB_REF_NAME" --generate-notes
+      - name: Checksums on the build pre-release (previews)
         if: "!startsWith(github.ref, 'refs/tags/v')"
-        with: { name: release-preview, path: out }
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release upload "$BUILD_TAG" out/SHA256SUMS -R "$GITHUB_REPOSITORY" --clobber
 
   image:
     needs: [binaries, image-test]
@@ -184,8 +240,8 @@ jobs:
       packages: write # push ghcr.io/<owner>/<repo>
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { pattern: "bin-*", merge-multiple: true, path: pkg }
+      - run: gh release download "$BUILD_TAG" -R "$GITHUB_REPOSITORY" -p 'platform_*.tar.gz' -D pkg
+        env: { GH_TOKEN: "${{ github.token }}" }
       - name: Unpack the binaries
         run: |
           for a in amd64 arm64; do mkdir -p dist/linux_$a && tar -xzf pkg/platform_*_linux_$a.tar.gz -C dist/linux_$a; done

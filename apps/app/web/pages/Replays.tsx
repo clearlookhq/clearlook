@@ -6,7 +6,7 @@ import { Replayer } from '@rrweb/replay'
 import '@rrweb/replay/dist/style.css'
 import { Avatar, Button } from '@platform/ui/components/primitives'
 import { Checkbox, Input, Switch } from '@platform/ui/components/controls'
-import { ActionMenu, CopyButton, PillSelect } from '@platform/ui/components/product'
+import { ActionMenu, CopyButton, PillSelect, useCopy } from '@platform/ui/components/product'
 import { IconToggle } from '@platform/ui/components/patterns'
 import { api, del, patch, put, useResource, type ApiError, type Me, type Project } from '../lib/api'
 import { navigate, setParams, useLocation } from '../lib/router'
@@ -253,12 +253,12 @@ function ReplayList({ project }: { project: Project }) {
                 art={filtered ? 'search' : 'activity'}
                 title={filtered ? 'No recordings match' : 'No recordings yet'}
                 body={filtered ? 'Try a wider range or fewer filters.' : 'Clearlook records only visitors who agreed to tracking, and your site hasn\'t asked yet. Add this line where your consent banner says yes:'}
+                footer={!filtered && project.role !== 'viewer' && <SendToAgent projectId={project.id} feature="replays" />}
               >
                 {!filtered && (
-                  <div className="flex flex-col items-center gap-2">
-                    <code className="rounded-[8px] bg-raised px-3 py-2 font-mono text-[12px] text-fg-2 shadow-[inset_0_0_0_1px_var(--neutral-5)]">{CONSENT_LINE}</code>
-                    <CopyButton text={CONSENT_LINE} label="Copy the line" size="sm" />
-                    {project.role !== 'viewer' && <SendToAgent projectId={project.id} feature="replays" />}
+                  <div className="flex items-center gap-1.5 rounded-[10px] bg-raised py-1 pr-1 pl-3 shadow-[inset_0_0_0_1px_var(--neutral-5)]">
+                    <code className="font-mono text-[12px] text-fg-2">{CONSENT_LINE}</code>
+                    <CopyButton text={CONSENT_LINE} label="Copy" size="sm" />
                   </div>
                 )}
               </EmptyState>
@@ -1117,6 +1117,7 @@ function CommentsTab({ project, sid, time, list, onSeek, onChange }: { project: 
 
 function Note({ c, project, sid, reply, thread, onSeek, onReact, onReply, onRemove }: { c: Comment; project: Project; sid: string; reply?: boolean; thread: boolean; onSeek: (ms: number) => void; onReact: (emoji: string) => void; onReply: () => void; onRemove: () => void }) {
   const [picking, setPicking] = useState(false)
+  const { copy } = useCopy()
   const size = reply ? 24 : 32
   const canDelete = c.mine || project.role === 'admin'
   return (
@@ -1134,7 +1135,7 @@ function Note({ c, project, sid, reply, thread, onSeek, onReact, onReply, onRemo
             <ActionMenu
               label="More for this comment"
               actions={[
-                { id: 'link', label: 'Copy link to this moment', icon: <Link2 />, run: () => void navigator.clipboard?.writeText(`${location.origin}/p/${project.id}/replays/${sid}?t=${(c.at_ms / 1000).toFixed(1)}`) },
+                { id: 'link', label: 'Copy link to this moment', icon: <Link2 />, run: () => void copy(`${location.origin}/p/${project.id}/replays/${sid}?t=${(c.at_ms / 1000).toFixed(1)}`) },
                 ...(canDelete ? [{ id: 'delete', label: reply ? 'Delete reply' : 'Delete comment', icon: <Trash2 />, danger: true, run: onRemove }] : []),
               ]}
             />

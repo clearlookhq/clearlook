@@ -39,6 +39,9 @@ type API struct {
 	// tests point these at a fake
 	AuthURL, TokenURL, APIBase string
 	HTTP                       *http.Client
+	// Changed is told when a project's property is picked, or the connection is removed (Diagnosis keeps
+	// a day's figures, which go when the connection goes); nil = nobody
+	Changed func(ctx context.Context, project int64, connected bool)
 
 	mu      sync.Mutex
 	pending map[string]pend
@@ -267,6 +270,9 @@ func (a *API) pickSite(w http.ResponseWriter, r *http.Request) {
 	}
 	a.DB.ExecContext(r.Context(), `UPDATE gsc_connections SET site_url = ? WHERE project_id = ?`, in.Site, pid(r))
 	a.forget(pid(r))
+	if a.Changed != nil {
+		a.Changed(r.Context(), pid(r), true)
+	}
 	send(w, 200, map[string]any{"site": in.Site})
 }
 
@@ -283,6 +289,9 @@ func (a *API) forget(project int64) {
 func (a *API) disconnect(w http.ResponseWriter, r *http.Request) {
 	a.forget(pid(r))
 	a.DB.ExecContext(r.Context(), `DELETE FROM gsc_connections WHERE project_id = ?`, pid(r))
+	if a.Changed != nil {
+		a.Changed(r.Context(), pid(r), false)
+	}
 	slog.Info("audit", "action", "search_console_disconnected", "project_id", pid(r))
 	send(w, 200, map[string]any{"ok": true})
 }

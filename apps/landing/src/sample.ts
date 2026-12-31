@@ -13,20 +13,99 @@ const TOTAL = { visitors: 17240, visits: 21980, pageviews: 48910, bounce_rate: 4
 const BEFORE = { visitors: 14610, visits: 18890, pageviews: 43620, bounce_rate: 44.8, visit_duration: 122, views_per_visit: 2.31 }
 
 const ROWS: Record<string, [string, number][]> = {
-  channel: [['Organic Search', 6120], ['Direct', 4380], ['AI Assistants', 1840], ['Organic Social', 1630], ['Referral', 1210], ['Email', 980]],
-  referrer_domain: [['google.com', 5480], ['chatgpt.com', 1520], ['x.com', 1210], ['news.ycombinator.com', 860], ['linkedin.com', 420], ['perplexity.ai', 320]],
-  utm_source: [['newsletter', 980], ['launch', 640], ['x', 310], ['partner', 180]],
-  utm_campaign: [['november-launch', 720], ['weekly-digest', 540], ['black-friday', 260]],
-  pathname: [['/', 7020], ['/pricing', 3110], ['/blog/launch', 2440], ['/docs', 1380], ['/signup', 1120], ['/changelog', 640]],
-  entry_page: [['/', 6210], ['/blog/launch', 2380], ['/pricing', 1410], ['/docs', 980]],
-  exit_page: [['/pricing', 2610], ['/', 2330], ['/signup', 1210], ['/docs', 860]],
-  country_code: [['US', 5120], ['GB', 2210], ['NG', 1840], ['DE', 1460], ['IN', 1320], ['CA', 860]],
-  region_code: [['US-CA', 1610], ['GB-ENG', 1980], ['NG-LA', 1240], ['US-NY', 1120]],
-  city: [['London', 1610], ['Lagos', 1240], ['New York', 1120], ['San Francisco', 980], ['Berlin', 760]],
-  device_type: [['desktop', 10420], ['mobile', 6280], ['tablet', 540]],
-  browser: [['Chrome', 9810], ['Safari', 4720], ['Firefox', 1310], ['Edge', 960], ['Arc', 440]],
-  os: [['macOS', 6820], ['Windows', 4710], ['iOS', 3640], ['Android', 1820], ['Linux', 250]],
-  event: [['Signed up', 412], ['Started trial', 208], ['Upgraded', 64], ['Invited teammate', 51]],
+  channel: [
+    ['Organic Search', 6120],
+    ['Direct', 4380],
+    ['AI Assistants', 1840],
+    ['Organic Social', 1630],
+    ['Referral', 1210],
+    ['Email', 980],
+  ],
+  referrer_domain: [
+    ['google.com', 5480],
+    ['chatgpt.com', 1520],
+    ['x.com', 1210],
+    ['news.ycombinator.com', 860],
+    ['linkedin.com', 420],
+    ['perplexity.ai', 320],
+  ],
+  utm_source: [
+    ['newsletter', 980],
+    ['launch', 640],
+    ['x', 310],
+    ['partner', 180],
+  ],
+  utm_campaign: [
+    ['november-launch', 720],
+    ['weekly-digest', 540],
+    ['black-friday', 260],
+  ],
+  pathname: [
+    ['/', 7020],
+    ['/pricing', 3110],
+    ['/blog/launch', 2440],
+    ['/docs', 1380],
+    ['/signup', 1120],
+    ['/changelog', 640],
+  ],
+  entry_page: [
+    ['/', 6210],
+    ['/blog/launch', 2380],
+    ['/pricing', 1410],
+    ['/docs', 980],
+  ],
+  exit_page: [
+    ['/pricing', 2610],
+    ['/', 2330],
+    ['/signup', 1210],
+    ['/docs', 860],
+  ],
+  country_code: [
+    ['US', 5120],
+    ['GB', 2210],
+    ['NG', 1840],
+    ['DE', 1460],
+    ['IN', 1320],
+    ['CA', 860],
+  ],
+  region_code: [
+    ['US-CA', 1610],
+    ['GB-ENG', 1980],
+    ['NG-LA', 1240],
+    ['US-NY', 1120],
+  ],
+  city: [
+    ['London', 1610],
+    ['Lagos', 1240],
+    ['New York', 1120],
+    ['San Francisco', 980],
+    ['Berlin', 760],
+  ],
+  device_type: [
+    ['desktop', 10420],
+    ['mobile', 6280],
+    ['tablet', 540],
+  ],
+  browser: [
+    ['Chrome', 9810],
+    ['Safari', 4720],
+    ['Firefox', 1310],
+    ['Edge', 960],
+    ['Arc', 440],
+  ],
+  os: [
+    ['macOS', 6820],
+    ['Windows', 4710],
+    ['iOS', 3640],
+    ['Android', 1820],
+    ['Linux', 250],
+  ],
+  event: [
+    ['Signed up', 412],
+    ['Started trial', 208],
+    ['Upgraded', 64],
+    ['Invited teammate', 51],
+  ],
 }
 
 const STEP: Record<string, number> = { minute: 60_000, hour: 3_600_000, day: 86_400_000, week: 7 * 86_400_000, month: 30 * 86_400_000 }
@@ -52,7 +131,15 @@ function buckets(range: { from: string; to: string }, interval: string, scale: n
   const out = []
   for (let t = from; t <= to && out.length < 2000; t += step) {
     const v = Math.max(1, Math.round(shape(t, scale * (step / 3_600_000), seed)))
-    out.push({ t: new Date(t).toISOString(), visitors: v, visits: Math.round(v * 1.27), pageviews: Math.round(v * 2.84), bounce_rate: 38 + 8 * Math.abs(Math.sin(t / 7e6 + seed)), visit_duration: 110 + Math.round(40 * Math.abs(Math.sin(t / 9e6))), views_per_visit: 2.1 + 0.3 * Math.abs(Math.sin(t / 5e6)) })
+    out.push({
+      t: new Date(t).toISOString(),
+      visitors: v,
+      visits: Math.round(v * 1.27),
+      pageviews: Math.round(v * 2.84),
+      bounce_rate: 38 + 8 * Math.abs(Math.sin(t / 7e6 + seed)),
+      visit_duration: 110 + Math.round(40 * Math.abs(Math.sin(t / 9e6))),
+      views_per_visit: 2.1 + 0.3 * Math.abs(Math.sin(t / 5e6)),
+    })
   }
   return out
 }
@@ -69,8 +156,7 @@ function share(filters: Filter[] | undefined) {
   return k
 }
 
-const scaled = <T extends Record<string, number>>(o: T, k: number) =>
-  Object.fromEntries(Object.entries(o).map(([key, v]) => [key, /rate|duration|per_visit/.test(key) ? v : Math.max(0, Math.round(v * k))])) as T
+const scaled = <T extends Record<string, number>>(o: T, k: number) => Object.fromEntries(Object.entries(o).map(([key, v]) => [key, /rate|duration|per_visit/.test(key) ? v : Math.max(0, Math.round(v * k))])) as T
 
 function answer(b: Body): unknown {
   const k = share(b.filters)
@@ -135,6 +221,16 @@ export function serveSample() {
         /* no body */
       }
       return json({ results: answer(body), ms: 12 })
+    }
+    // the app sends questions asked together as one batch (lib/api.ts askQuery)
+    if (/\/query\/batch$/.test(path)) {
+      let qs: Body[] = []
+      try {
+        qs = JSON.parse(String(init?.body ?? '{}')).queries ?? []
+      } catch {
+        /* no body */
+      }
+      return json({ answers: qs.map((q) => ({ status: 200, body: { results: answer(q), ms: 12 } })) })
     }
     if (path.endsWith('/goals')) return json({ goals: GOALS })
     if (path.endsWith('/web-funnels')) return json({ funnels: [] })

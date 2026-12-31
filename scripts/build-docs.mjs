@@ -19,13 +19,23 @@ const SRC = join(ROOT, 'docs/site')
 const OUT = join(ROOT, 'apps/docs/dist')
 const BASE = 'https://app.clearlook.dev'
 const SITE = 'https://docs.clearlook.dev'
+// a new stamp each build, so browsers never keep an old art.js (it is cached for hours)
+const BUILD = Date.now().toString(36)
 
 /* ── icons: the app's own (lucide), inlined ── */
 const iconCache = {}
 async function icon(name, size = 16) {
   if (!iconCache[name]) {
     const m = await import(join(ROOT, 'node_modules/lucide-react/dist/esm/icons', name + '.mjs'))
-    iconCache[name] = m.__iconData.node.map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).filter(([k]) => k !== 'key').map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')
+    iconCache[name] = m.__iconData.node
+      .map(
+        ([tag, attrs]) =>
+          `<${tag} ${Object.entries(attrs)
+            .filter(([k]) => k !== 'key')
+            .map(([k, v]) => `${k}="${v}"`)
+            .join(' ')}/>`,
+      )
+      .join('')
   }
   return `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconCache[name]}</svg>`
 }
@@ -34,16 +44,20 @@ async function icon(name, size = 16) {
 const front = (text) => {
   const m = text.match(/^---\n([\s\S]*?)\n---\n/)
   const meta = {}
-  if (m) for (const line of m[1].split('\n')) {
-    const i = line.indexOf(':')
-    if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim()
-  }
+  if (m)
+    for (const line of m[1].split('\n')) {
+      const i = line.indexOf(':')
+      if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim()
+    }
   return { meta, body: m ? text.slice(m[0].length) : text }
 }
 function groupOf(slug) {
   if (slug.startsWith('ai/')) return 'AI apps'
+  if (['flutter', 'android', 'react-native', 'ios'].includes(slug)) return 'Mobile apps'
+  if (slug === 'deep-links' || slug.startsWith('app-links/')) return 'App links'
+  if (['revenue', 'replay', 'heatmaps', 'flags'].includes(slug)) return 'Features'
   if (['releases', 'errors', 'importers'].includes(slug)) return 'Your data'
-  if (['limits', 'privacy', 'self-hosting', 'faq'].includes(slug)) return 'Trust and help'
+  if (['limits', 'privacy', 'self-hosting', 'faq', 'changelog'].includes(slug)) return 'Trust and help'
   return 'Getting started'
 }
 const pages = []
@@ -54,26 +68,44 @@ const walk = (dir, prefix = '') => {
     else if (f.endsWith('.md')) {
       const { meta, body } = front(readFileSync(p, 'utf8'))
       const slug = prefix + f.replace(/\.md$/, '')
-      pages.push({ slug: slug === 'index' ? '' : slug, title: meta.title, description: meta.description, icon: meta.icon || 'file-text', order: Number(meta.order ?? 99), group: groupOf(slug), body })
+      pages.push({ slug: slug === 'index' ? '' : slug, title: meta.title, nav: meta.nav, description: meta.description, icon: meta.icon || 'file-text', order: Number(meta.order ?? 99), group: groupOf(slug), body })
     }
   }
 }
 walk(SRC)
 const FRAMEWORKS = [
-  ['nextjs', 'Next.js', 'triangle', 'Frameworks'], ['react-vite', 'React with Vite', 'atom', 'Frameworks'], ['static-site', 'Static sites', 'file-code-corner', 'Frameworks'],
-  ['wordpress', 'WordPress', 'globe', 'Frameworks'], ['node-server', 'Node.js server', 'server-cog', 'Frameworks'], ['python-server', 'Python server', 'code-xml', 'Frameworks'],
-  ['uptime-and-status', 'Uptime and status pages', 'activity', 'Your data'], ['short-links', 'Short links', 'link-2', 'Your data'],
+  ['nextjs', 'Next.js', 'triangle', 'Frameworks'],
+  ['react-vite', 'React with Vite', 'atom', 'Frameworks'],
+  ['static-site', 'Static sites', 'file-code-corner', 'Frameworks'],
+  ['wordpress', 'WordPress', 'globe', 'Frameworks'],
+  ['node-server', 'Node.js server', 'server-cog', 'Frameworks'],
+  ['python-server', 'Python server', 'code-xml', 'Frameworks'],
+  ['uptime-and-status', 'Uptime and status pages', 'activity', 'Your data'],
+  ['short-links', 'Short links', 'link-2', 'Your data'],
 ]
 FRAMEWORKS.forEach(([name, title, ic, group], i) => {
   const { meta, body } = front(readFileSync(join(ROOT, 'internal/admin/skills', name + '.md'), 'utf8'))
   pages.push({ slug: 'frameworks/' + name, title, description: meta.description, icon: ic, order: 2 + i / 10, group, body: body.replaceAll('{{BASE}}', BASE) })
 })
 pages.sort((a, b) => a.order - b.order)
-const GROUPS = ['Getting started', 'Frameworks', 'AI apps', 'Your data', 'Trust and help']
+const GROUPS = ['Getting started', 'Frameworks', 'Mobile apps', 'Features', 'App links', 'AI apps', 'Your data', 'Trust and help']
 const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]))
 
-const slugify = (t) => t.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-marked.use({ renderer: { heading({ tokens, depth }) { const text = this.parser.parseInline(tokens); return `<h${depth} id="${slugify(text)}">${text}</h${depth}>` } } })
+const slugify = (t) =>
+  t
+    .toLowerCase()
+    .replace(/<[^>]+>/g, '')
+    .replace(/&[a-z]+;/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+marked.use({
+  renderer: {
+    heading({ tokens, depth }) {
+      const text = this.parser.parseInline(tokens)
+      return `<h${depth} id="${slugify(text)}">${text}</h${depth}>`
+    },
+  },
+})
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const href = (slug) => '/' + slug
 
@@ -93,6 +125,7 @@ a{color:inherit;text-decoration:none}.i{flex:none}
 .side{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;border-right:1px solid var(--n5);background:var(--panel)}
 .brand{display:flex;align-items:center;gap:10px;height:60px;padding:0 14px 0 20px;border-bottom:1px solid var(--n5)}
 .brand .logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;color:var(--fg1)}
+.brand .beta{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:500;line-height:1;background:color-mix(in oklab,var(--accent) 10%,var(--panel));color:var(--accent-text,var(--accent))}
 .brand .sep{width:1px;height:16px;background:var(--n6)}.brand .docs{font-weight:500;color:var(--fg1)}
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:0;background:transparent;color:var(--fg3);cursor:pointer;position:relative;transition:scale .12s,background-color .12s}
 .iconbtn .i{width:18px;height:18px}.iconbtn::after{content:"";position:absolute;inset:-4px}.iconbtn:hover{color:var(--fg1);background:var(--hover)}.iconbtn:active{scale:.96}
@@ -113,7 +146,8 @@ box-shadow:inset 0 0 0 1px oklch(from var(--tone) calc(l - .09) c h),inset 0 1px
 .nav{flex:1;overflow:auto;padding:18px 12px 24px}
 .gl{font-size:13px;color:var(--fg3);padding:0 8px;margin:18px 0 6px}.gl:first-child{margin-top:4px}
 .nav a,.foot a{display:flex;align-items:center;gap:10px;height:34px;padding:0 8px;border-radius:8px;color:var(--fg2);font-size:15px}
-.nav a .i,.foot a .i{color:var(--fg3)}
+.nav a .i,.foot a .i{color:var(--fg3);flex:none}
+.nav a span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .nav a:hover,.foot a:hover{background:var(--n3);color:var(--fg1)}
 .nav a[aria-current]{background:var(--n4);color:var(--fg1);font-weight:500}.nav a[aria-current] .i{color:var(--fg1)}
 .foot{border-top:1px solid var(--n5);padding:10px 12px 14px}
@@ -237,7 +271,8 @@ async function sidebar(current) {
     const items = pages.filter((p) => p.group === g && p.slug !== '')
     if (!items.length) continue
     out += `<div class="gl">${g}</div>`
-    for (const p of items) out += `<a href="${href(p.slug)}"${p.slug === current ? ' aria-current="page"' : ''}>${await icon(p.icon)}<span>${esc(p.title)}</span></a>`
+    // a long title gets a short sidebar label (nav: in its front matter); the full title is the tooltip
+    for (const p of items) out += `<a href="${href(p.slug)}"${p.slug === current ? ' aria-current="page"' : ''} title="${esc(p.title)}">${await icon(p.icon)}<span>${esc(p.nav || p.title)}</span></a>`
   }
   return out
 }
@@ -248,39 +283,78 @@ async function layout(p, inner, index) {
   const crumb = p.slug === '' ? '<b>Home</b>' : `<a href="/">Home</a><span>/</span><span>${esc(p.group)}</span><span>/</span><b>${esc(p.title)}</b>`
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(p.description)}"><link rel="alternate" type="text/markdown" href="${md}">
+<link rel="canonical" href="${SITE}${href(p.slug)}"><meta property="og:type" content="article"><meta property="og:site_name" content="Clearlook Docs"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(p.description)}"><meta property="og:url" content="${SITE}${href(p.slug)}"><meta property="og:image" content="https://clearlook.dev/og/docs.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://clearlook.dev/og/docs.png">
 <link rel="icon" href="https://clearlook.dev/icon.svg" type="image/svg+xml">
+<script defer src="https://app.clearlook.dev/s/latest/w.js" data-key="${readFileSync(join(ROOT, 'apps/landing/scripts/self-key.txt'), 'utf8').trim()}"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
 <style>${CSS}</style></head><body>
 <div class="shell">
 <aside class="side" aria-label="Docs">
-<div class="brand"><a class="logo" href="/" aria-label="Clearlook Docs home"><svg width="22" height="22" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="currentColor"/><g transform="translate(97 97) scale(15.9)"><rect x="2.5" y="5" width="15" height="10" rx="5" fill="none" stroke="var(--panel)" stroke-width="2.4"/><circle cx="12.5" cy="10" r="1.6" fill="var(--panel)"/></g></svg>Clearlook</a><span class="sep"></span><span class="docs">Docs</span>
+<div class="brand"><a class="logo" href="/" aria-label="Clearlook Docs home"><svg width="22" height="22" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="currentColor"/><g transform="translate(97 97) scale(15.9)"><rect x="2.5" y="5" width="15" height="10" rx="5" fill="none" stroke="var(--panel)" stroke-width="2.4"/><circle cx="12.5" cy="10" r="1.6" fill="var(--panel)"/></g></svg>Clearlook</a><span class="beta" title="Clearlook is in public beta">Beta</span><span class="sep"></span><span class="docs">Docs</span>
 <button class="iconbtn" id="find" type="button" aria-label="Search the docs (⌘K)">${await icon('search')}</button></div>
 <nav class="nav">${await sidebar(p.slug)}</nav>
 <div class="foot"><a href="/">${await icon('book-open')}<span>Docs</span></a><a href="${BASE}">${await icon('layout-dashboard')}<span>Open Clearlook</span></a><a href="https://clearlook.dev">${await icon('globe')}<span>clearlook.dev</span></a><a href="mailto:hello@clearlook.dev">${await icon('mail')}<span>Contact us</span></a></div>
 </aside>
 <div>
 <header class="top"><button class="iconbtn menu" id="menu" type="button" aria-label="Open the menu">${await icon('menu')}</button><nav class="crumbs" aria-label="You are here">${crumb}</nav>
-<div class="right"><button class="iconbtn" id="theme" type="button" aria-label="Switch light or dark">${await icon('sun')}</button>${p.slug === '' ? '' : `<div class="split"><button class="kbtn paper" id="copy" type="button" data-md="${md}">${await icon('copy')}<span>Copy page</span></button><button class="kbtn paper more" id="more" type="button" aria-label="More ways to read this page" aria-expanded="false" aria-haspopup="menu">${await icon('chevron-down')}</button>
-<div class="pop" id="pop" role="menu"><button type="button" role="menuitem" id="copy2">${await icon('copy')}<span>Copy page<small>As Markdown, for your AI app</small></span></button><a role="menuitem" href="${md}" target="_blank" rel="noopener">${await icon('file-text')}<span>View as Markdown<small>This page as plain text</small></span></a></div></div>`}<a class="kbtn solid" href="${BASE}/signup">Sign up</a></div></header>
+<div class="right"><button class="iconbtn" id="theme" type="button" aria-label="Switch light or dark">${await icon('sun')}</button>${
+    p.slug === ''
+      ? ''
+      : `<div class="split"><button class="kbtn paper" id="copy" type="button" data-md="${md}">${await icon('copy')}<span>Copy page</span></button><button class="kbtn paper more" id="more" type="button" aria-label="More ways to read this page" aria-expanded="false" aria-haspopup="menu">${await icon('chevron-down')}</button>
+<div class="pop" id="pop" role="menu"><button type="button" role="menuitem" id="copy2">${await icon('copy')}<span>Copy page<small>As Markdown, for your AI app</small></span></button><a role="menuitem" href="${md}" target="_blank" rel="noopener">${await icon('file-text')}<span>View as Markdown<small>This page as plain text</small></span></a></div></div>`
+  }<a class="kbtn solid" href="${BASE}/signup">Sign up</a></div></header>
 <main${p.slug !== '' ? ' class="read"' : ''}>${inner}</main>
 </div></div>
 <dialog id="search" aria-label="Search the docs"><div class="q">${await icon('search', 18)}<input type="search" placeholder="Search the docs" aria-label="Search the docs"></div><div class="hits"></div></dialog>
-${SCRIPT(index)}${p.slug === '' ? '\n<script type="module" src="/art.js"></script>' : ''}
+${SCRIPT(index)}${p.slug === '' ? '\n<script type="module" src="/art.js?v=' + BUILD + '"></script>' : ''}
 </body></html>`
 }
 
-const ART = { quickstart: 'addtile', 'ai/connect': 'satellite', 'ai/investigations': 'radar', importers: 'duplicate', 'frameworks/nextjs': 'dashboard', 'frameworks/react-vite': 'chart',
-  releases: 'streak', errors: 'broken', 'ai/tools': 'kpi', limits: 'hourglass', privacy: 'lock', faq: 'envelope' }
+const ART = {
+  quickstart: 'addtile',
+  'ai/connect': 'satellite',
+  'ai/investigations': 'radar',
+  importers: 'duplicate',
+  'frameworks/nextjs': 'dashboard',
+  'frameworks/react-vite': 'chart',
+  releases: 'streak',
+  errors: 'broken',
+  flutter: 'dashboard',
+  ios: 'kpi',
+  revenue: 'chart',
+  replay: 'radar',
+  flags: 'addtile',
+  heatmaps: 'streak',
+  'ai/tools': 'kpi',
+  limits: 'hourglass',
+  privacy: 'lock',
+  faq: 'envelope',
+}
 async function card(slug, desc) {
   const p = bySlug[slug]
   return `<a class="card" href="${href(slug)}"><div class="art"><div data-art="${ART[slug] ?? 'chart'}"></div></div><div class="txt"><b>${esc(p.title)}</b><p>${esc(desc ?? p.description)}</p></div></a>`
 }
 
 async function home(p) {
-  const popular = [['quickstart', 'Add Clearlook to your site in a few minutes'], ['ai/connect', 'Ask your analytics from Claude, Cursor and more'], ['ai/investigations', 'How "why did this drop?" gets answered with proof'], ['importers', 'Bring your history from the tool you use now']]
-  const explore = [['frameworks/nextjs'], ['frameworks/react-vite'], ['releases'], ['errors'], ['ai/tools'], ['limits'], ['privacy'], ['faq']]
-  let a = '', b = ''
+  const popular = [
+    ['quickstart', 'Add Clearlook to your site in a few minutes'],
+    ['ai/connect', 'Ask your analytics from Claude, Cursor and more'],
+    ['ai/investigations', 'How "why did this drop?" gets answered with proof'],
+    ['android', 'Add Clearlook to your Android app'],
+  ]
+  const explore = [
+    ['flutter', 'Your Flutter app on Android and iOS'],
+    ['ios', 'Your Swift app, with crashes as your code'],
+    ['revenue', 'Which visits bring payments, from Paystack and Stripe'],
+    ['replay', 'Watch real visits, with inputs hidden'],
+    ['flags', 'Turn features on for some people, and test them'],
+    ['errors'],
+    ['limits'],
+    ['privacy'],
+  ]
+  let a = '',
+    b = ''
   for (const [s, d] of popular) a += await card(s, d)
   for (const [s, d] of explore) b += await card(s, d)
   return `<div class="home"><h1>Clearlook Docs</h1><p class="lede">${esc(p.description)} Every page is also plain Markdown for your AI: add .md to its address, or read <a href="/llms.txt" style="text-decoration:underline;text-underline-offset:3px">llms.txt</a>.</p>
@@ -293,7 +367,8 @@ async function article(p) {
   // previous and next follow the sidebar: its groups in order, then each group's pages
   const order = GROUPS.flatMap((g) => pages.filter((x) => x.group === g && x.slug !== ''))
   const i = order.findIndex((x) => x.slug === p.slug)
-  const prev = order[i - 1], next = order[i + 1]
+  const prev = order[i - 1],
+    next = order[i + 1]
   const heads = [...body.matchAll(/<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g)]
   const otp = heads.map(([, , id, t]) => `<a href="#${id}">${t.replace(/<[^>]+>/g, '')}</a>`).join('')
   return `<div class="essay2"><article class="col"><h1 id="overview">${esc(p.title)}</h1>
@@ -314,8 +389,37 @@ for (const p of pages) {
   writeFileSync(join(OUT, file + '.html'), await layout(p, p.slug === '' ? await home(p) : await article(p), index))
   writeFileSync(join(OUT, file + '.md'), `# ${p.slug === '' ? 'Clearlook docs' : p.title}\n\n> ${p.description ?? ''}\n\n${p.body.trimStart().replace(/^# .*\n+/, '')}`)
 }
-const list = (g) => pages.filter((p) => p.group === g).map((p) => `- [${p.slug === '' ? 'Overview' : p.title}](${SITE}${p.slug === '' ? '/index' : '/' + p.slug}.md): ${p.description ?? ''}`).join('\n')
-writeFileSync(join(OUT, 'llms.txt'), `# Clearlook\n\n> Web and product analytics, session replays, error tracking, uptime and short links in one, with answers your AI can prove. The free server is ${BASE}; its MCP server is ${BASE}/mcp. Setup for coding agents: ${BASE}/setup.md\n\n${GROUPS.map((g) => `## ${g}\n\n${list(g)}`).filter((s) => !s.endsWith('\n\n')).join('\n\n')}\n`)
+// not found: Cloudflare Pages serves 404.html with a 404 status for any address without a page,
+// instead of the home page with a 200 (a "soft 404" to search engines)
+{
+  const nf = { slug: '404', title: 'Page not found', description: 'There is no docs page at this address.', group: 'Help' }
+  const links = ['quickstart', 'flutter', 'revenue', 'limits'].filter((s) => bySlug[s])
+  const inner = `<article class="prose"><p style="font-family:'Geist Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.06em;color:var(--fg3)">404</p><h1>This page isn't here</h1><p class="lede">It may have moved, or the link has a typo. Search with <kbd>/</kbd>, or start from one of these.</p><ul>${links.map((s) => `<li><a href="${href(s)}">${esc(bySlug[s].title)}</a></li>`).join('')}<li><a href="/">All docs</a></li></ul></article>`
+  const html = (await layout(nf, inner, index)).replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex">').replace(/<meta property="og:url"[^>]*>/, '')
+  writeFileSync(join(OUT, '404.html'), html)
+}
+const list = (g) =>
+  pages
+    .filter((p) => p.group === g)
+    .map((p) => `- [${p.slug === '' ? 'Overview' : p.title}](${SITE}${p.slug === '' ? '/index' : '/' + p.slug}.md): ${p.description ?? ''}`)
+    .join('\n')
+writeFileSync(
+  join(OUT, 'llms.txt'),
+  `# Clearlook\n\n> Web and product analytics, session replays, error tracking, uptime and short links in one, with answers your AI can prove. The free server is ${BASE}; its MCP server is ${BASE}/mcp. Setup for coding agents: ${BASE}/setup.md\n\n${GROUPS.map(
+    (g) => `## ${g}\n\n${list(g)}`,
+  )
+    .filter((s) => !s.endsWith('\n\n'))
+    .join('\n\n')}\n`,
+)
 writeFileSync(join(OUT, 'llms-full.txt'), pages.map((p) => `# ${p.slug === '' ? 'Clearlook docs' : p.title}\nSource: ${SITE}/${p.slug}\n\n${p.body.trimStart().replace(/^# .*\n+/, '')}`).join('\n\n---\n\n'))
+// for search engines: every page here, and the same list for clearlook.dev's own sitemap
+const today = new Date().toISOString().slice(0, 10)
+const urls = pages.map((p) => SITE + href(p.slug))
+writeFileSync(
+  join(OUT, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`,
+)
+writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
+writeFileSync(join(ROOT, 'apps/landing/scripts/docs-pages.json'), JSON.stringify(urls, null, 2) + '\n')
 writeFileSync(join(OUT, '_headers'), `/*.md\n  Content-Type: text/markdown; charset=utf-8\n/llms*.txt\n  Content-Type: text/plain; charset=utf-8\n`)
 console.log(`docs: ${pages.length} pages → apps/docs/dist`)

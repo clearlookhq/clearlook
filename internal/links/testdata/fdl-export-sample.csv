@@ -1,0 +1,7 @@
+SHORT LINK,Link,APN,afl,amv,ibi,ifl,ius,ipfl,ipbi,isi,imv,efr,ofl,st,sd,si,UTM Source,utm_medium,utm_campaign,utm_term,utm_content,at,ct,mt,pt,Archived Status,Link Name,Creation Timestamp
+https://go.shop.example/summer,https://shop.example/product/1,com.shop.app,https://m.shop.example/product/1,42,com.shop.app,,shopapp,,,1234567890,3.1,1,https://desk.shopcdn.example/product/1,Summer sale,Everything half off,https://shop.example/summer.jpg,newsletter,email,summer,,,1000l,winter-email,8,12345,,Summer sale,2023-05-01 10:00:00 UTC
+https://shopapp.page.link/AbCd,https://shop.example/product/2,com.shop.app,,,com.shop.app,,,,,1234567890,,,,,,,,,,,,,,,,,Old page.link,2022-01-15T08:30:00Z
+https://go.shop.example/old,https://shop.example/gone,com.shop.app,,,com.shop.app,,,,,,,,,,,,,,,,,,,,,ARCHIVED,Old sale,1650000000000
+https://shopapp.page.link/web1,https://shop.example/blog/1,,,,,,,,,,,,,,,,,,,,,,,,,,Blog post,2021-06-01
+https://go.shop.example/other,https://shop.example/x,com.other.app,,,,,,,,,,,,,,,,,,,,,,,,,Other app,2023-01-01
+https://links.shop.example/x,https://shop.example/y,,,,,,,,,,,,,,,,,,,,,,,,,,Custom domain not here yet,2023-01-01

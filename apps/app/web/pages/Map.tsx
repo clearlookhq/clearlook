@@ -48,10 +48,7 @@ export function MapPage({ project }: { project: Project }) {
   const picked = qs.get('country')
   const region = picked ? qs.get('region') : null
   const range = useMemo(() => rangeFor(preset, project.timezone), [preset, project.timezone])
-  const filters: Filter[] = [
-    ...(picked ? [{ dimension: 'country_code' as const, op: 'is' as const, value: picked }] : []),
-    ...(region ? [{ dimension: 'region_code' as const, op: 'is' as const, value: region }] : []),
-  ]
+  const filters: Filter[] = [...(picked ? [{ dimension: 'country_code' as const, op: 'is' as const, value: picked }] : []), ...(region ? [{ dimension: 'region_code' as const, op: 'is' as const, value: region }] : [])]
   // inside a country: its states and cities, and where each city is
   const inCountry: Filter[] = picked ? [{ dimension: 'country_code', op: 'is', value: picked }] : []
   const regionQ = useQuery<BRow[][]>(picked && !live ? project.id : null, { kind: 'web_breakdown', range, dimension: 'region_code', filters: inCountry, limit: 100 })
@@ -161,7 +158,19 @@ function Ring({ value, hue }: { value: number; hue: string }) {
   return (
     <svg viewBox="0 0 24 24" className="size-6 -rotate-90" aria-hidden>
       <circle cx="12" cy="12" r={r} fill="none" stroke="var(--neutral-5)" strokeWidth="2.5" />
-      <motion.circle cx="12" cy="12" r={r} fill="none" stroke={hue} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - Math.max(0.04, Math.min(1, value))) }} transition={{ duration: 0.9, ease: EASE }} />
+      <motion.circle
+        cx="12"
+        cy="12"
+        r={r}
+        fill="none"
+        stroke={hue}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        initial={{ strokeDashoffset: c }}
+        animate={{ strokeDashoffset: c * (1 - Math.max(0.04, Math.min(1, value))) }}
+        transition={{ duration: 0.9, ease: EASE }}
+      />
     </svg>
   )
 }
@@ -181,48 +190,55 @@ function VisitorsCard({ project, filters }: { project: Project; filters: Filter[
   return (
     <Card label="Visitors" title="Visitors">
       <div className="p-4">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-[28px] leading-8 font-semibold tracking-[-0.02em] text-fg-1">
-            <CountUp value={today} format={short} />
-          </p>
-          <p className="text-sm text-fg-3">{pts.length > 1 ? `${Math.abs(diff).toLocaleString()} ${diff >= 0 ? 'over' : 'under'} the daily average today` : 'today'}</p>
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[28px] leading-8 font-semibold tracking-[-0.02em] text-fg-1">
+              <CountUp value={today} format={short} />
+            </p>
+            <p className="text-sm text-fg-3">{pts.length > 1 ? `${Math.abs(diff).toLocaleString()} ${diff >= 0 ? 'over' : 'under'} the daily average today` : 'today'}</p>
+          </div>
+          <div className="relative flex h-12 items-end gap-1.5">
+            {avg > 0 && <span className="absolute inset-x-0 border-t border-dashed border-[oklch(0.62_0.16_250/0.5)]" style={{ bottom: `${(avg / top) * 100}%` }} />}
+            {pts.map((v, i) => (
+              <motion.span
+                key={i}
+                initial={{ height: 0 }}
+                animate={{ height: `${Math.max(8, (v / top) * 100)}%` }}
+                transition={{ duration: 0.6, ease: EASE, delay: i * 0.04 }}
+                className="w-3.5 rounded-full"
+                style={{ background: i === pts.length - 1 ? 'oklch(0.62 0.16 250)' : 'oklch(0.62 0.16 250 / 0.25)' }}
+              />
+            ))}
+          </div>
         </div>
-        <div className="relative flex h-12 items-end gap-1.5">
-          {avg > 0 && <span className="absolute inset-x-0 border-t border-dashed border-[oklch(0.62_0.16_250/0.5)]" style={{ bottom: `${(avg / top) * 100}%` }} />}
-          {pts.map((v, i) => (
-            <motion.span key={i} initial={{ height: 0 }} animate={{ height: `${Math.max(8, (v / top) * 100)}%` }} transition={{ duration: 0.6, ease: EASE, delay: i * 0.04 }} className="w-3.5 rounded-full" style={{ background: i === pts.length - 1 ? 'oklch(0.62 0.16 250)' : 'oklch(0.62 0.16 250 / 0.25)' }} />
-          ))}
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {(
+            [
+              ['Visits', 'visits', HUES[0]],
+              ['Pageviews', 'pageviews', 'oklch(0.6 0.17 290)'],
+              ['Bounce rate', 'bounce_rate', 'oklch(0.6 0.2 25)'],
+            ] as const
+          ).map(([label, k, hue]) => {
+            const ch = change(k)
+            const value = k === 'bounce_rate' ? Number(cur?.bounce_rate ?? 0) / 100 : cur && old ? Number(cur[k]) / Math.max(Number(cur[k]), Number(old[k]) || 1) : 0
+            return (
+              <div key={k} className="rounded-[12px] bg-[var(--neutral-2)] p-3">
+                <Ring value={value} hue={hue} />
+                <p className="mt-3 text-md font-medium text-fg-1">{label}</p>
+                <p className="tabular text-sm text-fg-3">
+                  {k === 'bounce_rate' ? `${Number(cur?.bounce_rate ?? 0).toFixed(1)}%` : Number(cur?.[k] ?? 0).toLocaleString()}
+                  {ch !== null && (
+                    <span className="text-fg-4">
+                      {' '}
+                      · {ch >= 0 ? '+' : ''}
+                      {ch}%
+                    </span>
+                  )}
+                </p>
+              </div>
+            )
+          })}
         </div>
-      </div>
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        {(
-          [
-            ['Visits', 'visits', HUES[0]],
-            ['Pageviews', 'pageviews', 'oklch(0.6 0.17 290)'],
-            ['Bounce rate', 'bounce_rate', 'oklch(0.6 0.2 25)'],
-          ] as const
-        ).map(([label, k, hue]) => {
-          const ch = change(k)
-          const value = k === 'bounce_rate' ? Number(cur?.bounce_rate ?? 0) / 100 : cur && old ? Number(cur[k]) / Math.max(Number(cur[k]), Number(old[k]) || 1) : 0
-          return (
-            <div key={k} className="rounded-[12px] bg-[var(--neutral-2)] p-3">
-              <Ring value={value} hue={hue} />
-              <p className="mt-3 text-md font-medium text-fg-1">{label}</p>
-              <p className="tabular text-sm text-fg-3">
-                {k === 'bounce_rate' ? `${Number(cur?.bounce_rate ?? 0).toFixed(1)}%` : Number(cur?.[k] ?? 0).toLocaleString()}
-                {ch !== null && (
-                  <span className="text-fg-4">
-                    {' '}
-                    · {ch >= 0 ? '+' : ''}
-                    {ch}%
-                  </span>
-                )}
-              </p>
-            </div>
-          )
-        })}
-      </div>
       </div>
     </Card>
   )
@@ -241,25 +257,33 @@ function WeekCard({ project, filters }: { project: Project; filters: Filter[] })
   return (
     <Card label="This week" title="This week">
       <div className="p-4">
-      <p className="tabular text-[28px] leading-8 font-semibold tracking-[-0.02em] text-fg-1">
-        {above} of {days.length || 7}
-      </p>
-      <p className="text-sm text-fg-3">days above the 30-day average</p>
-      <div className="relative mt-4 flex items-end justify-between px-2">
-        <span className="absolute inset-x-0 border-t border-dashed border-[var(--neutral-7)]" style={{ bottom: `${48 + (avg / top) * 56}px` }} />
-        {days.map((d, i) => {
-          const ok = d.v >= avg
-          return (
-            <div key={d.t} className="relative flex flex-col items-center gap-2">
-              <div className="flex h-14 w-3.5 items-end rounded-full bg-[var(--neutral-3)]">
-                <motion.span initial={{ height: 0 }} animate={{ height: `${Math.max(14, (d.v / top) * 100)}%` }} transition={{ duration: 0.6, ease: EASE, delay: i * 0.05 }} className="w-full rounded-full" style={{ background: ok ? 'oklch(0.74 0.15 160)' : 'oklch(0.78 0.14 75)' }} />
+        <p className="tabular text-[28px] leading-8 font-semibold tracking-[-0.02em] text-fg-1">
+          {above} of {days.length || 7}
+        </p>
+        <p className="text-sm text-fg-3">days above the 30-day average</p>
+        <div className="relative mt-4 flex items-end justify-between px-2">
+          <span className="absolute inset-x-0 border-t border-dashed border-[var(--neutral-7)]" style={{ bottom: `${48 + (avg / top) * 56}px` }} />
+          {days.map((d, i) => {
+            const ok = d.v >= avg
+            return (
+              <div key={d.t} className="relative flex flex-col items-center gap-2">
+                <div className="flex h-14 w-3.5 items-end rounded-full bg-[var(--neutral-3)]">
+                  <motion.span
+                    initial={{ height: 0 }}
+                    animate={{ height: `${Math.max(14, (d.v / top) * 100)}%` }}
+                    transition={{ duration: 0.6, ease: EASE, delay: i * 0.05 }}
+                    className="w-full rounded-full"
+                    style={{ background: ok ? 'oklch(0.74 0.15 160)' : 'oklch(0.78 0.14 75)' }}
+                  />
+                </div>
+                <span className={`flex size-4 items-center justify-center rounded-full ${ok ? 'bg-[oklch(0.74_0.15_160)] text-white' : 'text-fg-4 shadow-[inset_0_0_0_1.5px_var(--neutral-7)]'}`}>
+                  {ok ? <Check className="size-2.5" strokeWidth={3} /> : <Minus className="size-2.5" strokeWidth={3} />}
+                </span>
+                <span className="text-xs text-fg-3">{new Date(d.t).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
               </div>
-              <span className={`flex size-4 items-center justify-center rounded-full ${ok ? 'bg-[oklch(0.74_0.15_160)] text-white' : 'text-fg-4 shadow-[inset_0_0_0_1.5px_var(--neutral-7)]'}`}>{ok ? <Check className="size-2.5" strokeWidth={3} /> : <Minus className="size-2.5" strokeWidth={3} />}</span>
-              <span className="text-xs text-fg-3">{new Date(d.t).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
-            </div>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
       </div>
     </Card>
   )
@@ -269,20 +293,38 @@ function WeekCard({ project, filters }: { project: Project; filters: Filter[] })
 
 type PRow = { key: string; visitors: number | string; visits?: number | string; events?: number | string }
 
-function PlacesCard({ project, picked, region, live, preset, onPick, onRegion }: { project: Project; picked: string | null; region: string | null; live: boolean; preset: Preset; onPick: (c: string | null) => void; onRegion: (r: string | null) => void }) {
+function PlacesCard({
+  project,
+  picked,
+  region,
+  live,
+  preset,
+  onPick,
+  onRegion,
+}: {
+  project: Project
+  picked: string | null
+  region: string | null
+  live: boolean
+  preset: Preset
+  onPick: (c: string | null) => void
+  onRegion: (r: string | null) => void
+}) {
   // the level follows the map: countries, a country's states (or cities), a state's cities
   const [inside, setInside] = useState<'region_code' | 'city'>('region_code')
   useEffect(() => setInside('region_code'), [picked])
   const dim = !picked ? 'country_code' : region ? 'city' : inside
   const r = useMemo(() => rangeFor(preset, project.timezone), [preset, project.timezone])
-  const f: Filter[] = [
-    ...(picked && dim !== 'country_code' ? [{ dimension: 'country_code' as const, op: 'is' as const, value: picked }] : []),
-    ...(region ? [{ dimension: 'region_code' as const, op: 'is' as const, value: region }] : []),
-  ]
+  const f: Filter[] = [...(picked && dim !== 'country_code' ? [{ dimension: 'country_code' as const, op: 'is' as const, value: picked }] : []), ...(region ? [{ dimension: 'region_code' as const, op: 'is' as const, value: region }] : [])]
   const q = useQuery<PRow[][]>(live && dim === 'country_code' ? null : project.id, { kind: 'web_breakdown', range: r, dimension: dim, filters: f, limit: 100 })
   const now = useLive(live && dim === 'country_code' ? project.id : null)
+  // only one of the two is asked: the live feed for countries right now, else the range
+  const src = live && dim === 'country_code' ? now : q
   const rows = (live && dim === 'country_code' ? (now.data?.[3] ?? []) : (q.data?.[0] ?? [])).filter((x) => x.key) as PRow[]
-  const total = Math.max(1, rows.reduce((a, b) => a + Number(b.visitors), 0))
+  const total = Math.max(
+    1,
+    rows.reduce((a, b) => a + Number(b.visitors), 0),
+  )
   const top = Math.max(1, ...rows.map((x) => Number(x.visitors)))
   const crumbs = [
     { label: 'All countries', go: picked ? () => onPick(null) : undefined },
@@ -330,7 +372,24 @@ function PlacesCard({ project, picked, region, live, preset, onPick, onRegion }:
       <ul className="max-h-[520px] overflow-y-auto">
         {!rows.length && (
           <li className="px-3.5 py-4 text-sm text-pretty text-fg-3">
-            {q.loading || now.loading ? 'Loading' : dim === 'country_code' ? 'No visitors in this range.' : 'No states or cities yet. They show for visits after the server has its city file.'}
+            {src.error ? (
+              <span className="flex flex-wrap items-center gap-x-2">
+                <span className="text-danger-text">Places could not load. {src.error.message}</span>
+                <button onClick={() => location.reload()} className="text-fg-1 underline underline-offset-2">
+                  Try again
+                </button>
+              </span>
+            ) : src.loading && !src.data ? (
+              'Loading'
+            ) : dim === 'country_code' ? (
+              live ? (
+                'No one is on the site right now.'
+              ) : (
+                'No visitors in this range.'
+              )
+            ) : (
+              'No states or cities yet. They show for visits after the server has its city file.'
+            )}
           </li>
         )}
         {rows.map((x, i) => {
@@ -345,7 +404,13 @@ function PlacesCard({ project, picked, region, live, preset, onPick, onRegion }:
                 className={`group relative isolate grid h-11 w-full grid-cols-[minmax(0,1fr)_72px_64px] items-center gap-3 px-3.5 text-left transition-colors duration-150 ${on ? 'bg-accent-soft' : act ? 'hover-fine:bg-surface' : ''}`}
               >
                 <span aria-hidden className="pointer-events-none absolute inset-[5px] -z-10">
-                  <motion.span className="block h-full rounded-[5px]" style={{ backgroundColor: on ? 'var(--neutral-4)' : 'var(--neutral-3)' }} initial={{ width: 0 }} animate={{ width: `${(100 * v) / top}%` }} transition={{ duration: 0.5, ease: EASE, delay: Math.min(i, 12) * 0.02 }} />
+                  <motion.span
+                    className="block h-full rounded-[5px]"
+                    style={{ backgroundColor: on ? 'var(--neutral-4)' : 'var(--neutral-3)' }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${(100 * v) / top}%` }}
+                    transition={{ duration: 0.5, ease: EASE, delay: Math.min(i, 12) * 0.02 }}
+                  />
                 </span>
                 <span className="flex min-w-0 items-center gap-2.5 text-md text-fg-1">
                   {dim === 'country_code' && <span className="text-[16px] leading-none">{flag(x.key)}</span>}

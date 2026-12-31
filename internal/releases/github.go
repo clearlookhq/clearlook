@@ -56,7 +56,9 @@ func (g *GitHub) Mount(mux *http.ServeMux, guard Guard) {
 	mux.HandleFunc("POST /v1/deploys/github/{token}", g.hook)
 }
 
-func (g *GitHub) url(tok string) string { return strings.TrimSuffix(g.BaseURL, "/") + "/v1/deploys/github/" + tok }
+func (g *GitHub) url(tok string) string {
+	return strings.TrimSuffix(g.BaseURL, "/") + "/v1/deploys/github/" + tok
+}
 
 func (g *GitHub) status(w http.ResponseWriter, r *http.Request) {
 	var tok, repo string

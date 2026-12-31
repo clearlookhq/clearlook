@@ -15,6 +15,8 @@ import { api, ApiError, patch, useResource } from '../lib/api'
  *   backups      the last nightly copy; run one now (34.4.5)
  *   abuse        reported links and pages; take down, suspend
  *                the team, dismiss, restore (34.4.7)
+ *   link sites   new sites links go to that the check couldn't clear;
+ *                allow (their links open) or block (Deep Links DL-41)
  *   disk         how full, what uses it; emails at 80 and 90%,
  *                capture waits at 95% (SH-23)
  *   incident     the switches for a bad day (security PRD 9.2): script
@@ -65,6 +67,8 @@ export function ServerSettings() {
       <SignupsBlock />
       <BackupsBlock />
       <AbuseBlock />
+      <ScreeningBlock />
+      <TelemetryBlock />
     </div>
   )
 }
@@ -190,6 +194,52 @@ function SignupsBlock() {
             <Stat label="Invited, not joined yet" value={d.invited.toLocaleString()} />
             <Stat label="Emails sent today" value={d.email.per_day ? `${sent.toLocaleString()} of ${d.email.per_day.toLocaleString()}` : sent.toLocaleString()} />
           </dl>
+        </div>
+      )}
+    </Block>
+  )
+}
+
+type Telemetry = { on: boolean; off_because: string; last: string; sample?: Record<string, unknown> }
+
+/* the anonymous daily heartbeat (admin spec AD-9): on by default, what it sends shown in full */
+function TelemetryBlock() {
+  const r = useResource<Telemetry>('/api/instance/telemetry')
+  const [err, setErr] = useState<ApiError | null>(null)
+  const d = r.data
+  if (d && d.off_because === 'hosted') return null
+  const set = async (on: boolean) => {
+    setErr(null)
+    try {
+      await patch('/api/instance/telemetry', { on })
+      r.reload()
+    } catch (e) {
+      setErr(e as ApiError)
+    }
+  }
+  const forced = d?.off_because === 'env' || d?.off_because === 'do_not_track'
+  return (
+    <Block title="Usage counts" help="Once a day this server tells Clearlook it exists: no domains, addresses, emails or event data.">
+      {r.error && <ErrorNote error={r.error} />}
+      <FormError error={err} />
+      {d && (
+        <div className="flex flex-col gap-4">
+          <Switch
+            checked={d.on}
+            disabled={forced}
+            onChange={(e) => set(e.target.checked)}
+            label="Send anonymous usage counts"
+            hint={forced ? `Off because ${d.off_because === 'env' ? 'CLEARLOOK_TELEMETRY=off' : 'DO_NOT_TRACK'} is set on the server.` : d.on ? (d.last ? `Last sent ${d.last}.` : 'The first one goes a day after this server first started.') : 'Nothing is sent.'}
+          />
+          {d.sample && (
+            <div className="flex flex-col gap-2">
+              <span className="text-sm text-fg-3">Exactly what goes, every field:</span>
+              <pre className="overflow-x-auto rounded-[8px] bg-[var(--neutral-2)] px-3 py-2.5 font-mono text-[12.5px] leading-5 whitespace-pre text-fg-1 shadow-[inset_0_0_0_1px_var(--neutral-5)] [scrollbar-width:thin]">{JSON.stringify(d.sample, null, 2)}</pre>
+              <a className="text-sm text-fg-3 underline underline-offset-2 hover:text-fg-1" href="https://docs.clearlook.dev/telemetry" target="_blank" rel="noreferrer">
+                What each field means
+              </a>
+            </div>
+          )}
         </div>
       )}
     </Block>
@@ -384,6 +434,148 @@ function AbuseBlock() {
   )
 }
 
+type Screen = {
+  site: string
+  state: 'review' | 'blocked' | 'clean' | 'checking'
+  source?: 'reputation' | 'model' | 'signals' | 'person'
+  verdict?: 'safe' | 'phishing' | 'unsure'
+  reason?: string
+  signals: string[]
+  sample_url: string
+  page_title?: string
+  held: number
+  teams: string[]
+  first_seen: string
+  decided_at?: string
+}
+
+/* sites new links go to that the check couldn't clear; their links wait here (DL-41) */
+const path = (u: string) => {
+  try {
+    const x = new URL(u)
+    return x.pathname + x.search || '/'
+  } catch {
+    return u
+  }
+}
+
+function ScreeningBlock() {
+  const [state, setState] = useState<'review' | 'blocked' | 'clean'>('review')
+  const r = useResource<{ on: boolean; sites: Screen[] }>(`/api/instance/screening?state=${state}`)
+  const [err, setErr] = useState<ApiError | null>(null)
+  const [busy, setBusy] = useState('')
+  if (r.data && !r.data.on) return null
+  const act = async (x: Screen, action: 'allow' | 'block') => {
+    setErr(null)
+    setBusy(x.site + action)
+    try {
+      await api(`/api/instance/screening/${encodeURIComponent(x.site)}`, { action })
+      r.reload()
+    } catch (e) {
+      setErr(e as ApiError)
+    } finally {
+      setBusy('')
+    }
+  }
+  const list = r.data?.sites ?? []
+  const VERDICT: Record<string, string> = { phishing: 'Model: looks like phishing', unsure: 'Model: not sure', safe: 'Model: looks safe' }
+  const SOURCE: Record<string, string> = { reputation: 'Google Web Risk', signals: 'Warning signs', model: 'Model', person: 'A person' }
+  return (
+    <Block
+      title="Link sites to check"
+      help="New sites that links go to, which the check could not clear. Their links wait until you decide."
+      action={
+        <span className="flex rounded-[9px] bg-[var(--neutral-3)] p-0.5">
+          {(['review', 'blocked', 'clean'] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setState(s)}
+              aria-pressed={state === s}
+              className={`rounded-[7px] px-2.5 py-1 text-sm ${state === s ? 'bg-raised text-fg-1 shadow-[0_0_0_1px_var(--neutral-6),0_1px_2px_oklch(0_0_0/0.06)]' : 'text-fg-3 hover-fine:text-fg-1'}`}
+            >
+              {{ review: 'To check', blocked: 'Blocked', clean: 'Allowed' }[s]}
+            </button>
+          ))}
+        </span>
+      }
+    >
+      {r.error && <ErrorNote error={r.error} />}
+      <FormError error={err} />
+      {r.data && !list.length && (
+        <EmptyState size="inline" art="report" title={state === 'review' ? 'Nothing to check' : 'Nothing here'} body={state === 'review' ? 'Sites the check is unsure about show here.' : 'Sites show here once decided.'} />
+      )}
+      {list.length > 0 && (
+        <DataTable
+          caption="Link sites to check"
+          wrap
+          rows={list}
+          rowKey={(x) => x.site}
+          columns={[
+            {
+              key: 'w',
+              label: 'Site',
+              width: '2fr',
+              cell: (x) => (
+                <span className="flex min-w-0 flex-col">
+                  <span className="whitespace-normal break-all text-fg-1">{x.site}</span>
+                  <a href={x.sample_url} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-sm text-fg-3 hover-fine:text-fg-1" title={x.page_title || undefined}>
+                    {path(x.sample_url)}
+                  </a>
+                </span>
+              ),
+            },
+            {
+              key: 'r',
+              label: 'Why',
+              width: '2fr',
+              cell: (x) => (
+                <span className="flex min-w-0 flex-col" title={x.signals.length ? x.signals.join('\n') : undefined}>
+                  <span className="text-fg-2">{x.reason || 'No reason given.'}</span>
+                  <span className="text-sm text-fg-3">
+                    {x.verdict ? VERDICT[x.verdict] : x.source ? SOURCE[x.source] : ''}
+                    {x.signals.length > 0 ? ` · ${x.signals.length} ${x.signals.length === 1 ? 'sign' : 'signs'}` : ''}
+                  </span>
+                </span>
+              ),
+            },
+            {
+              key: 'l',
+              label: 'Links',
+              width: '0.9fr',
+              cell: (x) => (
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-fg-2 tabular-nums">{state === 'review' ? `${x.held} waiting` : `Since ${when(x.decided_at || x.first_seen)}`}</span>
+                  {x.teams.length > 0 && <span className="whitespace-normal text-sm text-fg-3">{x.teams.join(', ')}</span>}
+                </span>
+              ),
+            },
+            {
+              key: 'a',
+              label: '',
+              width: '150px',
+              cell: (x) => (
+                <span className="flex flex-nowrap justify-end gap-1.5">
+                  {x.state !== 'clean' && (
+                    <Button size="sm" disabled={!!busy} onClick={() => act(x, 'allow')}>
+                      Allow
+                    </Button>
+                  )}
+                  {x.state !== 'blocked' && (
+                    <Button size="sm" variant="danger" disabled={!!busy} onClick={() => act(x, 'block')}>
+                      Block
+                    </Button>
+                  )}
+                </span>
+              ),
+            },
+          ]}
+        />
+      )}
+    </Block>
+  )
+}
+
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-[10px] bg-raised p-3 shadow-[inset_0_0_0_1px_var(--neutral-6)]">
@@ -410,7 +602,7 @@ const LEVEL: Record<string, string> = {
 function DiskBlock() {
   const r = useResource<Limits>('/api/instance/limits')
   const d = r.data
-  const tone = !d ? 'var(--neutral-7)' : d.disk.level === 'ok' ? 'var(--positive)' : d.disk.level === 'warning' ? 'var(--warning)' : 'var(--negative)'
+  const tone = !d ? 'var(--neutral-7)' : d.disk.level === 'ok' ? 'var(--positive)' : d.disk.level === 'warning' ? 'var(--warning)' : 'var(--danger)'
   return (
     <Block title="Disk" help={d ? `${d.disk.data_dir}. We email you at ${d.marks.warn}% and ${d.marks.critical}% full.` : undefined}>
       {r.error && <ErrorNote error={r.error} />}

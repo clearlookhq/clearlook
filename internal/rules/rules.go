@@ -57,6 +57,7 @@ var Kinds = []Kind{
 	{ID: "site_down", Title: "My site goes down", Detail: "Any watched site or heartbeat stops answering.", Group: "site", Default: true, Severity: "critical"},
 	{ID: "renewal", Title: "A certificate or domain is about to expire", Detail: "30, 14, 7 and 1 days before.", Group: "site", Default: true, Severity: "warning"},
 	{ID: "security", Title: "A serious security problem appears", Detail: "The daily check finds something new to fix now, like a broken certificate.", Group: "site", Default: true, Severity: "warning"},
+	{ID: "found_blocked", Title: "My site gets hidden from search or AI", Detail: "Google, ChatGPT, Claude or Perplexity can no longer read it, or its link picture breaks.", Group: "site", Default: true, Severity: "warning"},
 	{ID: "new_error", Title: "A new error appears", Detail: "Or an error you resolved comes back.", Group: "errors", Default: true, Severity: "warning"},
 	{ID: "error_spike", Title: "Errors spike", Detail: "Errors in 15 minutes reach {n} the usual, and at least 10.", Group: "errors", Default: true, Severity: "warning", detector: true,
 		Params: []Param{{Key: "times", Label: "How many times the usual", Default: 3, Choices: []float64{2, 3, 5, 10}, Unit: "x"}}},

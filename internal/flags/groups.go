@@ -47,7 +47,7 @@ type GroupRow struct {
 	People     *int64   `json:"people,omitempty"`
 	UpTo       bool     `json:"people_up_to,omitempty"`
 	Estimated  bool     `json:"people_estimated,omitempty"` // scaled from a sample
-	TooBig     bool     `json:"too_big,omitempty"` // a cohort over the member cap: nobody matches until it shrinks
+	TooBig     bool     `json:"too_big,omitempty"`          // a cohort over the member cap: nobody matches until it shrinks
 }
 
 type groupCount struct {

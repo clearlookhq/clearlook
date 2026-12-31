@@ -249,7 +249,7 @@ export function ConnectSite({ projectId, writeKey, seen, collector }: { projectI
           {busy ? 'Looking' : res ? 'Look again' : 'Look'}
         </Button>
       </div>
-      {err && <p className="text-sm text-negative-text">{err}</p>}
+      {err && <p className="text-sm text-danger-text">{err}</p>}
 
       <AnimatePresence initial={false}>
         {res && (
@@ -492,7 +492,7 @@ function DevEmail({ projectId }: { projectId: number }) {
           {state === 'busy' ? 'Sending' : 'Send'}
         </Button>
       </div>
-      {err && <p className="text-sm text-negative-text">{err}</p>}
+      {err && <p className="text-sm text-danger-text">{err}</p>}
     </div>
   )
 }

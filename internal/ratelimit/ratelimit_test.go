@@ -58,3 +58,12 @@ func TestForgedForwardingIgnored(t *testing.T) {
 		t.Fatalf("forged headers got round the limit: %d limited of 25", limited)
 	}
 }
+
+// S9: the files Apple and Google fetch, and every link click, are never limited
+func TestLinksAreNeverLimited(t *testing.T) {
+	for _, p := range []string{"/.well-known/apple-app-site-association", "/.well-known/assetlinks.json", "/drop", "/l/drop", "/?link=https://a.example/"} {
+		if _, ok := classify(httptest.NewRequest("GET", p, nil)); ok {
+			t.Fatalf("%s is rate limited", p)
+		}
+	}
+}

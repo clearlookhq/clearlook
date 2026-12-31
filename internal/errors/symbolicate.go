@@ -141,8 +141,8 @@ func (m *Maps) find(ctx context.Context, pid int64, debugID, release, fileURL st
 
 func isJS(e Event, f Frame) bool {
 	p := strings.ToLower(f.AbsPath + f.File)
-	return (e.Platform == "javascript" || e.Platform == "node" || strings.HasSuffix(strings.SplitN(p, "?", 2)[0], ".js") || strings.HasSuffix(strings.SplitN(p, "?", 2)[0], ".mjs")) &&
-		f.Line > 0 && f.Column > 0 && (strings.Contains(p, ".js") || strings.Contains(p, ".mjs"))
+	return (e.Platform == "javascript" || e.Platform == "node" || strings.HasSuffix(p, ".bundle") || strings.HasSuffix(strings.SplitN(p, "?", 2)[0], ".js") || strings.HasSuffix(strings.SplitN(p, "?", 2)[0], ".mjs")) &&
+		f.Line > 0 && f.Column > 0 && (strings.Contains(p, ".js") || strings.Contains(p, ".mjs") || strings.HasSuffix(p, ".bundle"))
 }
 
 // Symbolicate rewrites minified frames to their original source. It reports the files that had no
@@ -226,6 +226,11 @@ func rawHash(e Event) *Hash {
 			if isJS(e, f) && !f.Mapped {
 				file := strings.ToLower(strings.SplitN(first(f.AbsPath, f.File), "?", 2)[0])
 				parts = append(parts, fmt.Sprintf("%s:%d:%d", file, f.Line, f.Column))
+				n++
+			}
+			// an Android release build's renamed frames (a.b.c:3), before its mapping file turns them back
+			if e.Platform == "java" && f.InApp && !f.Mapped {
+				parts = append(parts, fmt.Sprintf("%s.%s:%d", f.Module, f.Function, f.Line))
 				n++
 			}
 		}

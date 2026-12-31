@@ -25,10 +25,11 @@ import (
 )
 
 type Manager struct {
-	Mode      string // auto | manual | off
-	Domain    string // the instance's own name, e.g. stats.example.com
-	Email, CA string // ACME account email (optional) and directory URL (default Let's Encrypt)
-	CertFile  string // manual mode
+	Mode      string   // auto | manual | off
+	Domain    string   // the instance's own name, e.g. stats.example.com
+	Also      []string // other names this server always answers for (the bare free app domain, clearlook.link)
+	Email, CA string   // ACME account email (optional) and directory URL (default Let's Encrypt)
+	CertFile  string   // manual mode
 	KeyFile   string
 	HTTPAddr  string // :80
 	HTTPSAddr string // :443
@@ -53,6 +54,11 @@ func (m *Manager) allowed(ctx context.Context, name string) error {
 	name = strings.ToLower(strings.TrimSuffix(name, "."))
 	if name != "" && name == m.Domain {
 		return nil
+	}
+	for _, a := range m.Also {
+		if name == a {
+			return nil
+		}
 	}
 	var one int
 	if m.DB.QueryRowContext(ctx, `SELECT 1 FROM link_domains WHERE hostname = ? AND state = 'live'

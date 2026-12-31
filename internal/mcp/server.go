@@ -231,13 +231,18 @@ type apiError struct {
 func (e *apiError) Error() string { return e.Message }
 
 // call runs one API request in-process as the caller; out receives the JSON answer
+// rawBody is sent as it is, not as JSON
+type rawBody []byte
+
 func (s *Service) call(ctx context.Context, method, path string, body any, out any) error {
 	c := callerOf(ctx)
 	if c == nil || s.App == nil {
 		return &apiError{Status: 500, Code: "internal", Message: "The server is not ready."}
 	}
 	var rd io.Reader
-	if body != nil {
+	if raw, ok := body.(rawBody); ok {
+		rd = bytes.NewReader(raw) // a file as it is (an export: CSV, JSON Lines)
+	} else if body != nil {
 		b, _ := json.Marshal(body)
 		rd = bytes.NewReader(b)
 	}
@@ -246,6 +251,7 @@ func (s *Service) call(ctx context.Context, method, path string, body any, out a
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("X-Platform-Via", "mcp")
+	req.Header.Set("X-Platform-Client", clean(trunc(c.client, 60)))
 	req.RemoteAddr = "127.0.0.1:0"
 	rec := httptest.NewRecorder()
 	s.App.ServeHTTP(rec, req)

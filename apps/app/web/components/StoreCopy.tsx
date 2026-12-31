@@ -95,7 +95,7 @@ export function StoreCopy({ project, onboarding = false, onConnected }: { projec
   )
   const size = d.events_30d > 0 ? (
     <p className="text-sm text-pretty text-fg-3">
-      About <span className="text-fg-1 tabular-nums">{sizeOf(perMonth)}</span> a month, from {d.events_30d.toLocaleString()} events.
+      About <span className="text-fg-1 tabular-nums">{sizeOf(perMonth)}</span> a month, from {d.events_30d.toLocaleString()} {d.events_30d === 1 ? "event" : "events"}.
     </p>
   ) : (
     <Segmented items={VISITS.map((v) => ({ id: v.id, label: v.label }))} value={VISITS.find((v) => v.events === guess)?.id ?? ''} onChange={(id) => setGuess(VISITS.find((v) => v.id === id)!.events)} className="w-full [&>button]:flex-1 [&>button]:justify-center" />
@@ -152,7 +152,7 @@ export function StoreCopy({ project, onboarding = false, onConnected }: { projec
               {x.status === 'done' ? (
                 <Pill tone="ok">{x.rows_removed.toLocaleString()} rows removed</Pill>
               ) : x.error ? (
-                <span className="text-sm text-pretty text-negative-text">{x.error}</span>
+                <span className="text-sm text-pretty text-danger-text">{x.error}</span>
               ) : (
                 <Pill>{x.files_total ? `Checking files, ${x.files_done} of ${x.files_total}` : 'Starting'}</Pill>
               )}

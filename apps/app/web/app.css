@@ -27,3 +27,17 @@
 @media (prefers-reduced-motion: reduce) {
   .shimmer-text { animation: none; -webkit-text-fill-color: currentColor; background: none; }
 }
+
+/* phones: a grid with no column class of its own is one column that never grows past the screen
+ * (a bare `grid` sizes its column to its widest child: a code block or a long address pushed whole
+ * pages sideways). Any grid-cols-* utility still wins: utilities sit above this layer. */
+@layer base {
+  .grid:not([class*="grid-flow-col"]) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* the phone bottom bar's room (components/MobileBar.tsx): pages and floating docks clear it */
+:root { --mobile-bar: 0px; --dock-lift: 0px; }
+@media (max-width: 767.98px) {
+  :root { --mobile-bar: calc(84px + env(safe-area-inset-bottom)); --dock-lift: var(--mobile-bar); }
+  :root.bar-tucked { --dock-lift: env(safe-area-inset-bottom); }
+}

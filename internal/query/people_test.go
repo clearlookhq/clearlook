@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/clearlookhq/clearlook/internal/store"
 	"github.com/clearlookhq/clearlook/internal/store/tiny"
+	"github.com/google/uuid"
 )
 
 // a small shop: alice signs up on day 1 and buys on day 2, bob signs up and leaves, carol signs up

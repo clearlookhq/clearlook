@@ -6,15 +6,16 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"time"
 )
 
 /* Annotations (Databuddy PRD DD-10): everything worth marking on a chart, in one read, most made
  * without anyone typing: notes (people and AI), production deploys, uptime outages, status page
- * incidents, and campaigns (the first link made for each). */
+ * incidents, campaigns (the first link made for each), and Google's confirmed search updates. */
 
 // Annotation is one moment on a chart
 type Annotation struct {
-	Kind   string `json:"kind"` // note | deploy | outage | incident | campaign
+	Kind   string `json:"kind"` // note | deploy | outage | incident | campaign | google
 	At     string `json:"at"`
 	Label  string `json:"label"`
 	Detail string `json:"detail,omitempty"`
@@ -74,6 +75,16 @@ func Annotations(ctx context.Context, db *sql.DB, project int64, from, to string
 				d = fmt.Sprintf("Campaign started, %d links", n)
 			}
 			return Annotation{Kind: "campaign", At: at, Label: c, Detail: d, Href: fmt.Sprintf("/p/%d/links", project)}
+		})
+	each(`SELECT started_at, title, coalesce(ended_at, ''), url FROM google_updates WHERE started_at BETWEEN ? AND ? ORDER BY started_at DESC LIMIT 20`,
+		[]any{from, to}, func(r *sql.Rows) Annotation {
+			var at, title, end, u string
+			r.Scan(&at, &title, &end, &u)
+			d := "Google's own notice, still going"
+			if t, err := time.Parse(time.RFC3339, end); err == nil {
+				d = "Google's own notice, finished " + t.Format("2 January")
+			}
+			return Annotation{Kind: "google", At: at, Label: title, Detail: d, Href: u}
 		})
 	sort.SliceStable(out, func(i, j int) bool { return out[i].At < out[j].At })
 	return out

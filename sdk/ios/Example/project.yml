@@ -1,0 +1,36 @@
+# The Clearlook iOS sample app. Generate the Xcode project with: xcodegen generate
+name: ClearlookExample
+options:
+  bundleIdPrefix: dev.clearlook
+  deploymentTarget:
+    iOS: "15.0"
+packages:
+  Clearlook:
+    path: ..
+targets:
+  ClearlookExample:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    dependencies:
+      - package: Clearlook
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Clearlook Example
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.clearlook.example
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+        CODE_SIGNING_ALLOWED: "NO"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"

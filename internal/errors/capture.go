@@ -17,10 +17,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/clearlookhq/clearlook/internal/quota"
 	"github.com/clearlookhq/clearlook/internal/store"
 	"github.com/clearlookhq/clearlook/internal/ua"
+	"github.com/google/uuid"
 	"github.com/klauspost/compress/zstd"
 )
 
@@ -287,6 +287,22 @@ func (c *Capture) count(ctx context.Context, pid int64, skipped map[string]int) 
 		}
 		c.Meta.DB().ExecContext(ctx, `INSERT INTO ingest_counters (project_id, kind, day, n) VALUES (?, ?, ?, ?) ON CONFLICT (project_id, kind, day) DO UPDATE SET n = n + excluded.n`, pid, k, day, n)
 	}
+}
+
+// Ingest stores error events that arrived another way (app crashes), with the same caps.
+func (c *Capture) Ingest(ctx context.Context, pid int64, evs []Event) error {
+	if len(evs) == 0 || !c.Quota.Allow(ctx, pid, quota.Errors) {
+		return nil
+	}
+	if c.Quota.Mode(ctx, pid, quota.Errors) == quota.Totals {
+		c.Quota.Count(ctx, pid, quota.Errors, "", len(evs))
+		return nil
+	}
+	if c.enc == nil {
+		return errBody("errors capture is not registered")
+	}
+	c.Quota.Add(ctx, pid, quota.Errors, len(evs))
+	return c.store(ctx, pid, evs, time.Now().UnixMilli())
 }
 
 func (c *Capture) store(ctx context.Context, pid int64, evs []Event, received int64) error {

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/clearlookhq/clearlook/internal/leads"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -348,6 +349,8 @@ func (a *API) forget(ctx context.Context, pid int64, t target) (map[string]int64
 		return nil, err
 	}
 	counts["meta.user_aliases"] = affected(res)
+	// what they typed into lead forms goes with them
+	leads.Forget(ctx, a.db(), pid, t.DeviceIDs)
 	return counts, nil
 }
 

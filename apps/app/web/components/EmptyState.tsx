@@ -8,7 +8,9 @@ import { DotArt, useArt, type ArtKey } from '@platform/ui/kit/DotArt'
  *            blue; loop pieces move on their own, the rest play on
  *            hover, and the dots part round the pointer
  *   words    a title, one or two lines saying what fills it and how
- *   actions  the next step, when there is one
+ *   actions  the next step, when there is one (one row)
+ *   footer   a second, quieter way in (Send to your coding agent),
+ *            under a hairline so it never shares the actions' row
  *   sizes    page (a whole view is empty) and inline (a card or tile)
  *   motion   rises 6px out of a blur, 0.4s iOS curve; the art fades
  *            in once its drawing code has arrived
@@ -16,7 +18,7 @@ import { DotArt, useArt, type ArtKey } from '@platform/ui/kit/DotArt'
 
 const EASE = [0.32, 0.72, 0, 1] as const
 
-export function EmptyState({ art, title, body, children, size = 'page' }: { art: ArtKey; title?: string; body?: ReactNode; children?: ReactNode; size?: 'page' | 'inline' }) {
+export function EmptyState({ art, title, body, children, footer, size = 'page' }: { art: ArtKey; title?: string; body?: ReactNode; children?: ReactNode; footer?: ReactNode; size?: 'page' | 'inline' }) {
   const ill = useArt(art)
   const big = size === 'page'
   return (
@@ -37,6 +39,7 @@ export function EmptyState({ art, title, body, children, size = 'page' }: { art:
       <h2 className={`${big ? 'mt-8 text-lg' : 'mt-6 text-md'} font-medium tracking-[-0.01em] text-balance text-fg-1`}>{title ?? ill?.title ?? ''}</h2>
       {(body ?? ill?.body) && <p className={`mt-1 max-w-[400px] text-pretty text-fg-3 ${big ? 'text-md' : 'text-sm'}`}>{body ?? ill?.body}</p>}
       {children && <div className="mt-5 flex flex-wrap items-center justify-center gap-2">{children}</div>}
+      {footer && <div className={`w-full max-w-[400px] border-t border-[var(--neutral-4)] ${big ? 'mt-8 pt-6' : 'mt-6 pt-5'}`}>{footer}</div>}
     </motion.div>
   )
 }

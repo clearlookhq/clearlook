@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Clearlook</title>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
@@ -10,9 +10,18 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Analytics" />
     <meta name="theme-color" content="#ffffff" />
+    <style>
+      /* shown until the app's script takes over, so a slow connection never sees a blank page */
+      #boot { background: #fff }
+      @media (prefers-color-scheme: dark) { #boot { background: #0b0b0d } }
+      #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font: 14px/1.4 system-ui, -apple-system, sans-serif; color: #71717a }
+      #boot svg { width: 44px; height: 44px; animation: boot 1.4s ease-in-out infinite }
+      @keyframes boot { 50% { opacity: .55 } }
+      @media (prefers-reduced-motion: reduce) { #boot svg { animation: none } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot" role="status"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#27272a"/><g transform="translate(97 97) scale(15.9)"><rect x="2.5" y="5" width="15" height="10" rx="5" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="12.5" cy="10" r="1.6" fill="#fff"/></g></svg><span>Opening Clearlook</span><noscript>Clearlook needs JavaScript turned on.</noscript></div></div>
     <script type="module" src="/main.tsx"></script>
   </body>
 </html>

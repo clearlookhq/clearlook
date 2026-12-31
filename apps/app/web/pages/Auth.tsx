@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { selfTrack } from '../lib/selftrack'
 import { ArrowLeft, Eye, EyeOff, Globe2, KeyRound, Lock, Mail, User } from 'lucide-react'
 import { Button, buttonClass } from '@platform/ui/components/primitives'
 import { Checkbox, Input } from '@platform/ui/components/controls'
@@ -65,6 +66,7 @@ export function AuthShell({ title, help, children, k, art = 'key', foot }: { tit
         <a href="/" className="flex items-center gap-2 rounded-[8px] outline-offset-4" aria-label="Clearlook home">
           <Mark size={24} />
           <span className="text-[17px] leading-none font-semibold tracking-[-0.03em] text-fg-1">Clearlook</span>
+          <span title="Clearlook is in public beta" className="ml-0.5 inline-flex h-5 items-center rounded-[6px] bg-accent-soft px-1.5 text-[11px] leading-none font-medium text-accent-text">Beta</span>
         </a>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 py-10">
@@ -126,8 +128,11 @@ const GoogleMark = () => (
     <path fill="#34A853" d="M12 21.5c2.6 0 4.78-.86 6.37-2.33l-2.43-1.9c-.65.46-1.53.79-2.94.79-2.42 0-4.47-1.6-5.2-3.82L3.5 16.18A9.5 9.5 0 0 0 12 21.5z" />
   </svg>
 )
+/** the share card whose page sent them here, counted once they join: the card, never the person */
+const fromCard = () => (/^[A-Z0-9]{9}$/.exec(new URLSearchParams(location.search).get('card') ?? '') ?? [])[0]
+
 const GoogleButton = () => (
-  <a href="/api/signup/v1/google" className={buttonClass({ size: 'lg', className: 'w-full gap-2.5' })}>
+  <a href={`/api/signup/v1/google${fromCard() ? `?card=${fromCard()}` : ''}`} className={buttonClass({ size: 'lg', className: 'w-full gap-2.5' })}>
     <GoogleMark />
     Continue with Google
   </a>
@@ -542,6 +547,13 @@ export function Signup({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState<'form' | 'code' | 'wait' | 'passkey'>(waitlisted ? 'wait' : 'form')
   const [place, setPlace] = useState(0)
   const [agreed, setAgreed] = useState(false)
+  // our own funnel: someone opened the sign-up form
+  useEffect(() => {
+    selfTrack('signup_started')
+    // from clearlook.dev/check: the site they looked at, kept until we ask for it
+    const site = new URLSearchParams(location.search).get('site')
+    if (site && site.length <= 253) sessionStorage.setItem('signup.site', site)
+  }, [])
   const s = useSubmit(async () => {
     const r = await api<Started>('/api/signup/v1/start', { name, email, accept_terms: agreed, ...browser() })
     if (r.waitlisted) {
@@ -688,7 +700,7 @@ function CodeStep({ email, resend, onBack, onDone }: { email: string; resend: ()
   }, [wait])
   const s = useSubmit(async () => {
     try {
-      const r = await api<{ mfa_required?: boolean; ticket?: string }>('/api/signup/v1/verify', { email, code: digits.join('') })
+      const r = await api<{ mfa_required?: boolean; ticket?: string }>('/api/signup/v1/verify', { email, code: digits.join(''), card: fromCard() })
       if (r?.mfa_required && r.ticket) setTicket(r.ticket)
       else onDone()
     } catch (e) {
@@ -823,10 +835,11 @@ function AppCodeStep({ ticket, onBack, onDone }: { ticket: string; onBack: () =>
 
 /** screen 3: the first website, right after signing up */
 export function FirstSite({ orgId, onDone }: { orgId: number; onDone: (projectId: number) => void }) {
-  const [url, setUrl] = useState('')
+  const [url, setUrl] = useState(() => sessionStorage.getItem('signup.site') ?? '')
   const [wait, setWait] = useState<SiteWait | null>(null)
   const s = useSubmit(async () => {
     const r = await api<{ project_id: number } | SiteWait>(`/api/orgs/${orgId}/projects`, { url })
+    sessionStorage.removeItem('signup.site')
     if ('waitlist' in r) return setWait(r)
     onDone(r.project_id)
   })

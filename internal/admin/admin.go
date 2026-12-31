@@ -42,6 +42,8 @@ type API struct {
 	SiteGate *shared.SiteGate
 	// CopyErase sends a deletion to the team's own copies (export.Engine.Erase); nil: none
 	CopyErase func(ctx context.Context, project int64, what, cond string, args []any, kinds []string) error
+	// ForgetCards removes a deleted site's kept share card pictures
+	ForgetCards func(ctx context.Context, project int64) error
 	// ReplayDelete removes recordings (replay.Service.Delete); an erasure uses it for the person's visits
 	ReplayDelete func(ctx context.Context, project int64, sessions []string) (int, error)
 	Meta         store.MetaStore
@@ -63,6 +65,10 @@ type API struct {
 	AIEnabled func(ctx context.Context) bool
 	// DSNKey makes or reads the project's error DSN key (errors.API.DSNKey); nil leaves DSNs to the Errors page
 	DSNKey func(ctx context.Context, projectID int64) string
+	// EventsDB is the event store's database: deleting an account purges a removed site's rows from it
+	EventsDB *sql.DB
+	// ReplayDir holds recordings on disk, one folder per site (replay.Service.Dir); "" = none
+	ReplayDir string
 }
 
 func (a *API) db() *sql.DB { return a.Meta.DB() }
@@ -97,6 +103,8 @@ func (a *API) Mount(mux *http.ServeMux, guard Guard) {
 	mux.HandleFunc("POST /api/auth/signup", a.signup)
 	// you
 	mux.HandleFunc("PATCH /api/auth/me", p(a.changeMe))
+	mux.HandleFunc("GET /api/auth/me/close", p(a.closeInfo))
+	mux.HandleFunc("POST /api/auth/me/close", p(a.closeAccount))
 	mux.HandleFunc("GET /api/auth/sessions", p(a.sessions))
 	mux.HandleFunc("DELETE /api/auth/sessions/{sid}", p(a.endSession))
 	mux.HandleFunc("GET /api/keys", p(a.keys))

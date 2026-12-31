@@ -1,0 +1,257 @@
+AC	Ascension Island	Île de l’Ascension	Ilha de Ascensão	Isla de la Ascensión	جزيرة أسينشيون
+AD	Andorra	Andorre	Andorra	Andorra	أندورا
+AE	United Arab Emirates	Émirats arabes unis	Emirados Árabes Unidos	Emiratos Árabes Unidos	الإمارات العربية المتحدة
+AF	Afghanistan	Afghanistan	Afeganistão	Afganistán	أفغانستان
+AG	Antigua & Barbuda	Antigua-et-Barbuda	Antígua e Barbuda	Antigua y Barbuda	أنتيغوا وبربودا
+AI	Anguilla	Anguilla	Anguila	Anguila	أنغويلا
+AL	Albania	Albanie	Albânia	Albania	ألبانيا
+AM	Armenia	Arménie	Armênia	Armenia	أرمينيا
+AO	Angola	Angola	Angola	Angola	أنغولا
+AQ	Antarctica	Antarctique	Antártida	Antártida	أنتاركتيكا
+AR	Argentina	Argentine	Argentina	Argentina	الأرجنتين
+AS	American Samoa	Samoa américaines	Samoa Americana	Samoa Americana	ساموا الأمريكية
+AT	Austria	Autriche	Áustria	Austria	النمسا
+AU	Australia	Australie	Austrália	Australia	أستراليا
+AW	Aruba	Aruba	Aruba	Aruba	أروبا
+AX	Åland Islands	Îles Åland	Ilhas Aland	Islas Aland	جزر آلاند
+AZ	Azerbaijan	Azerbaïdjan	Azerbaijão	Azerbaiyán	أذربيجان
+BA	Bosnia & Herzegovina	Bosnie-Herzégovine	Bósnia e Herzegovina	Bosnia y Herzegovina	البوسنة والهرسك
+BB	Barbados	Barbade	Barbados	Barbados	بربادوس
+BD	Bangladesh	Bangladesh	Bangladesh	Bangladés	بنغلاديش
+BE	Belgium	Belgique	Bélgica	Bélgica	بلجيكا
+BF	Burkina Faso	Burkina Faso	Burquina Faso	Burkina Faso	بوركينا فاسو
+BG	Bulgaria	Bulgarie	Bulgária	Bulgaria	بلغاريا
+BH	Bahrain	Bahreïn	Barein	Baréin	البحرين
+BI	Burundi	Burundi	Burundi	Burundi	بوروندي
+BJ	Benin	Bénin	Benin	Benín	بنين
+BL	St. Barthélemy	Saint-Barthélemy	São Bartolomeu	San Bartolomé	سان بارتليمي
+BM	Bermuda	Bermudes	Bermudas	Bermudas	برمودا
+BN	Brunei	Brunei	Brunei	Brunéi	بروناي
+BO	Bolivia	Bolivie	Bolívia	Bolivia	بوليفيا
+BQ	Caribbean Netherlands	Pays-Bas caribéens	Países Baixos Caribenhos	Caribe neerlandés	هولندا الكاريبية
+BR	Brazil	Brésil	Brasil	Brasil	البرازيل
+BS	Bahamas	Bahamas	Bahamas	Bahamas	جزر البهاما
+BT	Bhutan	Bhoutan	Butão	Bután	بوتان
+BV	Bouvet Island	Île Bouvet	Ilha Bouvet	Isla Bouvet	جزيرة بوفيه
+BW	Botswana	Botswana	Botsuana	Botsuana	بوتسوانا
+BY	Belarus	Biélorussie	Bielorrússia	Bielorrusia	بيلاروس
+BZ	Belize	Belize	Belize	Belice	بليز
+CA	Canada	Canada	Canadá	Canadá	كندا
+CC	Cocos (Keeling) Islands	Îles Cocos	Ilhas Cocos (Keeling)	Islas Cocos	جزر كوكوس (كيلينغ)
+CD	Congo - Kinshasa	Congo-Kinshasa	Congo - Kinshasa	República Democrática del Congo	الكونغو - كينشاسا
+CF	Central African Republic	République centrafricaine	República Centro-Africana	República Centroafricana	جمهورية أفريقيا الوسطى
+CG	Congo - Brazzaville	Congo-Brazzaville	República do Congo	Congo	الكونغو - برازافيل
+CH	Switzerland	Suisse	Suíça	Suiza	سويسرا
+CI	Côte d’Ivoire	Côte d’Ivoire	Costa do Marfim	Côte d’Ivoire	ساحل العاج
+CK	Cook Islands	Îles Cook	Ilhas Cook	Islas Cook	جزر كوك
+CL	Chile	Chili	Chile	Chile	تشيلي
+CM	Cameroon	Cameroun	Camarões	Camerún	الكاميرون
+CN	China	Chine	China	China	الصين
+CO	Colombia	Colombie	Colômbia	Colombia	كولومبيا
+CP	Clipperton Island	Île Clipperton	Ilha de Clipperton	Isla Clipperton	جزيرة كليبيرتون
+CQ	Sark	Sercq	Sark	Sark	سارك
+CR	Costa Rica	Costa Rica	Costa Rica	Costa Rica	كوستاريكا
+CU	Cuba	Cuba	Cuba	Cuba	كوبا
+CV	Cape Verde	Cap-Vert	Cabo Verde	Cabo Verde	الرأس الأخضر
+CW	Curaçao	Curaçao	Curaçao	Curazao	كوراساو
+CX	Christmas Island	Île Christmas	Ilha Christmas	Isla de Navidad	جزيرة كريسماس
+CY	Cyprus	Chypre	Chipre	Chipre	قبرص
+CZ	Czechia	Tchéquie	Tchéquia	Chequia	التشيك
+DE	Germany	Allemagne	Alemanha	Alemania	ألمانيا
+DG	Diego Garcia	Diego Garcia	Diego Garcia	Diego García	دييغو غارسيا
+DJ	Djibouti	Djibouti	Djibuti	Yibuti	جيبوتي
+DK	Denmark	Danemark	Dinamarca	Dinamarca	الدانمرك
+DM	Dominica	Dominique	Dominica	Dominica	دومينيكا
+DO	Dominican Republic	République dominicaine	República Dominicana	República Dominicana	جمهورية الدومينيكان
+DZ	Algeria	Algérie	Argélia	Argelia	الجزائر
+EA	Ceuta & Melilla	Ceuta et Melilla	Ceuta e Melilla	Ceuta y Melilla	سيوتا وميليلا
+EC	Ecuador	Équateur	Equador	Ecuador	الإكوادور
+EE	Estonia	Estonie	Estônia	Estonia	إستونيا
+EG	Egypt	Égypte	Egito	Egipto	مصر
+EH	Western Sahara	Sahara occidental	Saara Ocidental	Sáhara Occidental	الصحراء الغربية
+ER	Eritrea	Érythrée	Eritreia	Eritrea	إريتريا
+ES	Spain	Espagne	Espanha	España	إسبانيا
+ET	Ethiopia	Éthiopie	Etiópia	Etiopía	إثيوبيا
+FI	Finland	Finlande	Finlândia	Finlandia	فنلندا
+FJ	Fiji	Fidji	Fiji	Fiyi	فيجي
+FK	Falkland Islands	Îles Malouines	Ilhas Malvinas	Islas Malvinas	جزر فوكلاند
+FM	Micronesia	Micronésie	Micronésia	Micronesia	ميكرونيزيا
+FO	Faroe Islands	Îles Féroé	Ilhas Faroé	Islas Feroe	جزر فارو
+FR	France	France	França	Francia	فرنسا
+GA	Gabon	Gabon	Gabão	Gabón	الغابون
+GB	United Kingdom	Royaume-Uni	Reino Unido	Reino Unido	المملكة المتحدة
+GD	Grenada	Grenade	Granada	Granada	غرينادا
+GE	Georgia	Géorgie	Geórgia	Georgia	جورجيا
+GF	French Guiana	Guyane française	Guiana Francesa	Guayana Francesa	غويانا الفرنسية
+GG	Guernsey	Guernesey	Guernsey	Guernesey	غيرنزي
+GH	Ghana	Ghana	Gana	Ghana	غانا
+GI	Gibraltar	Gibraltar	Gibraltar	Gibraltar	جبل طارق
+GL	Greenland	Groenland	Groenlândia	Groenlandia	غرينلاند
+GM	Gambia	Gambie	Gâmbia	Gambia	غامبيا
+GN	Guinea	Guinée	Guiné	Guinea	غينيا
+GP	Guadeloupe	Guadeloupe	Guadalupe	Guadalupe	غوادلوب
+GQ	Equatorial Guinea	Guinée équatoriale	Guiné Equatorial	Guinea Ecuatorial	غينيا الاستوائية
+GR	Greece	Grèce	Grécia	Grecia	اليونان
+GS	South Georgia & South Sandwich Islands	Géorgie du Sud-et-les Îles Sandwich du Sud	Ilhas Geórgia do Sul e Sandwich do Sul	Islas Georgia del Sur y Sandwich del Sur	جورجيا الجنوبية وجزر ساندويتش الجنوبية
+GT	Guatemala	Guatemala	Guatemala	Guatemala	غواتيمالا
+GU	Guam	Guam	Guam	Guam	غوام
+GW	Guinea-Bissau	Guinée-Bissau	Guiné-Bissau	Guinea-Bisáu	غينيا بيساو
+GY	Guyana	Guyana	Guiana	Guyana	غيانا
+HK	Hong Kong SAR China	R.A.S. chinoise de Hong Kong	Hong Kong, RAE da China	RAE de Hong Kong (China)	هونغ كونغ الصينية (منطقة إدارية خاصة)
+HM	Heard & McDonald Islands	Îles Heard-et-MacDonald	Ilhas Heard e McDonald	Islas Heard y McDonald	جزيرة هيرد وجزر ماكدونالد
+HN	Honduras	Honduras	Honduras	Honduras	هندوراس
+HR	Croatia	Croatie	Croácia	Croacia	كرواتيا
+HT	Haiti	Haïti	Haiti	Haití	هايتي
+HU	Hungary	Hongrie	Hungria	Hungría	هنغاريا
+IC	Canary Islands	Îles Canaries	Ilhas Canárias	Canarias	جزر الكناري
+ID	Indonesia	Indonésie	Indonésia	Indonesia	إندونيسيا
+IE	Ireland	Irlande	Irlanda	Irlanda	أيرلندا
+IL	Israel	Israël	Israel	Israel	إسرائيل
+IM	Isle of Man	Île de Man	Ilha de Man	Isla de Man	جزيرة مان
+IN	India	Inde	Índia	India	الهند
+IO	British Indian Ocean Territory	Territoire britannique de l’océan Indien	Território Britânico do Oceano Índico	Territorio Británico del Océano Índico	الإقليم البريطاني في المحيط الهندي
+IQ	Iraq	Irak	Iraque	Irak	العراق
+IR	Iran	Iran	Irã	Irán	إيران
+IS	Iceland	Islande	Islândia	Islandia	آيسلندا
+IT	Italy	Italie	Itália	Italia	إيطاليا
+JE	Jersey	Jersey	Jersey	Jersey	جيرسي
+JM	Jamaica	Jamaïque	Jamaica	Jamaica	جامايكا
+JO	Jordan	Jordanie	Jordânia	Jordania	الأردن
+JP	Japan	Japon	Japão	Japón	اليابان
+KE	Kenya	Kenya	Quênia	Kenia	كينيا
+KG	Kyrgyzstan	Kirghizstan	Quirguistão	Kirguistán	قيرغيزستان
+KH	Cambodia	Cambodge	Camboja	Camboya	كمبوديا
+KI	Kiribati	Kiribati	Quiribati	Kiribati	كيريباتي
+KM	Comoros	Comores	Comores	Comoras	جزر القمر
+KN	St. Kitts & Nevis	Saint-Christophe-et-Niévès	São Cristóvão e Névis	San Cristóbal y Nieves	سانت كيتس ونيفيس
+KP	North Korea	Corée du Nord	Coreia do Norte	Corea del Norte	كوريا الشمالية
+KR	South Korea	Corée du Sud	Coreia do Sul	Corea del Sur	كوريا الجنوبية
+KW	Kuwait	Koweït	Kuwait	Kuwait	الكويت
+KY	Cayman Islands	Îles Caïmans	Ilhas Cayman	Islas Caimán	جزر كايمان
+KZ	Kazakhstan	Kazakhstan	Cazaquistão	Kazajistán	كازاخستان
+LA	Laos	Laos	Laos	Laos	لاوس
+LB	Lebanon	Liban	Líbano	Líbano	لبنان
+LC	St. Lucia	Sainte-Lucie	Santa Lúcia	Santa Lucía	سانت لوسيا
+LI	Liechtenstein	Liechtenstein	Liechtenstein	Liechtenstein	ليختنشتاين
+LK	Sri Lanka	Sri Lanka	Sri Lanka	Sri Lanka	سريلانكا
+LR	Liberia	Liberia	Libéria	Liberia	ليبيريا
+LS	Lesotho	Lesotho	Lesoto	Lesoto	ليسوتو
+LT	Lithuania	Lituanie	Lituânia	Lituania	ليتوانيا
+LU	Luxembourg	Luxembourg	Luxemburgo	Luxemburgo	لوكسمبورغ
+LV	Latvia	Lettonie	Letônia	Letonia	لاتفيا
+LY	Libya	Libye	Líbia	Libia	ليبيا
+MA	Morocco	Maroc	Marrocos	Marruecos	المغرب
+MC	Monaco	Monaco	Mônaco	Mónaco	موناكو
+MD	Moldova	Moldavie	Moldávia	Moldavia	مولدوفا
+ME	Montenegro	Monténégro	Montenegro	Montenegro	الجبل الأسود
+MF	St. Martin	Saint-Martin	São Martinho	San Martín	سان مارتن
+MG	Madagascar	Madagascar	Madagascar	Madagascar	مدغشقر
+MH	Marshall Islands	Îles Marshall	Ilhas Marshall	Islas Marshall	جزر مارشال
+MK	North Macedonia	Macédoine du Nord	Macedônia do Norte	Macedonia del Norte	مقدونيا الشمالية
+ML	Mali	Mali	Mali	Mali	مالي
+MM	Myanmar (Burma)	Myanmar (Birmanie)	Mianmar (Birmânia)	Myanmar (Birmania)	ميانمار (بورما)
+MN	Mongolia	Mongolie	Mongólia	Mongolia	منغوليا
+MO	Macao SAR China	R.A.S. chinoise de Macao	Macau, RAE da China	RAE de Macao (China)	منطقة ماكاو الإدارية الخاصة
+MP	Northern Mariana Islands	Îles Mariannes du Nord	Ilhas Marianas do Norte	Islas Marianas del Norte	جزر ماريانا الشمالية
+MQ	Martinique	Martinique	Martinica	Martinica	جزر المارتينيك
+MR	Mauritania	Mauritanie	Mauritânia	Mauritania	موريتانيا
+MS	Montserrat	Montserrat	Montserrat	Montserrat	مونتسرات
+MT	Malta	Malte	Malta	Malta	مالطا
+MU	Mauritius	Maurice	Maurício	Mauricio	موريشيوس
+MV	Maldives	Maldives	Maldivas	Maldivas	جزر المالديف
+MW	Malawi	Malawi	Malaui	Malaui	ملاوي
+MX	Mexico	Mexique	México	México	المكسيك
+MY	Malaysia	Malaisie	Malásia	Malasia	ماليزيا
+MZ	Mozambique	Mozambique	Moçambique	Mozambique	موزمبيق
+NA	Namibia	Namibie	Namíbia	Namibia	ناميبيا
+NC	New Caledonia	Nouvelle-Calédonie	Nova Caledônia	Nueva Caledonia	كاليدونيا الجديدة
+NE	Niger	Niger	Níger	Níger	النيجر
+NF	Norfolk Island	Île Norfolk	Ilha Norfolk	Isla Norfolk	جزيرة نورفولك
+NG	Nigeria	Nigeria	Nigéria	Nigeria	نيجيريا
+NI	Nicaragua	Nicaragua	Nicarágua	Nicaragua	نيكاراغوا
+NL	Netherlands	Pays-Bas	Países Baixos	Países Bajos	هولندا
+NO	Norway	Norvège	Noruega	Noruega	النرويج
+NP	Nepal	Népal	Nepal	Nepal	نيبال
+NR	Nauru	Nauru	Nauru	Nauru	ناورو
+NU	Niue	Niue	Niue	Niue	نيوي
+NZ	New Zealand	Nouvelle-Zélande	Nova Zelândia	Nueva Zelanda	نيوزيلندا
+OM	Oman	Oman	Omã	Omán	عُمان
+PA	Panama	Panama	Panamá	Panamá	بنما
+PE	Peru	Pérou	Peru	Perú	بيرو
+PF	French Polynesia	Polynésie française	Polinésia Francesa	Polinesia Francesa	بولينيزيا الفرنسية
+PG	Papua New Guinea	Papouasie-Nouvelle-Guinée	Papua-Nova Guiné	Papúa Nueva Guinea	بابوا غينيا الجديدة
+PH	Philippines	Philippines	Filipinas	Filipinas	الفلبين
+PK	Pakistan	Pakistan	Paquistão	Pakistán	باكستان
+PL	Poland	Pologne	Polônia	Polonia	بولندا
+PM	St. Pierre & Miquelon	Saint-Pierre-et-Miquelon	São Pedro e Miquelão	San Pedro y Miquelón	سان بيير ومكويلون
+PN	Pitcairn Islands	Îles Pitcairn	Ilhas Pitcairn	Islas Pitcairn	جزر بيتكيرن
+PR	Puerto Rico	Porto Rico	Porto Rico	Puerto Rico	بورتوريكو
+PS	Palestinian Territories	Territoires palestiniens	Territórios palestinos	Territorios Palestinos	الأراضي الفلسطينية
+PT	Portugal	Portugal	Portugal	Portugal	البرتغال
+PW	Palau	Palaos	Palau	Palaos	بالاو
+PY	Paraguay	Paraguay	Paraguai	Paraguay	باراغواي
+QA	Qatar	Qatar	Catar	Catar	قطر
+RE	Réunion	La Réunion	Reunião	Reunión	روينيون
+RO	Romania	Roumanie	Romênia	Rumanía	رومانيا
+RS	Serbia	Serbie	Sérvia	Serbia	صربيا
+RU	Russia	Russie	Rússia	Rusia	روسيا
+RW	Rwanda	Rwanda	Ruanda	Ruanda	رواندا
+SA	Saudi Arabia	Arabie saoudite	Arábia Saudita	Arabia Saudí	المملكة العربية السعودية
+SB	Solomon Islands	Îles Salomon	Ilhas Salomão	Islas Salomón	جزر سليمان
+SC	Seychelles	Seychelles	Seicheles	Seychelles	سيشل
+SD	Sudan	Soudan	Sudão	Sudán	السودان
+SE	Sweden	Suède	Suécia	Suecia	السويد
+SG	Singapore	Singapour	Singapura	Singapur	سنغافورة
+SH	St. Helena	Sainte-Hélène	Santa Helena	Santa Elena	سانت هيلينا
+SI	Slovenia	Slovénie	Eslovênia	Eslovenia	سلوفينيا
+SJ	Svalbard & Jan Mayen	Svalbard et Jan Mayen	Svalbard e Jan Mayen	Svalbard y Jan Mayen	سفالبارد وجان ماين
+SK	Slovakia	Slovaquie	Eslováquia	Eslovaquia	سلوفاكيا
+SL	Sierra Leone	Sierra Leone	Serra Leoa	Sierra Leona	سيراليون
+SM	San Marino	Saint-Marin	San Marino	San Marino	سان مارينو
+SN	Senegal	Sénégal	Senegal	Senegal	السنغال
+SO	Somalia	Somalie	Somália	Somalia	الصومال
+SR	Suriname	Suriname	Suriname	Surinam	سورينام
+SS	South Sudan	Soudan du Sud	Sudão do Sul	Sudán del Sur	جنوب السودان
+ST	São Tomé & Príncipe	Sao Tomé-et-Principe	São Tomé e Príncipe	Santo Tomé y Príncipe	ساو تومي وبرينسيبي
+SV	El Salvador	Salvador	El Salvador	El Salvador	السلفادور
+SX	Sint Maarten	Saint-Martin (partie néerlandaise)	Sint Maarten	Sint Maarten	سانت مارتن
+SY	Syria	Syrie	Síria	Siria	سوريا
+SZ	Eswatini	Eswatini	Essuatíni	Esuatini	إسواتيني
+TA	Tristan da Cunha	Tristan da Cunha	Tristão da Cunha	Tristán de Acuña	تريستان دا كونا
+TC	Turks & Caicos Islands	Îles Turques-et-Caïques	Ilhas Turcas e Caicos	Islas Turcas y Caicos	جزر توركس وكايكوس
+TD	Chad	Tchad	Chade	Chad	تشاد
+TF	French Southern Territories	Terres australes françaises	Territórios Franceses do Sul	Territorios Australes Franceses	الأقاليم الجنوبية الفرنسية
+TG	Togo	Togo	Togo	Togo	توغو
+TH	Thailand	Thaïlande	Tailândia	Tailandia	تايلاند
+TJ	Tajikistan	Tadjikistan	Tadjiquistão	Tayikistán	طاجيكستان
+TK	Tokelau	Tokelau	Tokelau	Tokelau	توكيلاو
+TL	Timor-Leste	Timor oriental	Timor-Leste	Timor-Leste	تيمور - ليشتي
+TM	Turkmenistan	Turkménistan	Turcomenistão	Turkmenistán	تركمانستان
+TN	Tunisia	Tunisie	Tunísia	Túnez	تونس
+TO	Tonga	Tonga	Tonga	Tonga	تونغا
+TR	Türkiye	Turquie	Turquia	Turquía	تركيا
+TT	Trinidad & Tobago	Trinité-et-Tobago	Trinidad e Tobago	Trinidad y Tobago	ترينيداد وتوباغو
+TV	Tuvalu	Tuvalu	Tuvalu	Tuvalu	توفالو
+TW	Taiwan	Taïwan	Taiwan	Taiwán	تايوان
+TZ	Tanzania	Tanzanie	Tanzânia	Tanzania	تنزانيا
+UA	Ukraine	Ukraine	Ucrânia	Ucrania	أوكرانيا
+UG	Uganda	Ouganda	Uganda	Uganda	أوغندا
+UM	U.S. Outlying Islands	Îles mineures éloignées des États-Unis	Ilhas Menores Distantes dos EUA	Islas menores alejadas de EE. UU.	جزر الولايات المتحدة النائية
+US	United States	États-Unis	Estados Unidos	Estados Unidos	الولايات المتحدة
+UY	Uruguay	Uruguay	Uruguai	Uruguay	أورغواي
+UZ	Uzbekistan	Ouzbékistan	Uzbequistão	Uzbekistán	أوزبكستان
+VA	Vatican City	État de la Cité du Vatican	Cidade do Vaticano	Ciudad del Vaticano	الفاتيكان
+VC	St. Vincent & Grenadines	Saint-Vincent-et-les Grenadines	São Vicente e Granadinas	San Vicente y las Granadinas	سانت فنسنت وجزر غرينادين
+VE	Venezuela	Venezuela	Venezuela	Venezuela	فنزويلا
+VG	British Virgin Islands	Îles Vierges britanniques	Ilhas Virgens Britânicas	Islas Vírgenes Británicas	جزر فيرجن البريطانية
+VI	U.S. Virgin Islands	Îles Vierges des États-Unis	Ilhas Virgens Americanas	Islas Vírgenes de EE. UU.	جزر فيرجن الأمريكية
+VN	Vietnam	Viêt Nam	Vietnã	Vietnam	فيتنام
+VU	Vanuatu	Vanuatu	Vanuatu	Vanuatu	فانواتو
+WF	Wallis & Futuna	Wallis-et-Futuna	Wallis e Futuna	Wallis y Futuna	جزر والس وفوتونا
+WS	Samoa	Samoa	Samoa	Samoa	ساموا
+XK	Kosovo	Kosovo	Kosovo	Kosovo	كوسوفو
+YE	Yemen	Yémen	Iêmen	Yemen	اليمن
+YT	Mayotte	Mayotte	Mayotte	Mayotte	مايوت
+ZA	South Africa	Afrique du Sud	África do Sul	Sudáfrica	جنوب أفريقيا
+ZM	Zambia	Zambie	Zâmbia	Zambia	زامبيا
+ZW	Zimbabwe	Zimbabwe	Zimbábue	Zimbabue	زيمبابوي

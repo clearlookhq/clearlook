@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Liveline, type LivelineSeries } from 'liveline'
 import type { Interval, Range } from '@platform/query'
 import { useTokens } from '../lib/tokens'
@@ -16,8 +16,8 @@ import { Loading } from './Loading'
  * ───────────────────────────────────────────────────────── */
 
 /** a moment drawn on the chart as a thin line: a deploy, a note */
-export type ChartMark = { t: string; label: string; detail?: string; href?: string; kind?: 'deploy' | 'note' | 'outage' | 'incident' | 'campaign' }
-const MARK_RING: Record<string, string> = { deploy: 'var(--fg-3)', note: 'var(--accent)', outage: 'var(--negative)', incident: 'var(--warning)', campaign: 'var(--positive)' }
+export type ChartMark = { t: string; label: string; detail?: string; href?: string; kind?: 'deploy' | 'note' | 'outage' | 'incident' | 'campaign' | 'google' }
+export const MARK_RING: Record<string, string> = { deploy: 'var(--fg-3)', note: 'var(--accent)', outage: 'var(--danger)', incident: 'var(--warning)', campaign: 'var(--positive)', google: 'var(--fg-2)' }
 
 export type ChartSeries = { id: string; label: string; points: { t: string; value: number }[]; tone: 'accent' | 'muted' | 'commit'; /** any CSS colour; wins over tone */ color?: string }
 
@@ -63,17 +63,18 @@ export function TimeChart({
   /** drag across the chart: the stretch picked, in real seconds, and its middle in px */
   onSelect?: (s: { from: number; to: number; x: number; width: number }) => void
 }) {
-  const box = useRef<HTMLDivElement>(null)
+  // state, not a ref: the chart mounts after its data, and the width is measured when it does
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
   const [w, setW] = useState(0)
   const [sel, setSel] = useState<{ x0: number; x1: number } | null>(null)
   useEffect(() => {
-    const el = box.current
+    const el = box
     if (!el || (!marks?.length && !onSelect)) return
     const ro = new ResizeObserver(() => setW(el.clientWidth))
     ro.observe(el)
     setW(el.clientWidth)
     return () => ro.disconnect()
-  }, [marks?.length, !!onSelect])
+  }, [box, marks?.length, !!onSelect])
   const { colors, mode } = useTokens(['accent', 'fg-4', 'commit'] as const)
   // Liveline draws on a canvas, so CSS variables are resolved to real colours first
   const resolve = (c: string) => {
@@ -154,7 +155,7 @@ export function TimeChart({
     )
   return (
     <div
-      ref={box}
+      ref={setBox}
       onPointerDown={onSelect ? (e) => {
         if (e.button !== 0) return
         const x = e.clientX - e.currentTarget.getBoundingClientRect().left

@@ -11,7 +11,7 @@ import { Mark } from '../Mark'
  *   A self-hosted install has no such terms: its owner sets them.
  * ───────────────────────────────────────────────────────── */
 
-export const LEGAL_VERSION = '2026-11-24'
+export const LEGAL_VERSION = '2026-11-30'
 
 export type LegalInfo = { shared: boolean; operator: string; contact: string; region: string; address?: string; privacy?: string }
 
@@ -111,6 +111,15 @@ export function LegalPage({ doc, info, site = false }: { doc: string; info: Lega
           </Doc>
         ) : id === 'privacy' ? (
           <Doc title="Privacy policy">
+            <section aria-labelledby="google-data">
+              <h2 id="google-data" className="mt-8 text-md font-medium text-fg-1">How Clearlook uses Google user data</h2>
+              <p><b>What we access.</b> If you sign in with Google: your email address, your name and your Google account ID. If you choose to connect Google Drive: only the files Clearlook creates there (the <code>drive.file</code> permission), plus the connected account's email address and free space. Nothing else from your Google account.</p>
+              <p><b>How we use it.</b> To create your Clearlook account and sign you in, and, if you connect Drive, to save your own copy of your Clearlook data there and read it back for you. Nothing else.</p>
+              <p><b>Sharing.</b> We don't sell Google user data or share it with anyone. We don't use it for advertising, and we don't use it to train AI models or to generate images or other AI content.</p>
+              <p><b>Storage and protection.</b> It is stored on our server on Google Cloud in Iowa, United States. It is encrypted in transit (HTTPS) and at rest; the Drive sign-in token is also sealed with a key kept apart from the data, and backups are encrypted.</p>
+              <p><b>Retention and deletion.</b> We keep it until you delete your account. To delete your account, email <a href="mailto:privacy@clearlook.dev">privacy@clearlook.dev</a> from the address you sign in with; it goes from the live service within 30 days and from backups within a further 30 days. You can disconnect Drive at any time in Settings, and remove Clearlook's access to your Google account at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+              <p><b>Limited Use.</b> Clearlook's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+            </section>
             <p>Clearlook is a free, open source app for website analytics, error tracking, uptime monitoring and short links, run by {who} ("Clearlook", "we"). This policy explains what we collect when you use clearlook.dev and app.clearlook.dev, why, and what you can do about it.</p>
             <p>There are two kinds of people in this policy:</p>
             <ul>
@@ -124,6 +133,7 @@ export function LegalPage({ doc, info, site = false }: { doc: string; info: Lega
               <li><b>If you connect Vercel:</b> an access token for the projects you choose, kept encrypted, and the Vercel team and project names you link.</li>
               <li><b>Sign-in sessions:</b> the device, browser, IP address and approximate location of each signed-in session, so you can see and end them in Settings, and of failed sign-in attempts, to stop people guessing passwords.</li>
               <li><b>Your settings:</b> your projects, websites, alerts, links, dashboards and the services you connect.</li>
+              <li><b>How you get started:</b> which first steps you have taken (signing up, adding a site, its first visit, turning on another product, inviting someone, connecting an alert), measured with Clearlook itself under a number instead of your name or email, so we can see where people get stuck.</li>
               <li><b>Messages:</b> if you email us, we keep the conversation so we can help.</li>
             </ul>
             <p>We use this to run your account, sign you in, send the emails you ask for (sign-in codes and alerts), keep the service secure, and answer you. The legal basis is our agreement with you (the <a href="/terms">Terms of service</a>) and, for security, our legitimate interest in protecting the service.</p>
@@ -141,7 +151,7 @@ export function LegalPage({ doc, info, site = false }: { doc: string; info: Lega
             <p>The analytics script sets no cookies on your visitors' devices.</p>
             <p>For this information, <b>you are the controller and Clearlook is your processor.</b> We process it only to provide the service to you, under your instructions (see the <a href="/legal/dpa">data processing agreement</a>). You are responsible for having a lawful basis to collect it and for telling your visitors, for example in your own privacy policy. Don't send us sensitive data, such as health information, payment card numbers or passwords, in events or error reports.</p>
             <H>3. Cookies on our own sites</H>
-            <p>app.clearlook.dev uses one essential cookie to keep you signed in. We don't use advertising or tracking cookies. We measure clearlook.dev with Clearlook itself, which sets no cookies.</p>
+            <p>app.clearlook.dev uses one essential cookie to keep you signed in. We don't use advertising or tracking cookies. We measure clearlook.dev, our docs and the app with Clearlook itself, which sets no cookies, and we leave our own team's visits out.</p>
             <H>4. Who we share data with</H>
             <p>We don't sell data, and we don't use your data or your visitors' data for advertising. We use these service providers to run Clearlook:</p>
             <Providers />
@@ -283,6 +293,7 @@ const PROVIDERS: [string, string, string][] = [
   ['Google Cloud', 'Hosting the app and its database', 'Iowa, United States'],
   ['Cloudflare', 'Network proxy and domain name service (all traffic passes through Cloudflare), encrypted backups and session replay storage', 'Global network; backups and session replays in Western Europe'],
   ['Resend', 'Sending sign-in codes and alert emails', 'United States'],
+  ['Brevo', 'Backup email sender: sign-in codes and alert emails when Resend is unavailable or past its daily limit', 'European Union (France)'],
 ]
 
 function Providers() {

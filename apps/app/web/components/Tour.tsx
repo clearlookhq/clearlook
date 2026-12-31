@@ -90,9 +90,23 @@ export function Tour({ open, onClose, onGo }: { open: boolean; onClose: () => vo
           <Word on={place === 'web'} onClick={() => setPlace('web')}>
             Web
           </Word>{' '}
-          shows who visits and from where. Next come <Word on={place === 'insights'} onClick={() => setPlace('insights')}>Insights</Word>,{' '}
-          <Word on={place === 'dashboards'} onClick={() => setPlace('dashboards')}>Dashboards</Word>, <Word on={place === 'people'} onClick={() => setPlace('people')}>People</Word>, and the{' '}
-          <Word on={place === 'tools'} onClick={() => setPlace('tools')}>tools</Word> that watch your site.
+          shows who visits and from where. Next come{' '}
+          <Word on={place === 'insights'} onClick={() => setPlace('insights')}>
+            Insights
+          </Word>
+          ,{' '}
+          <Word on={place === 'dashboards'} onClick={() => setPlace('dashboards')}>
+            Dashboards
+          </Word>
+          ,{' '}
+          <Word on={place === 'people'} onClick={() => setPlace('people')}>
+            People
+          </Word>
+          , and the{' '}
+          <Word on={place === 'tools'} onClick={() => setPlace('tools')}>
+            tools
+          </Word>{' '}
+          that watch your site.
         </>
       ),
     },
@@ -101,7 +115,19 @@ export function Tour({ open, onClose, onGo }: { open: boolean; onClose: () => vo
       title: 'Ask in a sentence.',
       body: (
         <>
-          A <Word on={kind === 'trends'} onClick={() => setKind('trends')}>trend</Word> counts something over time. A <Word on={kind === 'funnels'} onClick={() => setKind('funnels')}>funnel</Word> shows where people stop. <Word on={kind === 'retention'} onClick={() => setKind('retention')}>Retention</Word> shows who comes back. Save any of them to a dashboard.
+          A{' '}
+          <Word on={kind === 'trends'} onClick={() => setKind('trends')}>
+            trend
+          </Word>{' '}
+          counts something over time. A{' '}
+          <Word on={kind === 'funnels'} onClick={() => setKind('funnels')}>
+            funnel
+          </Word>{' '}
+          shows where people stop.{' '}
+          <Word on={kind === 'retention'} onClick={() => setKind('retention')}>
+            Retention
+          </Word>{' '}
+          shows who comes back. Save any of them to a dashboard.
         </>
       ),
     },
@@ -118,7 +144,7 @@ export function Tour({ open, onClose, onGo }: { open: boolean; onClose: () => vo
     {
       label: 'Monitoring and Tools',
       title: 'Know when something breaks.',
-      body: <>Uptime checks your site every minute. Errors shows what broke and for whom. Alerts tell you when a number moves. Links makes short links that count every click.</>,
+      body: <>Uptime checks your site around the clock. Errors shows what broke and for whom. Alerts tell you when a number moves. Links makes short links that count every click.</>,
     },
   ]
   const p = pages[page]
@@ -152,7 +178,14 @@ export function Tour({ open, onClose, onGo }: { open: boolean; onClose: () => vo
                     <span className="text-fg-3">{p.label}</span>
                   </div>
                   <AnimatePresence mode="wait" initial={false}>
-                    <motion.div key={page} className="mt-auto" initial={{ opacity: 0, y: 6, filter: 'blur(3px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -4, filter: 'blur(3px)' }} transition={{ duration: 0.28, ease: EASE }}>
+                    <motion.div
+                      key={page}
+                      className="mt-auto"
+                      initial={{ opacity: 0, y: 6, filter: 'blur(3px)' }}
+                      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                      exit={{ opacity: 0, y: -4, filter: 'blur(3px)' }}
+                      transition={{ duration: 0.28, ease: EASE }}
+                    >
                       <h2 className="text-2xl leading-8 font-medium tracking-[-0.015em] text-fg-1">{p.title}</h2>
                       <p className="mt-2 text-md leading-relaxed text-pretty text-fg-3">{p.body}</p>
                     </motion.div>
@@ -160,7 +193,14 @@ export function Tour({ open, onClose, onGo }: { open: boolean; onClose: () => vo
                   <div className="mt-8 flex items-center gap-2">
                     <div className="flex items-center gap-1.5" aria-label={`Page ${page + 1} of ${pages.length}`}>
                       {pages.map((_, i) => (
-                        <motion.button key={i} aria-label={`Page ${i + 1}`} onClick={() => setPage(i)} className="h-1.5 rounded-full transition-opacity duration-[var(--dur-1)] hover-fine:opacity-70" animate={{ width: i === page ? 18 : 6, backgroundColor: i === page ? 'var(--fg-1)' : 'var(--neutral-6)' }} transition={{ duration: 0.3, ease: EASE }} />
+                        <motion.button
+                          key={i}
+                          aria-label={`Page ${i + 1}`}
+                          onClick={() => setPage(i)}
+                          className="h-1.5 rounded-full transition-opacity duration-[var(--dur-1)] hover-fine:opacity-70"
+                          animate={{ width: i === page ? 18 : 6, backgroundColor: i === page ? 'var(--fg-1)' : 'var(--neutral-6)' }}
+                          transition={{ duration: 0.3, ease: EASE }}
+                        />
                       ))}
                     </div>
                     <span className="flex-1" />
@@ -214,7 +254,14 @@ function Mini({ place, kind, onPlace, onKind }: { place: Spot; kind: Kind; onPla
       </div>
       <div className="relative flex-1 p-4">
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={place + (place === 'insights' ? kind : '')} className="h-full" initial={{ opacity: 0, x: 6, filter: 'blur(3px)' }} animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, x: -6, filter: 'blur(3px)' }} transition={{ duration: 0.28, ease: EASE }}>
+          <motion.div
+            key={place + (place === 'insights' ? kind : '')}
+            className="h-full"
+            initial={{ opacity: 0, x: 6, filter: 'blur(3px)' }}
+            animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, x: -6, filter: 'blur(3px)' }}
+            transition={{ duration: 0.28, ease: EASE }}
+          >
             {place === 'web' && <MiniWeb />}
             {place === 'insights' && <MiniInsight kind={kind} onKind={onKind} />}
             {place === 'dashboards' && <MiniBoards />}
@@ -233,7 +280,11 @@ function MiniWeb() {
   return (
     <div>
       <div className="grid grid-cols-3 gap-[3px] rounded-[10px] bg-[var(--neutral-3)] p-[3px]">
-        {[['Visitors', '5,262'], ['Visits', '5,313'], ['Bounce', '52%']].map(([k, v]) => (
+        {[
+          ['Visitors', '5,262'],
+          ['Visits', '5,313'],
+          ['Bounce', '52%'],
+        ].map(([k, v]) => (
           <div key={k} className="rounded-[7px] bg-panel px-2.5 py-2 shadow-[0_0_0_1px_var(--neutral-6)]">
             <div className="text-[10px] text-fg-3">{k}</div>
             <div className="tabular text-md text-fg-1">{v}</div>
@@ -244,7 +295,11 @@ function MiniWeb() {
         <motion.path d={LINE} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8, ease: EASE }} />
       </svg>
       <div className="mt-3 flex flex-col gap-1.5">
-        {[['Direct', 62], ['Search', 24], ['Social', 14]].map(([k, v]) => (
+        {[
+          ['Direct', 62],
+          ['Search', 24],
+          ['Social', 14],
+        ].map(([k, v]) => (
           <div key={k} className="flex items-center gap-2 text-[11px] text-fg-2">
             <span className="w-12">{k}</span>
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--neutral-3)]">
@@ -268,7 +323,11 @@ function MiniInsight({ kind, onKind }: { kind: Kind; onKind: (k: Kind) => void }
     <div>
       <div className="flex w-fit items-center gap-0.5 rounded-[9px] bg-[var(--neutral-3)] p-[3px]">
         {kinds.map((k) => (
-          <button key={k.id} onClick={() => onKind(k.id)} className={`relative flex h-6 items-center rounded-[6px] px-2 text-[11px] capitalize [&_svg]:size-3 transition-colors duration-[var(--dur-1)] ${kind === k.id ? 'text-fg-1' : 'text-fg-3 hover-fine:text-fg-1'}`}>
+          <button
+            key={k.id}
+            onClick={() => onKind(k.id)}
+            className={`relative flex h-6 items-center rounded-[6px] px-2 text-[11px] capitalize [&_svg]:size-3 transition-colors duration-[var(--dur-1)] ${kind === k.id ? 'text-fg-1' : 'text-fg-3 hover-fine:text-fg-1'}`}
+          >
             {kind === k.id && <motion.span layoutId="mini-kind" className="absolute inset-0 rounded-[6px] bg-raised shadow-[0_1px_2px_oklch(from_var(--shadow-ink)_l_c_h/0.12)]" transition={{ duration: 0.4, ease: EASE }} />}
             <span className="relative flex items-center gap-1">
               {k.icon}
@@ -339,7 +398,13 @@ function MiniTools() {
   return (
     <div className="overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--neutral-6)]">
       {rows.map(([icon, k, note, v], i) => (
-        <motion.div key={k} className="flex h-12 items-center gap-2.5 border-b border-[var(--neutral-5)] px-3 text-[12px] last:border-b-0" initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, ease: EASE, delay: i * 0.05 }}>
+        <motion.div
+          key={k}
+          className="flex h-12 items-center gap-2.5 border-b border-[var(--neutral-5)] px-3 text-[12px] last:border-b-0"
+          initial={{ opacity: 0, x: 6 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.3, ease: EASE, delay: i * 0.05 }}
+        >
           <span className="flex size-6 items-center justify-center rounded-[7px] bg-[var(--neutral-3)] text-fg-2 [&_svg]:size-3.5">{icon}</span>
           <span className="min-w-0 flex-1">
             <span className="block text-fg-1">{k}</span>
@@ -353,12 +418,28 @@ function MiniTools() {
 }
 
 function MiniPeople() {
-  const ppl = [['Liam Kim', 'Kora Studio', '22 hours ago'], ['Ada Rossi', 'Juniper Labs', '1 day ago'], ['Lena Ndlovu', 'Savanna Health', '2 days ago'], ['Yuki Kim', 'Kora Studio', '3 days ago']]
+  const ppl = [
+    ['Liam Kim', 'Kora Studio', '22 hours ago'],
+    ['Ada Rossi', 'Juniper Labs', '1 day ago'],
+    ['Lena Ndlovu', 'Savanna Health', '2 days ago'],
+    ['Yuki Kim', 'Kora Studio', '3 days ago'],
+  ]
   return (
     <div className="overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--neutral-6)]">
       {ppl.map(([n, c, t], i) => (
-        <motion.div key={n} className="flex h-10 items-center gap-2 border-b border-[var(--neutral-5)] px-3 text-[12px] last:border-b-0" initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, ease: EASE, delay: i * 0.05 }}>
-          <span className="flex size-5 items-center justify-center rounded-full bg-[var(--neutral-3)] text-[8px] text-fg-2">{n.split(' ').map((w) => w[0]).join('')}</span>
+        <motion.div
+          key={n}
+          className="flex h-10 items-center gap-2 border-b border-[var(--neutral-5)] px-3 text-[12px] last:border-b-0"
+          initial={{ opacity: 0, x: 6 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.3, ease: EASE, delay: i * 0.05 }}
+        >
+          <span className="flex size-5 items-center justify-center rounded-full bg-[var(--neutral-3)] text-[8px] text-fg-2">
+            {n
+              .split(' ')
+              .map((w) => w[0])
+              .join('')}
+          </span>
           <span className="text-fg-1">{n}</span>
           <span className="flex-1 truncate text-fg-3">{c}</span>
           <span className="text-fg-4">{t}</span>

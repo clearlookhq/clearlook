@@ -8,6 +8,10 @@ import (
 
 func TestPing(t *testing.T) {
 	r := Run(context.Background(), Monitor{Type: "ping", Target: "127.0.0.1", TimeoutMs: 5000})
+	if strings.Contains(r.Summary, "Ping is not allowed") {
+		// CI runners have no unprivileged ICMP: the check falls back to port 443, which localhost doesn't serve
+		t.Skip("this machine doesn't allow ping: " + r.Summary)
+	}
 	if !r.OK || r.Status != "up" || r.TotalMs < 1 || r.ResolvedIP != "127.0.0.1" {
 		t.Fatalf("localhost: %+v", r)
 	}

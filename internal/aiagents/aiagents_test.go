@@ -16,10 +16,10 @@ func TestMatch(t *testing.T) {
 	for ua, want := range map[string]string{
 		"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)": "GPTBot",
 		"Mozilla/5.0 (compatible; ChatGPT-User/1.0; +https://openai.com/bot)":                                    "ChatGPT-User",
-		"Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)":                                       "ClaudeBot",
-		"Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)":                       "PerplexityBot",
-		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15":     "",
-		"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)":                                "",
+		"Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)":                                      "ClaudeBot",
+		"Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)":                      "PerplexityBot",
+		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15":      "",
+		"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)":                               "",
 	} {
 		got := ""
 		if b := Match(ua); b != nil {
@@ -66,5 +66,13 @@ func TestCrawl(t *testing.T) {
 	meta.DB().QueryRow(`SELECT count(*) FROM ai_reads WHERE bot = 'ClaudeBot' AND path = '/docs'`).Scan(&bots)
 	if reads != 2 || bots != 1 {
 		t.Fatalf("reads %d, claude %d", reads, bots)
+	}
+	// a visit from the operator's own address is verified; another address, or our own test, is not
+	a.Verify = func(bot, ip string) bool { return bot == "OAI-SearchBot" && ip == "9.9.9.9" }
+	_, out = post(`{"key":"pk_ok","hits":[{"ua":"OAI-SearchBot/1.0","path":"/v","ip":"9.9.9.9"},{"ua":"OAI-SearchBot/1.0","path":"/v","ip":"1.1.1.1"},{"ua":"OAI-SearchBot/1.0 Clearlook-Check/1.0","path":"/v","ip":"9.9.9.9"}]}`)
+	var verified int
+	meta.DB().QueryRow(`SELECT reads, verified FROM ai_reads WHERE path = '/v'`).Scan(&reads, &verified)
+	if out["kept"] != float64(2) || reads != 2 || verified != 1 {
+		t.Fatalf("kept %v, reads %d, verified %d", out["kept"], reads, verified)
 	}
 }

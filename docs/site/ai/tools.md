@@ -32,6 +32,17 @@ Every answer starts with its limits ("Note: …") and carries the project, the w
 | `query` | Read-only SQL (needs the SQL permission) |
 | `get_web_vitals` | Says honestly that page speed isn't measured yet |
 
+## Why aren't people coming?
+
+| Tool | What it does |
+|---|---|
+| `diagnose_site` | One verdict on why a website gets few visitors, and the four stages behind it, why visits fell, and what your fixes did. See [Diagnosis](/diagnosis) |
+| `list_issues` | What to fix, most important first |
+| `list_milestones` | Round numbers the site passed in the last 7 days that have no [share card](/share-cards) yet |
+| `get_issue` | One problem: evidence, steps, and a prompt that says what to change and how to check it |
+| `verify_issue` | Looks at the live site again: `fixed`, `still_there` or `cant_tell`. Once fixed, it also says what is left before the fix is proven |
+| `mark_fixed` | Notes that you fixed it (needs the Make changes permission; changes nothing on your site) |
+
 ## Why did it change?
 
 | Tool | What it does |
@@ -47,7 +58,7 @@ Every answer starts with its limits ("Note: …") and carries the project, the w
 
 ## Changes (need the Make changes permission, and your yes)
 
-`create_goal`, `create_alert`, `create_monitor`, `create_short_link`, `delete_goal`, `delete_alert`, `pause_monitor`, and `annotate` (a chart note, which needs no confirmation and can be undone). Removals are only offered to apps that can ask you.
+`create_goal`, `create_alert`, `create_monitor`, `create_short_link`, `create_share_card`, `delete_goal`, `delete_alert`, `pause_monitor`, and `annotate` (a chart note, which needs no confirmation and can be undone). Removals are only offered to apps that can ask you.
 
 ## Long jobs
 

@@ -1,0 +1,16 @@
+# pub.dev publishes from here once "Automated publishing" is on for this repo in the package's admin
+# page on pub.dev (the very first version is published by hand: flutter pub publish).
+name: Release
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+jobs:
+  pub-dev:
+    runs-on: ubuntu-latest
+    permissions: { id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - run: flutter pub get && flutter pub publish --force

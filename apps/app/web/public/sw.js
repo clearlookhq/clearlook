@@ -2,20 +2,31 @@
 // when the server cannot be reached a page load shows the Kit "cannot reach the server" page instead
 // of the browser's own error. It caches that one page only; the app always loads from the server.
 const OFFLINE = '/offline.html'
+// a new name when the page changes, so phones and browsers that kept the old one take the new
+const CACHE = 'platform-offline-v2'
+// the server is gone: a proxy with nothing behind it (502, 504), or Cloudflare's own 520 to 526 and 530
+const DOWN = new Set([502, 504, 520, 521, 522, 523, 524, 525, 526, 530])
 self.addEventListener('install', (e) => {
   self.skipWaiting()
-  e.waitUntil(caches.open('platform-offline-v1').then((c) => c.add(OFFLINE)).catch(() => {}))
+  e.waitUntil(caches.open(CACHE).then((c) => c.add(new Request(OFFLINE, { cache: 'reload' }))).catch(() => {}))
 })
 
 self.addEventListener('fetch', (e) => {
   if (e.request.mode !== 'navigate') return
   e.respondWith(
     fetch(e.request)
-      .then((r) => (r.status === 502 || r.status === 504 ? caches.match(OFFLINE).then((o) => o || r) : r)) // a proxy in front with no server behind it
+      .then((r) => (DOWN.has(r.status) ? caches.match(OFFLINE).then((o) => o || r) : r))
       .catch(() => caches.match(OFFLINE).then((o) => o || Response.error())),
   )
 })
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
+self.addEventListener('activate', (e) =>
+  e.waitUntil(
+    caches
+      .keys()
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith('platform-offline-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  ),
+)
 
 self.addEventListener('push', (e) => {
   let m = {}

@@ -2,10 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { PAGE } from './fit'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, ChevronRight, Copy, Ellipsis, RotateCcw, Search } from 'lucide-react'
+import { siAndroid, siApple, siFlutter, siReact } from 'simple-icons'
 import { Art } from './parts'
 import { DotMatrix, type Variant } from './dotmatrix'
 import { CHANNEL_LOGOS } from '../../app/web/components/ChannelLogos'
 import { still } from './smooth'
+import { enter } from './pre'
 
 /* ─────────────────────────────────────────────────────────
  * 01 SETUP, AccessGrid's way, our style
@@ -13,7 +15,8 @@ import { still } from './smooth'
  *              in our accent, the rest in grey
  *   columns    three, split by hairlines: a Kit dot piece, a title, one
  *              sentence with a link, then a widget that moves
- *   widgets    the 13 install guides scrolling under a search box ·
+ *   widgets    the 13 website guides scrolling under a search box, the 4
+ *              mobile SDKs as tiles under them ·
  *              the app's own alert channel logos reshuffling in a
  *              grid · a chat with Clearlook in a card, the dot matrix
  *              loader while it reads
@@ -45,7 +48,7 @@ const GUIDES: [string, string][] = [
 function Guides() {
   const rows = [...GUIDES, ...GUIDES]
   return (
-    <div className="relative h-[300px] overflow-hidden" aria-label="The 13 install guides">
+    <div className="relative h-[232px] overflow-hidden" aria-label="The 13 website install guides">
       <div className={`flex flex-col ${still ? '' : 'animate-[guides_32s_linear_infinite]'}`}>
         {rows.map(([name, how], i) => (
           <div key={i} aria-hidden={i >= GUIDES.length} className="flex h-10 items-center justify-between gap-3 px-1">
@@ -60,6 +63,40 @@ function Guides() {
       <div aria-hidden className="absolute top-3 left-1/2 flex w-[220px] -translate-x-1/2 items-center gap-2 rounded-full bg-raised px-3.5 py-2 text-md text-fg-4 shadow-[0_0_0_1px_var(--neutral-5),0_6px_16px_-8px_oklch(from_var(--shadow-ink)_l_c_h/0.2)]">
         <Search className="size-4" /> Search platforms…
       </div>
+    </div>
+  )
+}
+
+/* ── 1b. the mobile SDKs: one tile each, opening its docs page ── */
+
+const DOCS = 'https://docs.clearlook.dev'
+const MOBILE: { name: string; pkg: string; path: string; href: string }[] = [
+  { name: 'Flutter', pkg: 'pub.dev: clearlook', path: siFlutter.path, href: `${DOCS}/flutter` },
+  { name: 'Android', pkg: 'Kotlin, Maven Central: dev.clearlook', path: siAndroid.path, href: `${DOCS}/android` },
+  { name: 'iOS', pkg: 'Swift Package Manager', path: siApple.path, href: `${DOCS}/ios` },
+  { name: 'React Native and Expo', pkg: 'npm: @clearlookhq/react-native', path: siReact.path, href: `${DOCS}/react-native` },
+]
+
+function MobileApps() {
+  return (
+    <div className="mt-2">
+      <p className="px-1 font-mono text-[12px] tracking-[0.12em] text-fg-3 uppercase">Mobile apps</p>
+      <ul className="mt-2">
+        {MOBILE.map((m) => (
+          <li key={m.name}>
+            <a href={m.href} className="group -mx-1 flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[8px] px-2 py-2 transition-colors duration-150 hover-fine:bg-hover">
+              <span className="flex items-center gap-2 text-md text-fg-1">
+                <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-fg-3" fill="currentColor" aria-hidden>
+                  <path d={m.path} />
+                </svg>
+                {m.name}
+                <ChevronRight className="size-4 text-fg-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </span>
+              <span className="rounded-[6px] bg-[var(--neutral-2)] px-1.5 py-0.5 font-mono text-[12px] text-fg-3 shadow-[inset_0_0_0_1px_var(--neutral-4)]">{m.pkg}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -209,7 +246,7 @@ export function Groundwork() {
     <section id="setup" className="scroll-mt-20 py-24 sm:py-32">
       <div className={PAGE}>
         <motion.p
-          initial={{ opacity: 0, y: 6, filter: 'blur(3px)' }}
+          initial={enter({ opacity: 0, y: 6, filter: 'blur(3px)' })}
           whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.6, ease: EASE }}
@@ -219,8 +256,9 @@ export function Groundwork() {
           <span className="text-[var(--accent)]">so you don't have to.</span>
         </motion.p>
         <div className="mt-20 grid border-y border-[var(--neutral-4)] lg:grid-cols-3">
-          <Column first icon={<Art k="addtile" className="h-[56px] w-[72px]" pitch={2} />} title="Live on any site in two minutes" body="Step-by-step guides for 13 platforms, from WordPress to Next.js." link="Start free" href={`${APP}/signup`}>
+          <Column first icon={<Art k="addtile" className="h-[56px] w-[72px]" pitch={2} />} title="Live on any site or app in two minutes" body="Step-by-step guides for 13 website platforms and 4 mobile SDKs." link="Start free" href={`${APP}/signup`}>
             <Guides />
+            <MobileApps />
           </Column>
           <Column icon={<Art k="satellite" className="h-[56px] w-[72px]" pitch={2} />} title="Alerts where you already are" body="Site down, an error spike or a traffic drop, sent to nine places." link="See alerts" href="#everything">
             <Channels />

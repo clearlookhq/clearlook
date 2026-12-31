@@ -1,10 +1,12 @@
-import { SecondStep } from "./pages/SecondStep";
 import { ASK_APPS, ASK_ON, askPrompt, openAsk, rememberedApp } from "./lib/askApp";
+import { InboxBell } from "./components/Inbox";
+import type { CardStart } from "./components/sharecards/open";
 import { AskPanel, type AskTopic } from "./components/AskPanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Activity, BarChart3, Bell, Bug, Link2, Database, Globe2, LayoutGrid, Menu, Search, Users, Monitor, Moon, Sun, Clapperboard, Flame, ShieldCheck, ScrollText, Banknote, Earth, Bot, SearchCheck, Flag, KeyRound, Sparkles } from 'lucide-react'
+import { Activity, BarChart3, Bell, Bug, Link2, Database, Globe2, LayoutGrid, Search, Users, Monitor, Moon, Sun, Clapperboard, Flame, ShieldCheck, ScrollText, Banknote, Globe, Map as MapIcon, Bot, SearchCheck, Flag, KeyRound, Sparkles, Smartphone, ChevronsUpDown, Stethoscope } from 'lucide-react'
 import { Segmented } from "@platform/ui/components/navigation";
+import { MobileBar } from "./components/MobileBar";
 import {
   CommandMenu,
   useHotkey,
@@ -12,52 +14,96 @@ import {
 } from "@platform/ui/components/command";
 import { Button, Kbd } from "@platform/ui/components/primitives";
 import { Loading } from "./components/Loading";
+import { page } from "./lib/page";
+import type { LegalInfo } from "./pages/Legal";
 import { useTheme, type Appearance } from "@platform/ui/theme/useTheme";
 import { api, devSlow, type Me } from "./lib/api";
+import { selfIdentify } from "./lib/selftrack";
 import { navigate, useLocation } from "./lib/router";
-import { VercelInstallPage } from "./pages/Vercel";
 import { EmptyState } from "./components/EmptyState";
-import { Phone } from "./pages/Phone";
-import { Shared } from "./pages/Shared";
 import { LivePill } from "./Live";
-import { WebPage } from "./pages/Web";
-import { InsightsPage } from "./pages/Insights";
-import { PeoplePage } from "./pages/People";
-import { DataPage } from "./pages/Data";
-import { Onboarding } from "./pages/Onboarding";
-import { ConnectPage, SetupCard } from "./pages/Connect";
 import { SetupChecklist } from "./components/SetupChecklist";
-import { useSetup } from "./lib/setup";
-import { ConsentPage, DevicePage } from "./pages/AIApps";
-import { SiteConnectPage } from "./pages/SiteConnect";
-import { AuthShell } from "./pages/Auth";
+import { PENDING_KEY, useSetup } from "./lib/setup";
 import { Field } from "./components/Dialog";
 import { Input } from "@platform/ui/components/controls";
-import { PENDING_KEY } from "./components/CloudflareSetup";
 import { UsageBanner } from "./components/UsageBanner";
-import { LegalPage, type LegalInfo } from "./pages/Legal";
-import { InstallCheck } from "./pages/InstallCheck";
-import { SecurityPage } from "./pages/Security";
 import { EmailArt } from "./components/EmailArt";
 import type { ArtKey } from "@platform/ui/kit/DotArt";
-import { ClaimOwner, FirstSite, Join, Login, ResetPassword, Signup } from "./pages/Auth";
 import { Sidebar, useSidebarCollapsed, type NavGroup } from "./Sidebar";
 import { Tour, useTour } from "./components/Tour";
-import { DashboardsPage } from "./pages/Dashboards";
-import { SettingsPage } from "./pages/Settings";
-import { UptimePage } from "./pages/Uptime";
-import { AlertsPage } from "./pages/Alerts";
-import { ErrorsPage } from "./pages/Errors";
-import { LogsPage } from "./pages/Logs";
-import { ReplaysPage, SharedReplay } from './pages/Replays'
-import { HeatmapsPage } from './pages/Heatmaps'
-import { LinksPage } from "./pages/Links";
-import { RevenuePage } from "./pages/Revenue";
-import { MapPage } from "./pages/Map";
-import { AIAgentsPage } from "./pages/AIAgents";
-import { SearchPage } from "./pages/Search";
-import { TransferPage } from "./pages/Transfer";
-import { FlagsPage } from "./pages/Flags";
+
+/* every screen brings its own code (lib/page.tsx); the server asks for the right file with the page (internal/server/first.go) */
+const ShareCard = page(() => import('./components/sharecards/ShareCard').then((m) => m.ShareCard), 'none')
+const ConnectPage = page(() => import('./pages/Connect').then((m) => m.ConnectPage), 'screen')
+const SetupCard = page(() => import('./pages/Connect').then((m) => m.SetupCard))
+const SecondStep = page(() => import('./pages/SecondStep').then((m) => m.SecondStep), 'screen')
+const AdminPage = page(() => import('./pages/Admin').then((m) => m.AdminPage), 'screen')
+const VercelInstallPage = page(() => import('./pages/Vercel').then((m) => m.VercelInstallPage), 'screen')
+const Phone = page(() => import('./pages/Phone').then((m) => m.Phone), 'screen')
+const Shared = page(() => import('./pages/Shared').then((m) => m.Shared), 'screen')
+const Onboarding = page(() => import('./pages/Onboarding').then((m) => m.Onboarding), 'screen')
+const SiteConnectPage = page(() => import('./pages/SiteConnect').then((m) => m.SiteConnectPage), 'screen')
+const LegalPage = page(() => import('./pages/Legal').then((m) => m.LegalPage), 'screen')
+const InstallCheck = page(() => import('./pages/InstallCheck').then((m) => m.InstallCheck), 'screen')
+const TransferPage = page(() => import('./pages/Transfer').then((m) => m.TransferPage), 'screen')
+const ClientReport = page(() => import('./pages/ClientReport').then((m) => m.ClientReport), 'screen')
+const SharedReplay = page(() => import('./pages/Replays').then((m) => m.SharedReplay), 'screen')
+const ConsentPage = page(() => import('./pages/AIApps').then((m) => m.ConsentPage), 'screen')
+const DevicePage = page(() => import('./pages/AIApps').then((m) => m.DevicePage), 'screen')
+const AuthShell = page(() => import('./pages/Auth').then((m) => m.AuthShell), 'screen')
+const ClaimOwner = page(() => import('./pages/Auth').then((m) => m.ClaimOwner), 'screen')
+const FirstSite = page(() => import('./pages/Auth').then((m) => m.FirstSite), 'screen')
+const Join = page(() => import('./pages/Auth').then((m) => m.Join), 'screen')
+const Login = page(() => import('./pages/Auth').then((m) => m.Login), 'screen')
+const ResetPassword = page(() => import('./pages/Auth').then((m) => m.ResetPassword), 'screen')
+const Signup = page(() => import('./pages/Auth').then((m) => m.Signup), 'screen')
+const WebPage = page(() => import('./pages/Web').then((m) => m.WebPage))
+const DiagnosisPage = page(() => import('./pages/Diagnosis').then((m) => m.DiagnosisPage))
+const MapPage = page(() => import('./pages/Map').then((m) => m.MapPage))
+const MobileAppPage = page(() => import('./pages/MobileApp').then((m) => m.MobileAppPage))
+const RevenuePage = page(() => import('./pages/Revenue').then((m) => m.RevenuePage))
+const AIAgentsPage = page(() => import('./pages/AIAgents').then((m) => m.AIAgentsPage))
+const SearchPage = page(() => import('./pages/Search').then((m) => m.SearchPage))
+const FlagsPage = page(() => import('./pages/Flags').then((m) => m.FlagsPage))
+const ReplaysPage = page(() => import('./pages/Replays').then((m) => m.ReplaysPage))
+const HeatmapsPage = page(() => import('./pages/Heatmaps').then((m) => m.HeatmapsPage))
+const UptimePage = page(() => import('./pages/Uptime').then((m) => m.UptimePage))
+const ErrorsPage = page(() => import('./pages/Errors').then((m) => m.ErrorsPage))
+const LogsPage = page(() => import('./pages/Logs').then((m) => m.LogsPage))
+const SecurityPage = page(() => import('./pages/Security').then((m) => m.SecurityPage))
+const LinksPage = page(() => import('./pages/Links').then((m) => m.LinksPage))
+const AlertsPage = page(() => import('./pages/Alerts').then((m) => m.AlertsPage))
+const InsightsPage = page(() => import('./pages/Insights').then((m) => m.InsightsPage))
+const DashboardsPage = page(() => import('./pages/Dashboards').then((m) => m.DashboardsPage))
+const PeoplePage = page(() => import('./pages/People').then((m) => m.PeoplePage))
+const DataPage = page(() => import('./pages/Data').then((m) => m.DataPage))
+const SettingsPage = page(() => import('./pages/Settings').then((m) => m.SettingsPage))
+
+/** what each section of a site opens, to fetch ahead */
+const PAGES: Record<string, { load: () => Promise<void> }> = {
+  web: WebPage,
+  diagnosis: DiagnosisPage,
+  map: MapPage,
+  app: MobileAppPage,
+  revenue: RevenuePage,
+  agents: AIAgentsPage,
+  search: SearchPage,
+  flags: FlagsPage,
+  replays: ReplaysPage,
+  heatmaps: HeatmapsPage,
+  uptime: UptimePage,
+  errors: ErrorsPage,
+  logs: LogsPage,
+  security: SecurityPage,
+  links: LinksPage,
+  alerts: AlertsPage,
+  insights: InsightsPage,
+  dashboards: DashboardsPage,
+  people: PeoplePage,
+  data: DataPage,
+  settings: SettingsPage,
+  connect: ConnectPage,
+}
 
 /* The fixed top-level list (PP-05): one entry per area, in this order, never moved by a flag.
  * v0.1 is the website owner's kit (PRD 34.3): analytics screens and uptime. */
@@ -65,8 +111,10 @@ import { FlagsPage } from "./pages/Flags";
 const ANALYTICS = ["web", "replays", "heatmaps", "insights", "dashboards", "people", "data"] as const;
 
 export const NAV = [
-  { id: "web", label: "Web", icon: <Globe2 /> },
-  { id: "map", label: "Map", icon: <Earth /> },
+  { id: "web", label: "Web", icon: <Globe /> },
+  { id: "diagnosis", label: "Diagnosis", icon: <Stethoscope /> },
+  { id: "map", label: "Map", icon: <MapIcon /> },
+  { id: "app", label: "App", icon: <Smartphone /> },
   { id: "revenue", label: "Revenue", icon: <Banknote /> },
   { id: "agents", label: "AI agents", icon: <Bot /> },
   { id: "search", label: "Search", icon: <SearchCheck /> },
@@ -91,7 +139,7 @@ const GROUPS: NavGroup[] = [
   {
     id: "analytics",
     label: "Analytics",
-    items: ['web', "map", "revenue", "agents", "search", 'replays', 'heatmaps', 'insights', "dashboards", "people", "flags"],
+    items: ['web', "diagnosis", "map", "app", "revenue", "agents", "search", 'replays', 'heatmaps', 'insights', "dashboards", "people", "flags"],
   },
   {
     id: "monitoring",
@@ -100,6 +148,20 @@ const GROUPS: NavGroup[] = [
   },
   { id: "tools", label: "Tools", items: ["links", "data"] },
 ];
+
+/** what the server said along with the page (internal/server/first.go): read once, then asked for */
+let sent = (() => {
+  try {
+    return JSON.parse(document.getElementById("first")?.textContent ?? "null") as { boot: Boot; me?: Me | "out" } | null;
+  } catch {
+    return null;
+  }
+})();
+const take = <K extends "boot" | "me">(k: K) => {
+  const v = sent?.[k];
+  if (sent) sent = { ...sent, [k]: undefined };
+  return v;
+};
 
 type Boot = {
   setup: "organisation" | "owner" | null;
@@ -203,8 +265,8 @@ function SetupContinue({
 export function App() {
   const theme = useTheme();
   const loc = useLocation();
-  const [boot, setBoot] = useState<Boot | null>(null);
-  const [me, setMe] = useState<Me | null | "out">(null);
+  const [boot, setBoot] = useState<Boot | null>(() => sent?.boot ?? null);
+  const [me, setMe] = useState<Me | null | "out">(() => sent?.me ?? null);
   const [error, setError] = useState<string | null>(null);
   const [cmd, setCmd] = useState(false);
   // Ask (PRD AK-1): the panel by the theme switcher; "Ask about this" on a card opens it with that card
@@ -218,6 +280,27 @@ export function App() {
     window.addEventListener("clearlook:ask", on);
     return () => window.removeEventListener("clearlook:ask", on);
   }, []);
+  // the share card editor: any number's share button opens it with that number
+  const [card, setCard] = useState<CardStart | null>(null);
+  const [cardSeen, setCardSeen] = useState(false);
+  useEffect(() => {
+    const on = (e: Event) => {
+      setCard((e as CustomEvent<CardStart>).detail ?? {});
+      setCardSeen(true);
+    };
+    addEventListener("clearlook:card", on);
+    // an email's button: ?card=weekly opens the editor there, once
+    const q = new URLSearchParams(location.search);
+    const type = q.get("card") as CardStart["type"];
+    if (type && /^\/p\/\d+\//.test(location.pathname)) {
+      setCard({ type, metric: q.get("metric") ?? undefined });
+      setCardSeen(true);
+      q.delete("card");
+      q.delete("metric");
+      history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : ""));
+    }
+    return () => removeEventListener("clearlook:card", on);
+  }, []);
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const [drawer, setDrawer] = useState(false);
   useHotkey(
@@ -229,14 +312,21 @@ export function App() {
   // first: is the install set up; then: who is signed in, and what can they open
   const load = useCallback(() => {
     const setupToken = new URLSearchParams(location.search).get("setup");
-    api<Boot>(
-      `/api/bootstrap${setupToken ? `?setup=${encodeURIComponent(setupToken)}` : ""}`,
+    const [boot, who] = [take("boot"), take("me")];
+    (boot
+      ? Promise.resolve(boot)
+      : api<Boot>(`/api/bootstrap${setupToken ? `?setup=${encodeURIComponent(setupToken)}` : ""}`)
     )
       .then((b) => {
         setBoot(b);
         if (b.setup) return;
-        return api<Me>("/api/auth/me")
-          .then(setMe)
+        if (who === "out") return setMe("out");
+        return (who ? Promise.resolve(who) : api<Me>("/api/auth/me"))
+          .then((m) => {
+            setMe(m);
+            // our own funnel: link this browser's sign-up to the account (hosted app only)
+            if (m.user.verified) selfIdentify(m.user);
+          })
           .catch((e) =>
             e.code === "signed_out" ? setMe("out") : setError(e.message),
           );
@@ -258,22 +348,39 @@ export function App() {
   }, []);
   const projects = me && me !== "out" ? me.projects : null;
 
+  // once the first screen is up and quiet, bring the other pages, one at a time, so moving between
+  // them does not wait. Not on a phone or a metered line: there a page comes when it is asked for
+  const inside = !!projects?.length;
+  useEffect(() => {
+    const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (!inside || !matchMedia("(min-width: 768px)").matches || net?.saveData || /2g|3g/.test(net?.effectiveType ?? "")) return;
+    let on = true;
+    const t = setTimeout(async () => {
+      for (const p of Object.values(PAGES)) if (on) await p.load();
+    }, 5000);
+    return () => {
+      on = false;
+      clearTimeout(t);
+    };
+  }, [inside]);
+
   const m = loc.path.match(/^\/p\/(\d+)(?:\/([a-z]+))?/);
   const project =
     projects?.find((p) => p.id === Number(m?.[1])) ?? projects?.[0] ?? null;
   // an address with a section we do not have is a 404, not a quiet jump to Web
   const section = (
     NAV.some((n) => n.id === m?.[2]) || m?.[2] === "settings" || m?.[2] === "connect"
-      ? m![2]
-      : m?.[2]
-        ? "missing"
-        : "web"
+        ? m![2]
+        : m?.[2]
+          ? "missing"
+          : "web"
   ) as Section | "settings" | "connect" | "missing";
 
   useEffect(() => {
-    // "/" or "/p/2": open that project's Web page
-    if (project && (loc.path === "/" || m) && !m?.[2] && !location.search.includes("preview="))
-      navigate(`/p/${project.id}/web`, true);
+    if (location.search.includes("preview=")) return;
+    // "/" (and the old All sites address, /sites): the site's Web page; "/p/2": that site's Web page
+    if (project && (loc.path === "/" || loc.path === "/sites")) navigate(`/p/${project.id}/${project.new ? "diagnosis" : "web"}`, true);
+    else if (project && m && !m[2]) navigate(`/p/${project.id}/${project.new ? "diagnosis" : "web"}`, true);
   }, [project, m?.[2], loc.path]);
 
   // a project that has never received an event shows one setup card on its analytics pages
@@ -506,6 +613,8 @@ export function App() {
   // after the wizard moved the install to its new address: a one-time link signs the owner in here
   // a shared recording (SR-30): no sign-in
   if (loc.path.startsWith("/r/")) return <SharedReplay token={decodeURIComponent(loc.path.slice("/r/".length).replace(/\/$/, ""))} />
+  // a report someone sent their client: no sign-in, and their name on it
+  if (loc.path.startsWith("/client/")) return <ClientReport token={decodeURIComponent(loc.path.slice("/client/".length).replace(/\/$/, ""))} />
   // a shared, read-only Web page: no sign-in
   if (loc.path.startsWith("/share/"))
     return (
@@ -579,6 +688,8 @@ export function App() {
   // an AI app asking to connect (PRD 41.6): signed in first, then the consent screen
   if (loc.path === "/oauth/approve") return <ConsentPage search={loc.search} />;
   if (loc.path === "/device") return <DevicePage search={loc.search} />;
+  // the install owner's private pages (admin spec AD-1); the server 404s /admin for everyone else
+  if (loc.path === "/admin" || loc.path.startsWith("/admin/")) return <AdminPage />;
   // adding Clearlook from Vercel (go-to-market PRD 8.1): signed in first, then link projects
   if (loc.path === "/integrations/vercel") return <VercelInstallPage search={loc.search} />;
   if (loc.path === "/integrations/vercel-logs") return <VercelInstallPage search={loc.search} logsOnly />;
@@ -648,6 +759,7 @@ export function App() {
           section={section}
           collapsed={collapsed}
           onCollapse={setCollapsed}
+          onAhead={(id) => void PAGES[id]?.load()}
           onSignedOut={() => setMe("out")}
         />
       </aside>
@@ -685,24 +797,39 @@ export function App() {
                 onCollapse={() => {}}
                 onSignedOut={() => setMe("out")}
                 onNavigate={() => setDrawer(false)}
+                footer={
+                  <Segmented
+                    className="w-full"
+                    value={theme.appearance}
+                    onChange={(v) => theme.setAppearance(v as Appearance)}
+                    items={[
+                      { id: "light", label: <span className="flex items-center gap-1.5"><Sun className="size-3.5" aria-hidden />Light</span> },
+                      { id: "system", label: <span className="flex items-center gap-1.5"><Monitor className="size-3.5" aria-hidden />Auto</span> },
+                      { id: "dark", label: <span className="flex items-center gap-1.5"><Moon className="size-3.5" aria-hidden />Dark</span> },
+                    ]}
+                  />
+                }
               />
             </motion.aside>
           </>
         )}
       </AnimatePresence>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line px-3 sm:px-6">
+        <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-line px-3 sm:px-6 md:h-16">
+          {/* phones: the site you are in, which opens the menu (and its site switcher); search and
+              the main pages are in the bottom bar (components/MobileBar.tsx) */}
           <button
             onClick={() => setDrawer(true)}
             aria-label="Open the menu"
-            className="press flex size-9 items-center justify-center rounded-[10px] text-fg-2 hover-fine:bg-hover md:hidden"
+            className="press -ml-1 flex h-11 min-w-0 items-center gap-1.5 rounded-[10px] px-2 text-left hover-fine:bg-hover md:hidden"
           >
-            <Menu className="size-5" strokeWidth={1.5} />
+            <span className="truncate text-[17px] leading-6 font-medium tracking-[-0.01em] text-fg-1">{project.name}</span>
+            <ChevronsUpDown className="size-4 shrink-0 text-fg-4" strokeWidth={1.75} aria-hidden />
           </button>
           <button
             onClick={() => setCmd(true)}
             aria-label="Search and commands"
-            className="press flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] pr-1.5 pl-2.5 text-left text-md text-fg-3 hover-fine:bg-hover sm:max-w-[360px]"
+            className="press flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] pr-1.5 pl-2.5 text-left text-md text-fg-3 hover-fine:bg-hover max-md:hidden sm:max-w-[360px]"
           >
             <Search className="size-[18px] shrink-0" strokeWidth={1.5} />
             <span className="flex-1 truncate">Search for anything</span>
@@ -711,10 +838,9 @@ export function App() {
               <Kbd>K</Kbd>
             </span>
           </button>
-          <div className="flex-1 max-sm:hidden" />
-          <LivePill projectId={project.id} />
-          <Segmented
-            className="hidden sm:inline-flex"
+          <div className="flex-1" />
+          <span className="max-sm:hidden"><LivePill projectId={project.id} /></span>
+          <span className="hidden sm:inline-flex"><Segmented
             value={theme.appearance}
             onChange={(v) => theme.setAppearance(v as Appearance)}
             items={[
@@ -733,7 +859,8 @@ export function App() {
                 label: <Moon className="size-3.5" aria-label="Dark" />,
               },
             ]}
-          />
+          /></span>
+          <InboxBell projectId={project.id} />
           {ASK_ON && <button
             onClick={() => (setAskTopic(null), setAskOpen((v) => !v))}
             aria-label="Ask about your data"
@@ -744,7 +871,7 @@ export function App() {
             <Sparkles className="size-[18px]" strokeWidth={1.5} />
           </button>}
         </header>
-        <main id="main" className="flex-1">
+        <main id="main" className="flex-1 pb-[var(--mobile-bar)]">
           <UsageBanner orgId={project.orgId} projectId={project.id} />
           {waiting ? (
             <SetupCard project={project} page={section} />
@@ -761,7 +888,9 @@ export function App() {
           {section === "logs" && <LogsPage project={project} />}
           {section === "links" && <LinksPage project={project} admin={me.user.admin} />}
           {section === "revenue" && <RevenuePage project={project} />}
+          {section === "diagnosis" && <DiagnosisPage key={project.id} project={project} />}
           {section === "map" && <MapPage project={project} />}
+          {section === "app" && <MobileAppPage project={project} />}
           {section === "agents" && <AIAgentsPage project={project} />}
           {section === "search" && <SearchPage project={project} />}
           {section === "flags" && <FlagsPage project={project} />}
@@ -789,8 +918,10 @@ export function App() {
             </div>
           )}
         </main>
+        <MobileBar projectId={project.id} section={section} moreOpen={drawer} onMore={() => setDrawer(true)} onSearch={() => setCmd(true)} />
       </div>
       <AskPanel open={ASK_ON && askOpen} onClose={() => setAskOpen(false)} project={{ id: project.id, name: project.name }} page={section} topic={askTopic} />
+      {cardSeen && project.role === "admin" && <ShareCard project={project} start={card} onClose={() => setCard(null)} />}
       <Tour
         open={tour.open}
         onClose={tour.close}
@@ -819,7 +950,7 @@ export function SlowBadge() {
   const ms = devSlow()
   if (!ms) return null
   return (
-    <div className="fixed bottom-3 left-1/2 z-[200] flex -translate-x-1/2 items-center gap-2 rounded-full bg-[var(--neutral-12)] py-1 pr-1 pl-3 text-sm text-[var(--neutral-1)] shadow-lg">
+    <div className="fixed bottom-[calc(var(--dock-lift)+12px)] left-1/2 z-[200] flex -translate-x-1/2 items-center gap-2 rounded-full bg-[var(--neutral-12)] py-1 pr-1 pl-3 text-sm text-[var(--neutral-1)] shadow-lg">
       <span className="size-1.5 rounded-full bg-[oklch(0.8_0.15_85)]" aria-hidden />
       Slow mode: every request waits {(ms / 1000).toLocaleString()} s
       <a href="?slow=0" className="rounded-full bg-[oklch(1_0_0/0.14)] px-2.5 py-0.5 hover-fine:bg-[oklch(1_0_0/0.22)]">

@@ -1,0 +1,23 @@
+{
+  "about": "Event limits every SDK applies before sending (the server applies them again).",
+  "max_properties": 20,
+  "max_key_length": 64,
+  "max_string_length": 512,
+  "max_nesting": 1,
+  "max_events_per_batch": 100,
+  "max_batch_bytes_compressed": 512000,
+  "event_name_pattern": "^[a-zA-Z0-9_$.:-]{1,64}$",
+  "session_idle_ms": 1800000,
+  "install_id_rotation_ms": 86400000,
+  "queue": { "max_bytes": 5242880, "max_events": 10000, "drop": "oldest" },
+  "flush": { "interval_sec": 30, "at_events": 50, "on_background": true },
+  "backoff": { "first_ms": 2000, "factor": 2, "max_ms": 600000 },
+  "freeze": { "android_anr_ms": 5000, "ios_hang_ms": 2000 },
+  "breadcrumbs": 50,
+  "cases": {
+    "session": [{ "away_minutes": 29, "new_session": false }, { "away_minutes": 31, "new_session": true }],
+    "properties": [{ "given": 21, "kept": 20 }],
+    "freeze_android": [{ "blocked_ms": 3000, "reported": false }, { "blocked_ms": 6000, "reported": true }],
+    "hang_ios": [{ "blocked_ms": 1000, "reported": false }, { "blocked_ms": 2500, "reported": true }]
+  }
+}

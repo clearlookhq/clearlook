@@ -37,6 +37,46 @@ type reqCounts struct {
 
 var requests = &reqCounts{n: map[[2]string]*atomic.Int64{}}
 
+// timings: this minute's response times by kind of route, for admin's p50 and p95 (AD-4); at most
+// 4,000 a minute per kind are kept, enough for the percentiles, never a growing list
+var timings = struct {
+	mu   sync.Mutex
+	ms   map[string][]float64
+	all  map[string]int
+	five map[string]int
+}{ms: map[string][]float64{}, all: map[string]int{}, five: map[string]int{}}
+
+func recordTiming(kind string, d time.Duration, code int) {
+	timings.mu.Lock()
+	if len(timings.ms[kind]) < 4000 {
+		timings.ms[kind] = append(timings.ms[kind], float64(d.Microseconds())/1000)
+	}
+	timings.all[kind]++
+	if code >= 500 {
+		timings.five[kind]++
+	}
+	timings.mu.Unlock()
+}
+
+// takeTimings returns the minute's p50 and p95 (ms), request counts and 5xx share per kind, and starts a new minute
+func takeTimings() map[string]float64 {
+	timings.mu.Lock()
+	ms, all, five := timings.ms, timings.all, timings.five
+	timings.ms, timings.all, timings.five = map[string][]float64{}, map[string]int{}, map[string]int{}
+	timings.mu.Unlock()
+	out := map[string]float64{}
+	for kind, n := range all {
+		out["requests_"+kind] = float64(n)
+		out["errors5xx_pct_"+kind] = 100 * float64(five[kind]) / float64(n)
+		if v := ms[kind]; len(v) > 0 {
+			sort.Float64s(v)
+			out["p50_ms_"+kind] = v[len(v)/2]
+			out["p95_ms_"+kind] = v[int(0.95*float64(len(v)-1))]
+		}
+	}
+	return out
+}
+
 func routeKind(p string) string {
 	switch {
 	case strings.HasPrefix(p, "/v1/"), strings.HasPrefix(p, "/hb/"), strings.Contains(p, "/envelope/"), strings.Contains(p, "/store/"):
@@ -69,7 +109,9 @@ func (s *statusWriter) Flush() {
 func countRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sw := &statusWriter{ResponseWriter: w, code: 200}
+		began := time.Now()
 		next.ServeHTTP(sw, r)
+		recordTiming(routeKind(r.URL.Path), time.Since(began), sw.code)
 		k := [2]string{routeKind(r.URL.Path), fmt.Sprintf("%dxx", sw.code/100)}
 		requests.mu.Lock()
 		c := requests.n[k]

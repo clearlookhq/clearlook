@@ -26,9 +26,9 @@ var earliest = time.Date(2015, 1, 1, 0, 0, 0, 0, time.UTC).UnixMilli()
 var reservedEvents = set("$pageview", "$pageleave", "$heartbeat", "$identify", "$groupidentify", "$autocapture", "$rageclick", "$deadclick",
 	"$exception", "$web_vitals", "$flag_exposure", "$feature_flag_called", "$survey_shown", "$survey_answered", "$survey_dismissed",
 	"$consent_granted", "$consent_denied", "$screen", "$app_installed", "$app_updated", "$app_opened", "$app_backgrounded",
-	"$sdk_error", "$queue_overflow", "$process_profile", "$verify", "$script_inventory")
+	"$sdk_error", "$queue_overflow", "$process_profile", "$verify", "$script_inventory", "$contact", "$payment", "$checkout", "$lead")
 
-var reservedProps = set("$current_url", "$release", "$status", "$lcp", "$inp", "$cls", "$fcp", "$ttfb", "$fps", "$language", "$timezone", "$flag", "$variant", "$flag_reason", "$flag_rule", "$flag_version", "$feature_flag", "$feature_flag_response", "$pathname", "$host", "$referrer", "$title", "$screen_width", "$screen_height", "$viewport_width",
+var reservedProps = set("$scroll_depth", "$engaged_ms", "$current_url", "$release", "$status", "$lcp", "$inp", "$cls", "$fcp", "$ttfb", "$fps", "$language", "$timezone", "$flag", "$variant", "$flag_reason", "$flag_rule", "$flag_version", "$feature_flag", "$feature_flag_response", "$pathname", "$host", "$referrer", "$title", "$screen_width", "$screen_height", "$viewport_width",
 	"$viewport_height", "$lib", "$lib_version", "$os", "$os_version", "$device_model", "$app_version", "$app_build",
 	"$screen_name", "$session_id", "$window_id", "$set", "$set_once", "$unset", "$groups", "$ip", "$gpc", "$revenue",
 	"$currency", "$utm_source", "$utm_medium", "$utm_campaign", "$utm_term", "$utm_content", "$gclid", "$fbclid", "$msclkid",

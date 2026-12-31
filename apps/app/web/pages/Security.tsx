@@ -37,9 +37,9 @@ type Verification = {
 type Answer = { site: string; report?: Report; previous?: { grade: string; score: number; at: string } }
 
 const COLUMN = 'mx-auto w-full max-w-[1120px] px-4 sm:px-8'
-const TONE: Record<string, string> = { A: 'var(--positive)', B: 'var(--positive)', C: 'var(--warning)', D: 'var(--negative)', F: 'var(--negative)' }
+const TONE: Record<string, string> = { A: 'var(--positive)', B: 'var(--positive)', C: 'var(--warning)', D: 'var(--danger)', F: 'var(--danger)' }
 const SEV: Record<Finding['severity'], { label: string; tone: string }> = {
-  high: { label: 'Fix now', tone: 'var(--negative)' },
+  high: { label: 'Fix now', tone: 'var(--danger)' },
   medium: { label: 'Worth fixing', tone: 'var(--warning)' },
   low: { label: 'Small', tone: 'var(--neutral-9)' },
   info: { label: 'Could not tell', tone: 'var(--neutral-9)' },

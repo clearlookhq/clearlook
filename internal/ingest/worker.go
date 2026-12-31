@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"github.com/clearlookhq/clearlook/internal/leads"
 	"github.com/clearlookhq/clearlook/internal/revenue"
 	"log/slog"
 	"sort"
@@ -21,9 +22,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/google/uuid"
+	"github.com/clearlookhq/clearlook/internal/calm"
 	"github.com/clearlookhq/clearlook/internal/capture"
 	"github.com/clearlookhq/clearlook/internal/store"
+	"github.com/google/uuid"
 	"github.com/klauspost/compress/zstd"
 )
 
@@ -49,6 +51,14 @@ type Worker struct {
 
 	// Blocked names the user and device ids an erasure said to keep out (block future events).
 	Blocked func(ctx context.Context, projectID int64, ids []string) map[string]bool
+
+	// Background says a project's batches are the server's own (a sample being filled): they wait
+	// briefly while people's pages are being answered
+	Background func(projectID int64) bool
+
+	catchup     map[string]bool // batches left from before the restart, not yet processed
+	catchupFrom time.Time
+	catchupN    int
 
 	dec      *zstd.Decoder
 	mu       sync.Mutex
@@ -82,7 +92,27 @@ func (w *Worker) Run(ctx context.Context) {
 		if err != nil {
 			return
 		}
-		if err := w.process(ctx, m); err != nil {
+		// the server's own work steps aside for people: the catch-up after a restart also runs at
+		// about half a core; a sample (someone is waiting for it) only waits for pages being answered.
+		// Visitors' events are never held back.
+		catchup := w.catchup[m.BatchID]
+		if catchup {
+			calm.Yield(ctx, 2*time.Second)
+		} else if w.Background != nil && w.Background(m.ProjectID) {
+			calm.Yield(ctx, 500*time.Millisecond)
+		}
+		t0 := time.Now()
+		err = w.process(ctx, m)
+		if catchup {
+			calm.Pace(ctx, t0)
+		}
+		if w.catchup[m.BatchID] {
+			delete(w.catchup, m.BatchID)
+			if len(w.catchup) == 0 {
+				slog.Info("ingest: caught up after the restart", "batches", w.catchupN, "took", time.Since(w.catchupFrom).Round(100*time.Millisecond))
+			}
+		}
+		if err != nil {
 			Stats.Failed.Add(1)
 			slog.Error("ingest: batch failed; it stays in the log and is retried", "batch", m.BatchID, "err", err)
 			go func() {
@@ -105,13 +135,16 @@ func (w *Worker) requeue(ctx context.Context) {
 	}
 	defer rows.Close()
 	n := 0
+	w.catchup, w.catchupFrom = map[string]bool{}, time.Now()
 	for rows.Next() {
 		var m store.QueueMessage
 		rows.Scan(&m.BatchID, &m.ProjectID, &m.Environment, &m.Kind, &m.Location, &m.Count, &m.Replay)
 		if w.Queue.Push(ctx, m) == nil {
+			w.catchup[m.BatchID] = true
 			n++
 		}
 	}
+	w.catchupN = n
 	if n > 0 {
 		slog.Info("ingest: picked up batches from before the restart", "batches", n)
 	}
@@ -277,6 +310,10 @@ func (w *Worker) process(ctx context.Context, m store.QueueMessage) error {
 	}
 	revenue.RecordSurvey(ctx, w.Meta.DB(), m.ProjectID, m.Environment, fresh)
 	if err := revenue.RecordPaymentRefs(ctx, w.Meta.DB(), m.ProjectID, m.Environment, fresh); err != nil {
+		return err
+	}
+	// a lead form's answers meet their visit
+	if err := leads.Link(ctx, w.Meta.DB(), m.ProjectID, fresh); err != nil {
 		return err
 	}
 

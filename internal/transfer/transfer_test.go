@@ -20,7 +20,10 @@ func TestMoveBetweenOrganisations(t *testing.T) {
 	}
 	defer meta.Close()
 	d := meta.DB()
-	role := func(name string) (id int64) { d.QueryRow(`SELECT id FROM roles WHERE name = ? AND organisation_id IS NULL`, name).Scan(&id); return }
+	role := func(name string) (id int64) {
+		d.QueryRow(`SELECT id FROM roles WHERE name = ? AND organisation_id IS NULL`, name).Scan(&id)
+		return
+	}
 	d.Exec(`INSERT INTO organisations (id, name, slug) VALUES (1, 'Agency', 'agency'), (2, 'Client', 'client')`)
 	d.Exec(`INSERT INTO projects (id, organisation_id, name, timezone) VALUES (10, 1, 'Client site', 'UTC'), (11, 1, 'Agency site', 'UTC')`)
 	d.Exec(`INSERT INTO users (id, email) VALUES (1, 'alice@agency.test'), (2, 'bob@client.test'), (3, 'carol@agency.test')`)

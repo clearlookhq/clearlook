@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, BadgeCheck, Check, Copy, Plug, Unplug } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, Check, Plug, Unplug } from 'lucide-react'
 import { Button } from '@platform/ui/components/primitives'
+import { CopyMark, useCopy } from '@platform/ui/components/product'
 import { Checkbox, Input } from '@platform/ui/components/controls'
 import { api, del, useResource, type ApiError } from '../lib/api'
 import { AuthShell } from './Auth'
@@ -28,7 +29,8 @@ type Ask = { client: { name: string; host?: string; verified: boolean; redirect_
 /* ── the form both approval screens share ─────────────── */
 
 function Choose({ ask, busy, err, onAnswer }: { ask: Ask; busy: boolean; err: ApiError | null; onAnswer: (approve: boolean, projects: number[], scopes: string[]) => void }) {
-  const [picked, setPicked] = useState<number[]>(() => (ask.projects.length ? [ask.projects[0].id] : []))
+  // nothing is picked for you unless there is only one: the person chooses what an AI app may read
+  const [picked, setPicked] = useState<number[]>(() => (ask.projects.length === 1 ? [ask.projects[0].id] : []))
   const [scopes, setScopes] = useState<string[]>(() => ask.scopes.filter((s) => s.on).map((s) => s.name))
   const toggle = (name: string, on: boolean) =>
     setScopes((cur) => {
@@ -193,21 +195,17 @@ export function DevicePage({ search }: { search: string }) {
 /* ── Settings › AI: connect an app ────────────────────── */
 
 function Command({ text, label }: { text: string; label: string }) {
-  const [done, setDone] = useState(false)
+  const { done, copy } = useCopy()
   return (
     <div className="relative">
       <pre className="overflow-x-auto rounded-[8px] bg-[var(--neutral-2)] py-2.5 pr-11 pl-3 font-mono text-[12.5px] leading-5 whitespace-pre text-fg-1 shadow-[inset_0_0_0_1px_var(--neutral-5)] [scrollbar-width:thin]">{text}</pre>
       <button
         type="button"
-        aria-label={`Copy ${label}`}
-        onClick={() => {
-          navigator.clipboard?.writeText(text).catch(() => {})
-          setDone(true)
-          setTimeout(() => setDone(false), 1400)
-        }}
+        aria-label={done ? 'Copied' : `Copy ${label}`}
+        onClick={() => void copy(text)}
         className="hit press absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-[6px] text-fg-4 hover-fine:bg-hover hover-fine:text-fg-1"
       >
-        {done ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+        <CopyMark done={done} className="size-3.5" />
       </button>
     </div>
   )
@@ -395,6 +393,7 @@ const TOOL: Record<string, string> = {
   delete_alert: 'Turned off an alert',
   delete_goal: 'Deleted a goal',
   pause_monitor: 'Paused a monitor',
+  create_share_card: 'Made a share card',
   annotate: 'Added a chart note',
 }
 

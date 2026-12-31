@@ -266,7 +266,7 @@ func (a *API) unlock(w http.ResponseWriter, r *http.Request) {
 }
 
 // only the web analytics questions: aggregates, never a person
-var allowed = map[string]bool{"web_overview": true, "web_series": true, "web_buckets": true, "web_breakdown": true, "web_live": true, "web_goals": true, "web_funnel": true}
+var allowed = map[string]bool{"web_overview": true, "web_series": true, "web_buckets": true, "web_breakdown": true, "web_live": true, "web_goals": true, "web_funnel": true, "web_contacts": true, "web_reading": true}
 
 func (a *API) query(w http.ResponseWriter, r *http.Request) {
 	l := a.withLink(w, r)

@@ -127,3 +127,35 @@ func TestUnsubscribeOneClick(t *testing.T) {
 }
 
 func renderText(m mailtpl.Email) (string, string) { return mailtpl.Render("https://app.example", m) }
+
+func TestWeeklyDiagnosis(t *testing.T) {
+	mon := time.Date(2026, 11, 30, 8, 30, 0, 0, time.UTC)
+	s, box := setup(t, mon)
+	s.Run = func(context.Context, int64, json.RawMessage) (any, error) { return [][]map[string]any{}, nil }
+	var since time.Time
+	s.Diagnosis = func(_ context.Context, _ int64, at time.Time) *Week {
+		since = at
+		return &Week{Verdict: "Your homepage asks Google not to list it.", Lines: []string{"Proven: Link previews. Visits rose from 28 to between 74 and 106 a week.", "Found went from working to blocked."}, Next: "Remove the noindex tag."}
+	}
+	s.Tick(context.Background())
+	if len(*box) != 2 {
+		t.Fatalf("%d emails", len(*box))
+	}
+	m := (*box)[0].text
+	if mon.Sub(since) != 7*24*time.Hour || strings.Contains(m, "quiet week") {
+		t.Fatalf("%v %s", since, m)
+	}
+	for _, want := range []string{"asks Google not to list it", "Proven", "between 74 and 106", "Remove the noindex tag"} {
+		if !strings.Contains(m, want) {
+			t.Errorf("no %q in\n%s", want, m)
+		}
+	}
+	// nothing changed: the email says nothing about it
+	*box = nil
+	s.Diagnosis = func(context.Context, int64, time.Time) *Week { return nil }
+	s.Now = func() time.Time { return mon.AddDate(0, 0, 7) }
+	s.Tick(context.Background())
+	if len(*box) != 2 || strings.Contains((*box)[0].text, "Why people come") {
+		t.Fatalf("%+v", *box)
+	}
+}

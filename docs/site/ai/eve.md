@@ -1,5 +1,6 @@
 ---
 title: Production context agent (eve)
+nav: Production agent
 description: An eve agent for Slack that answers "why did this change?" with Clearlook's evidence and hands it to the pull request that shipped it.
 icon: git-pull-request
 order: 13

@@ -1,0 +1,18 @@
+/* the letters on a share card: the same files the server draws with (SIL Open Font License) */
+@font-face { font-family: "Card Inter"; font-weight: 500; src: url("./fonts/inter-500.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Card Inter"; font-weight: 600; src: url("./fonts/inter-600.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Card Display"; font-weight: 500; src: url("./fonts/display-500.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Card Display"; font-weight: 800; src: url("./fonts/display-800.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Card Brush"; font-weight: 400; src: url("./fonts/brush.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Card Arabic"; font-weight: 500 600; src: url("./fonts/noto-arabic.woff2") format("woff2"); font-display: block; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Card Hebrew"; font-weight: 500 600; src: url("./fonts/noto-hebrew.woff2") format("woff2"); font-display: block; unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+@font-face { font-family: "Card Deva"; font-weight: 500 600; src: url("./fonts/noto-devanagari.woff2") format("woff2"); font-display: block; unicode-range: U+0900-097F, U+1CD0-1CFF, U+A8E0-A8FF; }
+
+/* a new colour washes over the card; a new card settles into place */
+.card-scene :is(rect, path, text, stop) { transition: fill 220ms ease, stroke 220ms ease, stop-color 220ms ease; }
+@keyframes card-in { from { opacity: 0; transform: scale(0.985); filter: blur(3px); } }
+.card-in { animation: card-in 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .card-scene :is(rect, path, text, stop) { transition: none; }
+  .card-in { animation: none; }
+}

@@ -33,3 +33,7 @@
 @keyframes barflow { to { background-position: 4px 0; } }
 @keyframes dotflow { to { background-position: 5px 0; } }
 @keyframes wire2 { to { stroke-dashoffset: -4; } }
+
+/* a block that loads later keeps its measured height until then (later.tsx, scripts/prerender.mjs) */
+[data-later] { min-height: var(--hp); }
+@media (min-width: 768px) { [data-later] { min-height: var(--h); } }

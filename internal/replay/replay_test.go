@@ -362,3 +362,31 @@ func TestFreeServerLimits(t *testing.T) {
 		t.Fatalf("a recording already started was cut off: %s", b)
 	}
 }
+
+func TestHeatmapAttention(t *testing.T) {
+	_, mux := setup(t)
+	post := func(body string) {
+		if code, _ := do(t, mux, "POST", "/v1/h?key=pk_test", strings.NewReader(body)); code != 200 {
+			t.Fatalf("post: %d", code)
+		}
+	}
+	// two views: the top twentieth on screen 10 s and 20 s; the last one only in the second view
+	a := `[10,8,6,4,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]`
+	b := `[20,8,6,4,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9000]`
+	post(`{"path":"/guide","vw":1440,"dh":3000,"depth":0.3,"clicks":[],"att":` + a + `}`)
+	post(`{"path":"/guide","vw":1440,"dh":3000,"depth":1,"clicks":[],"att":` + b + `}`)
+	post(`{"path":"/guide","vw":1440,"dh":3000,"depth":0.5,"clicks":[],"att":[1,2]}`) // not 20 numbers: no attention
+	_, body := do(t, mux, "GET", "/api/projects/1/heatmaps?bucket=desktop&path=/guide", nil)
+	var h struct {
+		Attention      []float64
+		AttentionViews int64 `json:"attention_views"`
+		Views          int64
+	}
+	json.Unmarshal(body, &h)
+	if h.AttentionViews != 2 || len(h.Attention) != 20 || h.Attention[0] != 15 || h.Attention[1] != 8 || h.Attention[19] != 1800 {
+		t.Fatalf("attention: %+v", h)
+	}
+	if h.Views != 3 {
+		t.Fatalf("views: %d (attention rows must not count as views)", h.Views)
+	}
+}

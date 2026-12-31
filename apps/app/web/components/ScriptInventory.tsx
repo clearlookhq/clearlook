@@ -87,7 +87,7 @@ export function ScriptInventory({ project }: { project: Project }) {
         <ul className="flex flex-col gap-2" aria-label="Changes to check">
           {d.alerts.map((a) => (
             <li key={a.id} className="flex items-start gap-3 rounded-[12px] bg-raised p-3.5 shadow-[inset_0_0_0_1px_var(--neutral-6)]">
-              <ShieldAlert className={`mt-0.5 size-4 shrink-0 ${a.payment ? 'text-negative-text' : 'text-fg-3'}`} />
+              <ShieldAlert className={`mt-0.5 size-4 shrink-0 ${a.payment ? 'text-danger-text' : 'text-fg-3'}`} />
               <div className="min-w-0 flex-1">
                 <p className="text-md font-medium text-fg-1">
                   {a.title} <span className="font-normal text-fg-3">on {a.group}, {day(a.at)}</span>

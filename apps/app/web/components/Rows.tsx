@@ -1,7 +1,5 @@
 import { motion } from 'motion/react'
-import { useState } from 'react'
-import { Check, Copy } from 'lucide-react'
-import { Button } from '@platform/ui/components/primitives'
+import { CopyButton } from '@platform/ui/components/product'
 
 /* Plain ranked rows inside a Card (AI agents, Search), and a code block with Copy. */
 
@@ -35,22 +33,12 @@ export function Rows<T>({ rows, cols, cells, empty }: { rows: T[]; cols: string[
 }
 
 export function CopyBlock({ text }: { text: string }) {
-  const [done, setDone] = useState(false)
   return (
     <div className="relative">
       <pre className="max-h-[260px] overflow-auto rounded-[10px] bg-pressed p-3 font-mono text-[12px] leading-5 text-fg-1">{text}</pre>
-      <Button
-        size="sm"
-        variant="secondary"
-        className="absolute top-2 right-2"
-        onClick={() => {
-          navigator.clipboard?.writeText(text)
-          setDone(true)
-          setTimeout(() => setDone(false), 1500)
-        }}
-      >
-        {done ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} Copy
-      </Button>
+      <div className="absolute top-2 right-2">
+        <CopyButton size="sm" text={text} />
+      </div>
     </div>
   )
 }

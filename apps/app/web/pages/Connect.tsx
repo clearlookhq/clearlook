@@ -161,25 +161,12 @@ export function useEventCount(pid: number) {
 
 /** shown instead of an analytics page while a project has never received an event */
 export function SetupCard({ project, page }: { project: Project; page: string }) {
-  const [making, setMaking] = useState(false)
-  const sample = async () => {
-    setMaking(true)
-    try {
-      const r = await api<{ project_id: number }>(`/api/orgs/${project.orgId}/demo`, {})
-      location.assign(`/p/${r.project_id}/${page}`)
-    } catch {
-      setMaking(false)
-    }
-  }
   return (
     <div className={`${COLUMN} flex min-h-[calc(100dvh-64px)] flex-col pt-8 pb-16`}>
       <EmptyState art="satellite" title="Waiting for your first visit" body="Connect your site and this page fills in on its own. It takes about two minutes.">
         <div className="flex flex-wrap justify-center gap-2">
           <Button variant="primary" onClick={() => navigate(`/p/${project.id}/connect`)}>
             Connect your site
-          </Button>
-          <Button variant="ghost" disabled={making} onClick={sample}>
-            {making ? 'Opening sample data' : 'Explore sample data'}
           </Button>
         </div>
       </EmptyState>

@@ -51,7 +51,7 @@ func TestSkills(t *testing.T) {
 func TestSkillToolsExist(t *testing.T) {
 	known := map[string]bool{}
 	for _, n := range []string{"list_projects", "get_install_config", "verify_install", "get_schema", "list_metrics", "query_metric", "query_analysis",
-		"get_overview", "get_tracking_health", "list_errors", "get_error", "list_incidents", "list_links", "query", "get_timeseries", "compare_periods",
+		"get_overview", "get_tracking_health", "list_errors", "get_error", "list_incidents", "list_links", "diagnose_site", "list_issues", "get_issue", "verify_issue", "query", "get_timeseries", "compare_periods",
 		"breakdown", "get_funnel", "list_releases", "get_error_impact", "list_replays", "get_replay_summary", "get_web_vitals", "list_anomalies", "get_playbook", "investigate"} {
 		known[n] = true
 	}

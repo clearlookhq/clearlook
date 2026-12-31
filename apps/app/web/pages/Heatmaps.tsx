@@ -47,6 +47,9 @@ type Heat = {
   elements?: Element_[]
   layers?: { selector: string; n: number }[]
   reach?: number[]
+  /** seconds each twentieth of the page was on screen, on average (script 0.4.1) */
+  attention?: number[]
+  attention_views?: number
   views?: number
   clicks?: number
   doc_height?: number
@@ -137,7 +140,7 @@ const WIDTH: Record<string, number> = { desktop: 1440, tablet: 1024, mobile: 390
 export function HeatmapsPage({ project }: { project: Project }) {
   // ?view=, ?bucket= and ?path= open a heatmap as it was shared
   const init = new URLSearchParams(location.search)
-  const [view, setView] = useState<'clicks' | 'elements' | 'scroll'>((['clicks', 'elements', 'scroll'].includes(init.get('view') ?? '') ? init.get('view') : 'clicks') as 'clicks')
+  const [view, setView] = useState<View>((['clicks', 'elements', 'scroll', 'attention'].includes(init.get('view') ?? '') ? init.get('view') : 'clicks') as 'clicks')
   const [bucket, setBucket] = useState(['desktop', 'tablet', 'mobile'].includes(init.get('bucket') ?? '') ? init.get('bucket')! : 'desktop')
   const [days, setDays] = useState('30')
   const [path, setPath] = useState(init.get('path') ?? '')
@@ -211,9 +214,7 @@ export function HeatmapsPage({ project }: { project: Project }) {
             {r.error && <ErrorNote error={r.error} onRetry={r.reload} />}
             {!h && !r.error && <Loading label="Loading heatmaps" />}
             {h && !h.pages.length && (
-              <EmptyState art="activity" title="No pages yet" body="Pages show up here once people visit them with the script on. Then pick one to see its heat.">
-                {project.role !== 'viewer' && <SendToAgent projectId={project.id} feature="heatmaps" />}
-              </EmptyState>
+              <EmptyState art="activity" title="No pages yet" body="Pages show up here once people visit them with the script on. Then pick one to see its heat." footer={project.role !== 'viewer' && <SendToAgent projectId={project.id} feature="heatmaps" />} />
             )}
             {h && h.pages.length > 0 && h.points && <Board project={project} h={h} view={view} onView={setView} bucket={bucket} />}
           </div>
@@ -225,7 +226,9 @@ export function HeatmapsPage({ project }: { project: Project }) {
 
 /* ── the board: one card, like a field instrument ───────── */
 
-type View = 'clicks' | 'elements' | 'scroll'
+type View = 'clicks' | 'elements' | 'scroll' | 'attention'
+/** scroll and attention are bands down the page, not points */
+const bands = (v: View) => v === 'scroll' || v === 'attention'
 type Spot = { x: number; y: number } // x 0..1 of the page width, y in page px
 type Box = Element_ & { x: number; y: number; w: number; h: number }
 
@@ -290,7 +293,7 @@ function Board({ project, h, view, onView, bucket }: { project: Project; h: Heat
       <section className={`overflow-hidden rounded-[16px] ${PANEL}`}>
         <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-medium tracking-[-0.01em] text-fg-1">{view === 'clicks' ? 'Click heat' : view === 'elements' ? 'Most clicked' : 'Scroll depth'}</h2>
+            <h2 className="text-lg font-medium tracking-[-0.01em] text-fg-1">{view === 'clicks' ? 'Click heat' : view === 'elements' ? 'Most clicked' : view === 'scroll' ? 'Scroll depth' : 'Attention'}</h2>
             <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-fg-3">
               <span className="truncate font-mono text-[12px] text-fg-2">{h.path}</span>
               <span aria-hidden>·</span>
@@ -310,6 +313,7 @@ function Board({ project, h, view, onView, bucket }: { project: Project; h: Heat
               { id: 'clicks', label: 'Clicks' },
               { id: 'elements', label: 'Elements' },
               { id: 'scroll', label: 'Scroll' },
+              { id: 'attention', label: 'Attention' },
             ]}
           />
         </header>
@@ -330,11 +334,11 @@ function Board({ project, h, view, onView, bucket }: { project: Project; h: Heat
         <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0 px-5 pt-4 pb-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-fg-3">{view === 'scroll' ? 'Hover to see how many got this far' : 'Hover to inspect, click to pin'}</p>
+              <p className="text-sm text-fg-3">{view === 'scroll' ? 'Hover to see how many got this far' : view === 'attention' ? (h.attention ? 'Hover to see how long people looked here' : 'Sites on script 0.4.1 or later send attention') : 'Hover to inspect, click to pin'}</p>
               <span className="flex items-center gap-2 text-xs text-fg-4">
-                {view === 'scroll' ? 'Few' : 'Cool'}
+                {view === 'scroll' ? 'Few' : view === 'attention' ? 'Glanced' : 'Cool'}
                 <span aria-hidden className="h-1.5 w-28 rounded-full" style={{ background: rampCss('90deg') }} />
-                {view === 'scroll' ? 'Everyone' : 'Hot'}
+                {view === 'scroll' ? 'Everyone' : view === 'attention' ? 'Read' : 'Hot'}
               </span>
             </div>
             <Field
@@ -372,7 +376,7 @@ function Board({ project, h, view, onView, bucket }: { project: Project; h: Heat
           />
         </div>
       </section>
-      {view !== 'scroll' && <Week when={h.when} timezone={h.timezone} />}
+      {!bands(view) && <Week when={h.when} timezone={h.timezone} />}
     </div>
   )
 }
@@ -568,7 +572,7 @@ function Field({
       <div ref={box} className="relative max-h-[68vh] min-w-0 flex-1 overflow-x-hidden overflow-y-auto rounded-[10px] bg-[var(--neutral-2)] shadow-[inset_0_0_0_1px_var(--neutral-5)] [scrollbar-width:thin]">
         <div
           ref={inner}
-          className={`relative ${view === 'scroll' ? 'cursor-row-resize' : 'cursor-crosshair'}`}
+          className={`relative ${bands(view) ? 'cursor-row-resize' : 'cursor-crosshair'}`}
           style={{ height: H }}
           onPointerMove={(e) => onHover(at(e))}
           onPointerLeave={() => onHover(null)}
@@ -600,6 +604,14 @@ function Field({
               </motion.div>
             ))}
 
+          {view === 'attention' && h.attention && (
+            <div aria-hidden className="pointer-events-none absolute inset-0">
+              {h.attention.map((sec, i) => {
+                const v = sec / Math.max(1, ...h.attention!)
+                return <div key={i} className="absolute inset-x-0" style={{ top: (i / 20) * H, height: H / 20 + 1, backgroundColor: `rgb(${ramp(v).join(' ')} / ${0.12 + v * 0.34})` }} />
+              })}
+            </div>
+          )}
           {view === 'scroll' && (
             <div aria-hidden className="pointer-events-none absolute inset-0">
               {reach.slice(0, 20).map((v, i) => (
@@ -621,8 +633,8 @@ function Field({
           {spot && live && (
             <div aria-hidden className="pointer-events-none absolute inset-0">
               <div className="absolute inset-x-0 h-px bg-white shadow-[0_0_0_0.5px_oklch(0_0_0/0.25)]" style={{ top: sy }} />
-              {view !== 'scroll' && <div className="absolute inset-y-0 w-px bg-white shadow-[0_0_0_0.5px_oklch(0_0_0/0.25)]" style={{ left: sx }} />}
-              {view !== 'scroll' && <span className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[var(--neutral-12)] shadow" style={{ left: sx, top: sy }} />}
+              {!bands(view) && <div className="absolute inset-y-0 w-px bg-white shadow-[0_0_0_0.5px_oklch(0_0_0/0.25)]" style={{ left: sx }} />}
+              {!bands(view) && <span className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[var(--neutral-12)] shadow" style={{ left: sx, top: sy }} />}
             </div>
           )}
           {pinned && (
@@ -729,6 +741,7 @@ function Side({
   const intensity = Math.min(1, near / max)
   const depth = spot ? Math.max(0, Math.min(1, spot.y / page.h)) : 0
   const reached = reach[Math.min(20, Math.floor(depth * 20))] ?? 0
+  const looked = h.attention?.[Math.min(19, Math.floor(depth * 20))] ?? 0
   const el = useMemo(() => (spot ? describe(spot, doc, h, page.w) : null), [spot?.x, spot?.y, doc, page.w, h])
   const list = h.elements ?? []
   const lead = list[0]?.n ?? 1
@@ -744,9 +757,18 @@ function Side({
             </button>
           )}
         </div>
-        <p className="mt-0.5 truncate text-md font-medium text-fg-1">{spot ? (view === 'scroll' ? `${pct(depth)} down the page` : el?.name ?? `${Math.round(spot.y)} px down`) : 'Nothing yet'}</p>
+        <p className="mt-0.5 truncate text-md font-medium text-fg-1">{spot ? (bands(view) ? `${pct(depth)} down the page` : el?.name ?? `${Math.round(spot.y)} px down`) : 'Nothing yet'}</p>
 
-        {view === 'scroll' ? (
+        {view === 'attention' ? (
+          <>
+            <div className="mt-4 flex items-center justify-between text-sm text-fg-3">
+              Time on screen here
+              <span className="tabular text-fg-1">{looked.toFixed(looked < 10 ? 1 : 0)} s</span>
+            </div>
+            <Meter v={looked / Math.max(1, ...(h.attention ?? [1]))} />
+            <p className="mt-2 text-xs text-fg-4">On average, over {(h.attention_views ?? 0).toLocaleString()} {h.attention_views === 1 ? 'view' : 'views'}.</p>
+          </>
+        ) : view === 'scroll' ? (
           <>
             <div className="mt-4 flex items-center justify-between text-sm text-fg-3">
               Reached here

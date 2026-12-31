@@ -26,12 +26,17 @@ import (
 	"time"
 
 	"github.com/clearlookhq/clearlook/internal/auth"
+	"github.com/clearlookhq/clearlook/internal/calm"
+	"github.com/clearlookhq/clearlook/internal/store"
 	"github.com/clearlookhq/clearlook/internal/trusted"
 )
 
 const Site = "https://tandem.example"
 
 type Service struct {
+	// Off: no sample projects are made, resumed or topped up (the hosted server, since 2026-12-08:
+	// each one cost the small machine minutes of work, then more every half hour)
+	Off     bool
 	DB      *sql.DB      // SQLite meta
 	Handler http.Handler // the mux with the ingest routes
 	Outer   http.Handler // the whole app, short links included (set once it is built)
@@ -94,6 +99,10 @@ func (s *Service) status(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) make(w http.ResponseWriter, r *http.Request) {
+	if s.Off {
+		send(w, 404, map[string]string{"code": "sample_off", "message": "Sample data is turned off on this server."})
+		return
+	}
 	var oid int64
 	fmt.Sscan(r.PathValue("oid"), &oid)
 	who := s.Who(r)
@@ -107,11 +116,13 @@ func (s *Service) make(w http.ResponseWriter, r *http.Request) {
 		var done int
 		s.DB.QueryRowContext(r.Context(), `SELECT coalesce(json_extract(settings, '$.demo.extras'), 0) FROM projects WHERE id = ?`, pid).Scan(&done)
 		if st == "ready" && done == 0 && s.claim(pid) {
-			cookie := r.Header.Get("Cookie")
+			uid := who.UserID
 			go func() {
 				defer s.release(pid)
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 				defer cancel()
+				cookie, done := s.asPerson(ctx, uid)
+				defer done()
 				if s.extras(ctx, pid, cookie, time.Now()) {
 					s.DB.ExecContext(context.Background(), `UPDATE projects SET settings = json_set(settings, '$.demo.extras', json('true')) WHERE id = ?`, pid)
 				}
@@ -128,12 +139,14 @@ func (s *Service) make(w http.ResponseWriter, r *http.Request) {
 		send(w, 500, map[string]string{"code": "internal", "message": "The sample project could not be made."})
 		return
 	}
-	s.start(pid, key, r.Header.Get("Cookie"))
+	s.start(pid, key, who.UserID)
 	send(w, 201, map[string]any{"project_id": pid, "status": "filling"})
 }
 
 // start fills the project in the background; the status turns "ready" when it is done.
-func (s *Service) start(pid int64, key, cookie string) {
+// uid is the person who asked (0 for a fill resumed after a restart: nobody to act as, so the
+// dashboard, monitor and links wait until someone opens the sample again)
+func (s *Service) start(pid int64, key string, uid int64) {
 	s.mu.Lock()
 	if s.running == nil {
 		s.running = map[int64]bool{}
@@ -154,18 +167,24 @@ func (s *Service) start(pid int64, key, cookie string) {
 		if s.Clean {
 			fillWith = FillClean
 			// maps first: errors are made readable as they arrive, never after
+			cookie, done := s.asPerson(ctx, uid)
 			if err := s.uploadMaps(ctx, pid, cookie, now); err != nil {
 				slog.Warn("demo: source maps", "err", err)
 			}
+			done()
 		}
 		n, err := fillWith(ctx, s.Handler, pid, key, now)
 		s.plantReleases(ctx, pid, now)
 		if err != nil {
 			slog.Error("demo: fill", "project", pid, "err", err)
 		}
+		// as the person, through a sign-in made for this and revoked after: theirs may have ended
+		// in the minutes the fill took (signed out, or signed in again elsewhere)
+		cookie, done := s.asPerson(ctx, uid)
 		if s.extras(ctx, pid, cookie, now) {
 			s.DB.ExecContext(context.Background(), `UPDATE projects SET settings = json_set(settings, '$.demo.extras', json('true')) WHERE id = ?`, pid)
 		}
+		done()
 		slog.Info("demo: filled", "project", pid, "requests", n, "took", time.Since(start).Round(time.Second))
 		if err == nil {
 			s.DB.ExecContext(context.Background(), `UPDATE projects SET settings = json_set(settings, '$.demo.status', 'ready', '$.demo.filled_to', ?, '$.demo.returns', 1) WHERE id = ?`, now.UTC().Format(time.RFC3339Nano), pid)
@@ -183,6 +202,39 @@ func (s *Service) start(pid int64, key, cookie string) {
 		delete(s.running, pid)
 		s.mu.Unlock()
 	}()
+}
+
+// asPerson makes a short sign-in for the person, for the server's own calls on their behalf (the
+// sample's dashboard, monitor, links and source maps go through the same APIs and rules as the
+// app). It carries the second step only if the person's own latest sign-in did, lasts 15 minutes
+// at most, and the returned done revokes it. No person (uid 0): no cookie, and the calls are skipped.
+func (s *Service) asPerson(ctx context.Context, uid int64) (cookie string, done func()) {
+	if uid == 0 {
+		return "", func() {}
+	}
+	var mfa int
+	s.DB.QueryRowContext(ctx, `SELECT coalesce(max(mfa), 0) FROM sessions WHERE user_id = ? AND revoked_at IS NULL AND expires_at > ?`, uid, time.Now().UTC().Format(time.RFC3339Nano)).Scan(&mfa)
+	tok := auth.Token(32)
+	at := time.Now().UTC()
+	if _, err := s.DB.ExecContext(ctx, `INSERT INTO sessions (id, user_id, ip, user_agent, method, last_seen_at, expires_at, mfa) VALUES (?, ?, '', 'Clearlook sample data', 'sample', ?, ?, ?)`,
+		auth.Sha(tok), uid, at.Format(time.RFC3339Nano), at.Add(15*time.Minute).Format(time.RFC3339Nano), mfa); err != nil {
+		slog.Warn("demo: sign-in for the sample", "err", err)
+		return "", func() {}
+	}
+	return auth.Cookie + "=" + tok, func() {
+		s.DB.ExecContext(context.Background(), `UPDATE sessions SET revoked_at = ? WHERE id = ?`, time.Now().UTC().Format(time.RFC3339Nano), auth.Sha(tok))
+	}
+}
+
+// QueueDepth reports how many batches wait to be stored (the server sets it); the sample sends its
+// next batch only when at most 16 are waiting
+var QueueDepth func() int
+
+// Filling says the server is making this sample now: its batches are the server's own work
+func (s *Service) Filling(pid int64) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.running[pid]
 }
 
 func (s *Service) claim(pid int64) bool {
@@ -233,7 +285,7 @@ func (s *Service) Resume(ctx context.Context) {
 			slog.Error("demo: resume key", "project", x.id, "err", err)
 			continue
 		}
-		s.start(x.id, key, "")
+		s.start(x.id, key, 0)
 	}
 }
 
@@ -246,7 +298,7 @@ func (s *Service) create(ctx context.Context, oid, uid int64) (int64, string, er
 	tz := "UTC"
 	tx.QueryRowContext(ctx, `SELECT timezone FROM projects WHERE organisation_id = ? ORDER BY id LIMIT 1`, oid).Scan(&tz)
 	settings := fmt.Sprintf(`{"demo":{"status":"filling"},"site_url":%q,"replay":{"enabled":true,"sample_rate":1,"min_duration_ms":0,"retention_days":90,"url_block_list":[],"url_triggers":[],"heatmaps":true}}`, Site)
-	res, err := tx.ExecContext(ctx, `INSERT INTO projects (organisation_id, name, timezone, tracking_mode_default, settings) VALUES (?, 'Demo', ?, 'identified', ?)`, oid, tz, settings)
+	res, err := tx.ExecContext(ctx, `INSERT INTO projects (id, organisation_id, name, timezone, tracking_mode_default, settings) VALUES (`+store.NextSite+`, ?, 'Demo', ?, 'identified', ?)`, oid, tz, settings)
 	if err != nil {
 		return 0, "", err
 	}
@@ -299,10 +351,14 @@ var agents = []agent{
 	{"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", 1536, 864, false, 14, "Chrome", "Windows"},
 	{"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15", 1440, 900, false, 12, "Safari", "macOS"},
 	{"Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", 390, 844, true, 20, "Mobile Safari", "iOS"},
-	{"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36", 412, 915, true, 10, "Chrome Mobile", "Android"},
+	{"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36", 412, 915, true, 10, "Mobile Chrome", "Android"},
 	{"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0", 1920, 1080, false, 6, "Firefox", "Windows"},
 	{"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0", 1536, 864, false, 6, "Edge", "Windows"},
 	{"Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", 1024, 1366, false, 6, "Mobile Safari", "iPadOS"},
+	// links opened inside apps: their in-app browsers
+	{"Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 357.0.0.25.101 (iPhone15,2; iOS 18_1; en_US; en; scale=3.00; 1179x2556; 0)", 390, 844, true, 6, "Instagram app", "iOS"},
+	{"Mozilla/5.0 (Linux; Android 14; SM-S918B Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/490.0.0.50.100;]", 412, 915, true, 3, "Facebook app", "Android"},
+	{"Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Twitter for iPhone/10.70", 390, 844, true, 3, "X app", "iOS"},
 }
 
 type country struct {
@@ -534,7 +590,12 @@ func (g *gen) pickSource() source {
 }
 
 func (g *gen) pickAgent() agent {
-	n := g.r.IntN(100)
+	// draw against the real total, so agents added later (in-app browsers) are reachable
+	total := 0
+	for _, a := range agents {
+		total += a.weight
+	}
+	n := g.r.IntN(total)
 	for _, a := range agents {
 		if n -= a.weight; n < 0 {
 			return a
@@ -792,6 +853,18 @@ func (g *gen) post(ctx context.Context, path string, hdr map[string]string, body
 	req.Header.Set("Content-Type", "application/json")
 	for k, v := range hdr {
 		req.Header.Set(k, v)
+	}
+	// people first, and keep the queue short: visitors' events then never meet a full queue or
+	// wait long behind the sample
+	calm.Yield(ctx, 500*time.Millisecond)
+	if QueueDepth != nil {
+		for i := 0; QueueDepth() > 16 && i < 600; i++ {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(100 * time.Millisecond):
+			}
+		}
 	}
 	for try := 0; ; try++ {
 		rec := httptest.NewRecorder()

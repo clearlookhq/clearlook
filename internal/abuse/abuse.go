@@ -28,7 +28,10 @@ type Service struct {
 	LinkChanged func(ctx context.Context, linkID string)
 	PageChanged func(ctx context.Context, projectID int64)
 	TeamChanged func(ctx context.Context, orgID int64)
-	now         func() time.Time
+	// Screens and Decide run destination screening's queue (Deep Links DL-41); nil hides it
+	Screens func(ctx context.Context, state string) (any, error)
+	Decide  func(ctx context.Context, site, action string, by int64) (int, error)
+	now     func() time.Time
 }
 
 func (s *Service) clock() time.Time {
@@ -53,6 +56,59 @@ func (s *Service) Mount(mux *http.ServeMux, person func(http.HandlerFunc) http.H
 	}
 	mux.HandleFunc("GET /api/instance/abuse", admin(s.list))
 	mux.HandleFunc("POST /api/instance/abuse/{rid}", admin(s.act))
+	mux.HandleFunc("GET /api/instance/screening", admin(s.screens))
+	mux.HandleFunc("POST /api/instance/screening/{site}", admin(s.decide))
+}
+
+// screens: sites waiting for a person (state=review), or blocked, clean, checking (DL-41)
+func (s *Service) screens(w http.ResponseWriter, r *http.Request) {
+	if s.Screens == nil {
+		send(w, 200, map[string]any{"on": false, "sites": []any{}})
+		return
+	}
+	st := r.URL.Query().Get("state")
+	if st == "" {
+		st = "review"
+	}
+	if st != "review" && st != "blocked" && st != "clean" && st != "checking" {
+		send(w, 400, problem("invalid_state", "Pick review, blocked, clean or checking."))
+		return
+	}
+	list, err := s.Screens(r.Context(), st)
+	if err != nil {
+		send(w, 500, problem("internal", "The sites could not be read."))
+		return
+	}
+	send(w, 200, map[string]any{"on": true, "sites": list})
+}
+
+func (s *Service) decide(w http.ResponseWriter, r *http.Request) {
+	if s.Decide == nil {
+		send(w, 404, problem("screening_off", "Destination screening is off on this server. Turn it on with PLATFORM_LINK_SCREENING=on."))
+		return
+	}
+	var b struct {
+		Action string `json:"action"` // allow | block
+	}
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&b) != nil || (b.Action != "allow" && b.Action != "block") {
+		send(w, 400, problem("invalid_action", "Pick allow or block."))
+		return
+	}
+	var uid int64
+	if who := s.Who(r); who != nil {
+		uid = who.UserID
+	}
+	site := r.PathValue("site")
+	n, err := s.Decide(r.Context(), site, b.Action, uid)
+	if err != nil {
+		send(w, 404, problem("no_site", "No site called "+site+" is in the queue. Check the name, or block it to add it."))
+		return
+	}
+	if s.LinkChanged != nil {
+		s.LinkChanged(r.Context(), "")
+	}
+	slog.Info("audit", "action", "screening_"+b.Action, "site", site, "links", n, "by", uid)
+	send(w, 200, map[string]any{"site": site, "action": b.Action, "links": n})
 }
 
 // Target is one reported link or page, with its reports folded together.

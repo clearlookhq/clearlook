@@ -35,6 +35,9 @@ var (
 var payPageRe = regexp.MustCompile(`(?i)(^|\.)(paystack\.com|paystack\.co|paystack\.shop|stripe\.com|paypal\.com|flutterwave\.com|lemonsqueezy\.com|paddle\.com|polar\.sh|razorpay\.com|squadco\.com|monnify\.com|opay\.ng|selar\.co|selar\.com)$`)
 
 // inAppReferrer: an app's in-app browser often sends no referrer; its user agent still names it
+// InAppReferrer names the app whose in-app browser sent this user agent (instagram.com…), or "".
+func InAppReferrer(ua string) string { return inAppReferrer(ua) }
+
 func inAppReferrer(ua string) string {
 	switch {
 	case strings.Contains(ua, "Instagram"):

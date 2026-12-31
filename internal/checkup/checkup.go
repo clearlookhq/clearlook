@@ -35,6 +35,11 @@ type Service struct {
 	Now  func() time.Time
 	// Words is the server's own model, for plain wording (PI-4); nil keeps the template wording
 	Words Words
+	// Diagnosis is what changed in a site's diagnosis since a moment, in finished sentences; nil when
+	// nothing did. Never reworded, as its ranges have to stay as they are
+	Diagnosis func(ctx context.Context, project int64, since time.Time) *Week
+	// Cards is the address of this week's share card, and a round number just passed; empty when off
+	Cards func(ctx context.Context, project int64) (button, line, lineURL string)
 
 	refMu   sync.Mutex
 	refused map[refKey]int
@@ -50,6 +55,13 @@ func (s *Service) now() time.Time {
 // Finding is one thing worth knowing: what, by how much, where to look, what to do
 type Finding struct {
 	Title, Detail, Link, Next string
+}
+
+// Week is the diagnosis part of the email: the verdict, what changed, one next step
+type Week struct {
+	Verdict string
+	Lines   []string
+	Next    string
 }
 
 // Start runs the check every 10 minutes
@@ -228,6 +240,11 @@ func signed(p float64) string {
 
 // Findings works out the week's check-up: the last 7 full days against the 7 before
 func (s *Service) Findings(ctx context.Context, project int64, loc *time.Location) (headline string, fs []Finding) {
+	return s.findings(ctx, project, loc, 4)
+}
+
+// findings: last week in plain words, at most max of them, the most useful first
+func (s *Service) findings(ctx context.Context, project int64, loc *time.Location, max int) (headline string, fs []Finding) {
 	now := s.now().In(loc)
 	end := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
 	start := end.AddDate(0, 0, -7)
@@ -261,6 +278,13 @@ func (s *Service) Findings(ctx context.Context, project int64, loc *time.Locatio
 		headline = fmt.Sprintf("%s visitors last week, down %.0f%% on the week before.", comma(c.Visitors), -ch)
 	}
 
+	// contacts (script 0.4.0): who reached out, how, and from where
+	if f := s.contactsFinding(ctx, project, cur, old, page); f != nil {
+		fs = append(fs, *f)
+	}
+	if f := s.readingFinding(ctx, project, cur, page); f != nil {
+		fs = append(fs, *f)
+	}
 	// sources: the one that moved most, up or down
 	if m := s.mover(ctx, project, "channel", cur, old); m != nil {
 		dir, next := "more", "See what brought them, and do more of it."
@@ -292,11 +316,17 @@ func (s *Service) Findings(ctx context.Context, project int64, loc *time.Locatio
 	// money: last week's confirmed revenue and the source that brought most
 	if rep, err := revenue.BuildReport(ctx, &revenue.API{DB: s.DB}, project, revenue.ReportQuery{From: start, To: end, Net: true}); err == nil && rep.Revenue > 0 && len(rep.Sources) > 0 {
 		top := rep.Sources[0]
-		fs = append(fs, Finding{
-			Title:  fmt.Sprintf("%s brought the most money", top.Source),
-			Detail: fmt.Sprintf("%s %s from %d %s last week; %s of it from %s.", rep.Currency, comma(rep.Revenue), rep.Customers, plural(rep.Customers, "customer", "customers"), share(top.Revenue, rep.Revenue), top.Source),
-			Link:   page("revenue"), Next: "Open Revenue to see the posts and links behind it.",
-		})
+		money := fmt.Sprintf("%s %s from %d %s last week", rep.Currency, comma(rep.Revenue), rep.Customers, plural(rep.Customers, "customer", "customers"))
+		if top.Source == "" || strings.EqualFold(top.Source, "unknown") {
+			// no source to credit: say what came in, and how to see where from
+			fs = append(fs, Finding{Title: money, Detail: "Where these customers came from isn't known yet.", Link: page("revenue"), Next: "Link payments to visits in Revenue, and next week shows the post or link behind each one."})
+		} else {
+			fs = append(fs, Finding{
+				Title:  fmt.Sprintf("%s brought the most money", top.Source),
+				Detail: fmt.Sprintf("%s; %s of it from %s.", money, share(top.Revenue, rep.Revenue), top.Source),
+				Link:   page("revenue"), Next: "Open Revenue to see the posts and links behind it.",
+			})
+		}
 	}
 	// AI (Databuddy PRD DD-1, the weekly AI digest): people AI assistants sent, and what AI crawlers read
 	if f := s.aiFinding(ctx, project, cur, old, start, end, page); f != nil {
@@ -308,8 +338,8 @@ func (s *Service) Findings(ctx context.Context, project int64, loc *time.Locatio
 	if n > 0 {
 		fs = append(fs, Finding{Title: fmt.Sprintf("%d unusual %s", n, plural(n, "hour", "hours")), Detail: "Clearlook flagged hours that didn't look like the usual for that time.", Link: page("alerts"), Next: "Ask your AI: \"What happened in Clearlook last week?\""})
 	}
-	if len(fs) > 4 {
-		fs = fs[:4]
+	if len(fs) > max {
+		fs = fs[:max]
 	}
 	return headline, fs
 }
@@ -370,7 +400,47 @@ func (s *Service) SendWeekly(ctx context.Context, project int64, name string, lo
 	if ai {
 		e.After = append(e.After, "Worded by AI from the numbers above, and checked: it can't add a number of its own.")
 	}
+	if s.Diagnosis != nil {
+		if d := s.Diagnosis(ctx, project, s.now().AddDate(0, 0, -7)); d != nil {
+			withDiagnosis(&e, d, len(fs) == 0)
+		}
+	}
+	if s.Cards != nil {
+		button, line, at := s.Cards(ctx, project)
+		if button != "" {
+			e.Second = &mailtpl.Button{Label: "Share this week", URL: button}
+		}
+		if line != "" {
+			e.Rows = append([]mailtpl.Row{{Label: "Worth sharing", Value: line}}, e.Rows...)
+			e.Second = &mailtpl.Button{Label: "Make the card", URL: at}
+		}
+	}
 	return s.send(ctx, to, name+": your week", e, "You get this because you're on "+name+".")
+}
+
+// withDiagnosis puts what changed in the diagnosis first: why people come, or don't, outranks the week's figures
+func withDiagnosis(e *mailtpl.Email, d *Week, quiet bool) {
+	rows := []mailtpl.Row{{Label: "Why people come, or don't", Value: d.Verdict}}
+	for i, l := range d.Lines {
+		if i == 4 {
+			rows = append(rows, mailtpl.Row{Label: "And", Value: fmt.Sprintf("%d more in Diagnosis.", len(d.Lines)-4)})
+			break
+		}
+		label := "Changed"
+		for _, k := range []string{"Proven", "Fixed", "New"} {
+			if rest, ok := strings.CutPrefix(l, k+": "); ok {
+				label, l = k, rest
+			}
+		}
+		rows = append(rows, mailtpl.Row{Label: label, Value: l})
+	}
+	if d.Next != "" {
+		rows = append(rows, mailtpl.Row{Label: "Next", Value: d.Next})
+	}
+	e.Rows = append(rows, e.Rows...)
+	if quiet && len(e.Body) > 1 { // not a quiet week after all
+		e.Body = e.Body[:1]
+	}
 }
 
 // WeeklyEmail is the check-up's email (a quiet week says so in one line)
@@ -477,6 +547,16 @@ func (s *Service) Mount(mux *http.ServeMux, who func(*http.Request) int64, guard
 		fmt.Sscan(r.PathValue("id"), &pid)
 		return pid
 	}
+	// visit stories (See who visits, phase 2): last week in plain words for the Web page, the same
+	// findings as the Monday email, up to four (what the card holds)
+	mux.HandleFunc("GET /api/projects/{id}/stories", guard("viewer", func(w http.ResponseWriter, r *http.Request) {
+		body := s.stories(r.Context(), read(r))
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "private, max-age=600")
+		w.Write(body)
+	}))
+	// stories are worked out on a site's first visit of the day, not all at start: a restart costs
+	// nothing extra, and the small server never works on sites nobody opens
 	mux.HandleFunc("GET /api/projects/{id}/checkup", guard("viewer", func(w http.ResponseWriter, r *http.Request) {
 		_, weekly := s.pref(r.Context(), who(r), read(r), "weekly")
 		_, big := s.pref(r.Context(), who(r), read(r), "big")
@@ -583,4 +663,133 @@ func firstRows(v [][]map[string]any) []map[string]any {
 		return nil
 	}
 	return v[0]
+}
+
+var channelWords = map[string]string{"whatsapp": "on WhatsApp", "phone": "by phone", "sms": "by text", "email": "by email", "telegram": "on Telegram",
+	"messenger": "on Messenger", "instagram": "by Instagram DM", "x": "by X DM", "viber": "on Viber", "form": "through a form"}
+
+// contactsFinding: people who tapped to WhatsApp, call, text or email last week, the ways they used,
+// and the source that sent most of them
+func (s *Service) contactsFinding(ctx context.Context, project int64, cur, old map[string]any, page func(string) string) *Finding {
+	now := s.ask(ctx, project, map[string]any{"kind": "web_contacts", "range": cur})
+	if len(now) < 4 || len(now[0]) == 0 {
+		return nil
+	}
+	people := num(now[0][0]["contacted"])
+	if people == 0 {
+		return nil
+	}
+	var before float64
+	if was := s.ask(ctx, project, map[string]any{"kind": "web_contacts", "range": old}); len(was) > 0 && len(was[0]) > 0 {
+		before = num(was[0][0]["contacted"])
+	}
+	title := fmt.Sprintf("%s %s reached out", comma(people), plural(int(people), "person", "people"))
+	if before >= 1 {
+		if ch := pct(people, before); !math.IsNaN(ch) && math.Abs(ch) >= 5 {
+			title += fmt.Sprintf(", %s on the week before", signed(ch))
+		}
+	}
+	var ways []string
+	for i, r := range now[1] {
+		if i == 2 {
+			break
+		}
+		if w, ok := channelWords[fmt.Sprint(r["key"])]; ok {
+			ways = append(ways, fmt.Sprintf("%s %s", comma(num(r["contacts"])), w))
+		}
+	}
+	detail := ""
+	if len(ways) > 0 {
+		detail = strings.Join(ways, ", ") + "."
+	}
+	if len(now[2]) > 0 && num(now[2][0]["contacts"]) >= 2 {
+		detail += fmt.Sprintf(" Most taps were on %s.", now[2][0]["key"])
+	}
+	if len(now[3]) > 0 {
+		top := now[3][0]
+		if k := fmt.Sprint(top["key"]); k != "" && num(top["contacts"]) > 0 {
+			detail += fmt.Sprintf(" Most came from %s.", k)
+		}
+	}
+	return &Finding{Title: title, Detail: strings.TrimSpace(detail), Link: page("web"), Next: "Post more of what sent them, and answer fast: a quick reply wins the sale."}
+}
+
+// readingFinding: how many read the most read page to the end (script 0.4.0), with 20 reads or more
+func (s *Service) readingFinding(ctx context.Context, project int64, cur map[string]any, page func(string) string) *Finding {
+	r := s.ask(ctx, project, map[string]any{"kind": "web_reading", "range": cur})
+	if len(r) < 2 || len(r[1]) == 0 {
+		return nil
+	}
+	top := r[1][0]
+	reads := num(top["reads"])
+	if reads < 20 {
+		return nil
+	}
+	end := num(top["read_to_end"])
+	next := "Link to it from your other pages: people finish it."
+	if end < 30 {
+		next = "Most stop early. Put the key point and the contact button near the top."
+	}
+	return &Finding{
+		Title:  fmt.Sprintf("%.0f%% read %s to the end", end, top["key"]),
+		Detail: fmt.Sprintf("%s reads, %.0f%% of the page on average.", comma(reads), num(top["depth"])),
+		Link:   page("web"), Next: next,
+	}
+}
+
+/* ─────────────────────────────────────────────────────────
+ * STORIES CACHE: last week's stories change once a day
+ *   Kept per project for its local day. The first ask of a new day gets yesterday's copy at once
+ *   while today's is worked out in the background (one at a time per project); a project never
+ *   seen before waits once. Every project is worked out a minute after the server starts.
+ * ───────────────────────────────────────────────────────── */
+
+type storyEntry struct {
+	day     string // the project's local date the body was worked out for
+	body    []byte
+	working bool
+}
+
+var (
+	storyMu    sync.Mutex
+	storyCache = map[int64]*storyEntry{}
+)
+
+// stories answers the Web page's "Last week" card for a project from the day's copy when it can
+func (s *Service) stories(ctx context.Context, pid int64) []byte {
+	tz := "UTC"
+	s.DB.QueryRowContext(ctx, `SELECT timezone FROM projects WHERE id = ?`, pid).Scan(&tz)
+	loc, err := time.LoadLocation(tz)
+	if err != nil {
+		loc = time.UTC
+	}
+	today := s.now().In(loc).Format("2006-01-02") + "|" + tz
+
+	storyMu.Lock()
+	e := storyCache[pid]
+	if e != nil && e.body != nil {
+		if e.day != today && !e.working {
+			e.working = true
+			go s.refreshStories(pid, loc, today)
+		}
+		b := e.body
+		storyMu.Unlock()
+		return b
+	}
+	storyMu.Unlock()
+	return s.refreshStories(pid, loc, today)
+}
+
+func (s *Service) refreshStories(pid int64, loc *time.Location, day string) []byte {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	headline, fs := s.findings(ctx, pid, loc, 4)
+	if fs == nil {
+		fs = []Finding{}
+	}
+	body, _ := json.Marshal(map[string]any{"headline": headline, "stories": fs})
+	storyMu.Lock()
+	storyCache[pid] = &storyEntry{day: day, body: body}
+	storyMu.Unlock()
+	return body
 }

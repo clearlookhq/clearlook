@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { ArrowUp, Calendar, Check, ChevronLeft, ChevronRight, ChevronsUpDown, Copy, File, Home, List, Lock, LockOpen, Paperclip, Plus, X } from 'lucide-react'
+import { ArrowUp, Calendar, Check, ChevronLeft, ChevronRight, ChevronsUpDown, File, Home, List, Lock, LockOpen, Paperclip, Plus, X } from 'lucide-react'
 import { cn } from './cn'
 import { Button } from './primitives'
+import { CopyMark, useCopy } from './product'
 
 /* ─────────────────────────────────────────────────────────
  * PATTERNS
@@ -737,24 +738,26 @@ export function Composer({
  * DOCS pieces
  * ───────────────────────────────────────────────────────── */
 
-export function CodeBlock({ code }: { code: string }) {
-  const [done, setDone] = useState(false)
+/** wrap: prose to paste (a privacy notice) wraps in the body font instead of scrolling */
+export function CodeBlock({ code, wrap = false }: { code: string; wrap?: boolean }) {
+  const { done, copy } = useCopy()
   return (
     <div className="group relative rounded-xl bg-raised shadow-xs">
-      <pre className="overflow-x-auto px-5 py-4 font-mono text-sm leading-6 text-link">
+      <pre className={wrap ? 'px-5 py-4 pr-12 font-sans text-md leading-6 whitespace-pre-wrap text-pretty text-fg-1' : 'overflow-x-auto px-5 py-4 font-mono text-sm leading-6 text-link'}>
         <code>{code}</code>
       </pre>
       <button
-        aria-label="Copy code"
-        onClick={() => {
-          navigator.clipboard?.writeText(code).catch(() => {})
-          setDone(true)
-          setTimeout(() => setDone(false), 1400)
-        }}
-        className="press absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-[7px] bg-surface text-fg-3 opacity-0 shadow-xs transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+        type="button"
+        aria-label={done ? 'Copied' : 'Copy code'}
+        onClick={() => void copy(code)}
+        className={cn(
+          'press absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-[7px] bg-surface text-fg-3 shadow-xs transition-opacity focus-visible:opacity-100',
+          !done && 'hover-fine:opacity-0 hover-fine:group-hover:opacity-100',
+        )}
       >
-        {done ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+        <CopyMark done={done} className="size-3.5" />
       </button>
+      <span className="sr-only" aria-live="polite">{done ? 'Copied' : ''}</span>
     </div>
   )
 }

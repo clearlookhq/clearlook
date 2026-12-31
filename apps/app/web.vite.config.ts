@@ -25,5 +25,25 @@ export default defineConfig({
       : // /s/{version}/w.js and r.js (the SDK and the recorder) come from web/public in dev; the built server embeds them
         { '/manifest.webmanifest': go, '/api': go, '/v1': go, '^/(hb|a|status|l|_pl|skills)/': go, '^/(SKILL\.md|llms\.txt|mcp)(\\?|$)': go, '^/oauth/(authorize|token|register|revoke|device_authorization|google/callback)': go, '^/downloads/': go, '^/\.well-known/': go },
   },
-  build: { outDir: '../../../web/dist', emptyOutDir: true },
+  // pages.json lists each page's files, so the server can ask for the right ones early (internal/server/first.go)
+  build: {
+    outDir: '../../../web/dist',
+    emptyOutDir: true,
+    manifest: 'pages.json',
+    rolldownOptions: {
+      output: {
+        chunkFileNames: (c) => (c.name.startsWith('shared') ? 'assets/shared-[hash].js' : 'assets/[name]-[hash].js'),
+        // a few files, not sixty: the libraries (the same from one release to the next), the app's
+        // frame, then what several pages share, kept apart by which pages use it
+        codeSplitting: {
+          groups: [
+            { name: 'libs', test: /node_modules[\\/](react|react-dom|scheduler|motion|motion-dom|motion-utils|framer-motion)[\\/]/, priority: 3 },
+            { name: 'frame', tags: ['$initial'], priority: 2 },
+            { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/, priority: 2 },
+            { name: 'shared', test: /^(?!.*[\\/]web[\\/]pages[\\/])/, minShareCount: 2, entriesAware: true, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
 })

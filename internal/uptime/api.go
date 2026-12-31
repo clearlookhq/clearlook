@@ -425,7 +425,7 @@ type errFull struct{ msg string }
 
 func (e errFull) Error() string { return e.msg }
 
-// slowest: on the shared instance checks run every 3 minutes at most (heartbeats are the job's own period)
+// slowest: on the shared instance checks run every 5 minutes at most (quota.Defaults.MonitorMinS) (heartbeats are the job's own period)
 func slowest(ctx context.Context, db *sql.DB, projectID int64, in *input) {
 	if m := quota.MinInterval(ctx, db, projectID); m > 0 && in.Type != "heartbeat" && in.IntervalS < m {
 		in.IntervalS = m

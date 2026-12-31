@@ -41,6 +41,7 @@ type GoogleLogin struct {
 type googlePending struct {
 	verifier, nonce string
 	at              time.Time
+	card            string // the share card that sent them, for its count
 }
 
 var (
@@ -112,7 +113,7 @@ func (s *Service) googleStart(w http.ResponseWriter, r *http.Request) {
 			delete(googleWait, k)
 		}
 	}
-	googleWait[state] = googlePending{verifier: verifier, nonce: nonce, at: time.Now()}
+	googleWait[state] = googlePending{verifier: verifier, nonce: nonce, at: time.Now(), card: clip(r.URL.Query().Get("card"), 40)}
 	googleMu.Unlock()
 	http.Redirect(w, r, cfg.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier), oauth2.SetAuthURLParam("prompt", "select_account")), http.StatusFound)
 }
@@ -191,6 +192,7 @@ func (s *Service) GoogleCallback(w http.ResponseWriter, r *http.Request) bool {
 			return true
 		}
 		created = true
+		s.fromCard(ctx, saved.card)
 	} else {
 		var sso int64
 		s.DB.QueryRowContext(ctx, `SELECT coalesce(max(o.enforce_sso), 0) FROM memberships m JOIN organisations o ON o.id = m.organisation_id WHERE m.user_id = ?`, uid).Scan(&sso)
